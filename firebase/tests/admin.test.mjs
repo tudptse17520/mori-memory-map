@@ -174,6 +174,16 @@ test('linking a watch with a short code', async () => {
   await deny('an expired code cannot be linked', () => setDoc(doc(db('owner'), 'watchAdmins/watch4'), { linkedBy: 'owner', linkedAt: serverTimestamp(), code: 'EXPRED', model: 'x' }))
 })
 
+test('anonymous watch access ends when it is unlinked', async () => {
+  const watch = env.authenticatedContext('watch', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await seed('watchAdmins/watch', { linkedBy: 'owner' });
+  await allow('linked watch lists profiles', () => getDocs(collection(watch, 'users')));
+  await deny('linked watch cannot read private memories', () => getDoc(doc(watch, 'users/alice/memories/m1')));
+  await allow('watch unlinks itself', () => deleteDoc(doc(watch, 'watchAdmins/watch')));
+  await deny('unlinked watch cannot list profiles', () => getDocs(collection(watch, 'users')));
+  await deny('unlinked watch cannot read a profile', () => getDoc(doc(watch, 'users/alice')));
+});
+
 test('signals: device, counts and health for Mori Admin', async () => {
   const sig = (extra = {}) => ({ device: { model: 'Samsung SM-F741N', android: 36, appVersion: '0.18.0', appCode: 18, lang: 'vi' },
     stats: { memories: 3, photos: 5, videos: 1, voice: 0, notes: 2, places: 3, capsules: 0, storageKb: 900 },
