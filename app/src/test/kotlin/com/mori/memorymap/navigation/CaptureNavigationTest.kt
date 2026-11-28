@@ -43,6 +43,25 @@ class CaptureNavigationTest {
     }
 
     @Test
+    fun returningFromARestoredDraftKeepsItsCaptureAndRetakingUsesOnlyTheNewFile() {
+        val preview = AppNavigator.navigate(camera, AppRoute.Capture, AppRoute.CapturePreview, argument = "first.jpg")
+        val draft = AppNavigator.navigate(preview, AppRoute.CapturePreview, AppRoute.CreateMemory, argument = "first.jpg")
+        val restored = AppNavigator.decode(AppNavigator.encode(draft), sessionActive = true)
+        assertEquals("first.jpg", restored.top.argument)
+
+        val backToPreview = AppNavigator.back(restored, AppRoute.CreateMemory)
+        assertEquals(AppRoute.CapturePreview, backToPreview.top.route)
+        assertEquals("first.jpg", backToPreview.top.argument)
+
+        val backToCamera = AppNavigator.back(backToPreview, AppRoute.CapturePreview)
+        val retake = AppNavigator.navigate(backToCamera, AppRoute.Capture, AppRoute.CapturePreview, argument = "second.jpg")
+        val newDraft = AppNavigator.navigate(retake, AppRoute.CapturePreview, AppRoute.CreateMemory, argument = "second.jpg")
+        assertEquals(listOf(AppRoute.MemoryMap, AppRoute.Capture, AppRoute.CapturePreview, AppRoute.CreateMemory), routes(newDraft))
+        assertEquals(listOf("second.jpg", "second.jpg"), newDraft.stack.mapNotNull { it.argument })
+        assertEquals(restored.stack.first(), AppNavigator.navigate(newDraft, AppRoute.CreateMemory, AppRoute.MemoryMap).top)
+    }
+
+    @Test
     fun cameraAndPreviewDestinationsWithoutScreensAreReported() {
         val preview = AppNavigator.navigate(camera, AppRoute.Capture, AppRoute.CapturePreview, argument = "capture-1.jpg")
         // UI20 5: Audience is the one camera-side destination still without a screen (BLOCKED: shared photo storage).

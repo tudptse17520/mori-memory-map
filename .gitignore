@@ -59,3 +59,17 @@ render.experimental.xml
 
 # Python validator bytecode
 __pycache__/
+
+# Private handoff guidance and local tool settings
+/AI.md
+/AGENTS.md
+/AGENT_RULES.md
+/CLAUDE.md
+/GEMINI.md
+/.agents/
+/.claude/
+/.codex/
+/.gemini/
+/docs/engineering/AGENT_COMPATIBILITY.md
+/docs/engineering/AGENT_RULES.md
+/docs/MORI_REPORT.md
