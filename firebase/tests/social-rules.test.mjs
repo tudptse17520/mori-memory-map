@@ -83,7 +83,9 @@ test('map reactions only expose the recipient and author, and respect current pi
   await assertSucceeds(by(A, 'ownerUid', A));
   await assertSucceeds(by(B, 'fromUid', B));
   await rejects(by(C, 'ownerUid', A), { code: 'permission-denied' });
-  await assertFails(getDocs(collection(db(A), 'mapMemoryReactions')));
+  await rejects(by(C, 'fromUid', B), { code: 'permission-denied' });
+  await rejects(by(null, 'ownerUid', A), { code: 'permission-denied' });
+  await rejects(getDocsFromServer(collection(db(A), 'mapMemoryReactions')), { code: 'permission-denied' });
   await assertFails(setDoc(reactionDoc(C), row(B)));
   await assertFails(setDoc(reactionDoc(A, A), row(A)));
   await assertFails(setDoc(reactionDoc(B), row(B, 'friendsPins', { emoji: '0'.repeat(33) })));
