@@ -1,17 +1,28 @@
-# Quy trình Git cho Mori
+# GitHub Flow cho Mori
 
-Đọc [hướng dẫn đóng góp](../../CONTRIBUTING.md), [tiêu chí hoàn thành](DEFINITION_OF_DONE.md) và registry của đợt làm việc. Xác nhận nguồn `main` hoặc nhánh phụ thuộc theo manifest. Đặt tên nhánh theo chức năng và loại công việc, như `feature/`, `fix/`, `test/`, `chore/`, `ci/` hoặc `docs/`. Kiểm tra diff của task, chỉ stage đường dẫn đã giao và chạy các phép thử tương ứng. Commit theo mẫu `type(scope): description` với nội dung một thay đổi hoàn chỉnh.
+1. Cập nhật `origin/main` và tạo nhánh ngắn hạn theo công việc. Ghi rõ PR phụ thuộc và kiểm tra lại base khi dependency vào `main`.
+2. Stage đúng tệp trong diff, dùng commit theo mẫu `type(scope): description` và chạy các kiểm thử cần thiết. Kiểm tra bí mật, quyền với tài nguyên và khả năng ghép với nhánh đích.
+3. Push nhánh và mở PR. Ghi phạm vi, dependency, lệnh kiểm thử và kết quả. Người khác chủ task rà diff và CI. Xử lý xung đột, nhận xét và các checks theo quy tắc GitHub trước khi merge.
+4. Merge qua GitHub và xác minh SHA trên `main`. Thống nhất thứ tự khi nhiều PR chạm điều hướng, build, tài nguyên hoặc Firebase Rules.
 
-Trước PR, kiểm tra nguồn gốc code, quyền đối với tài nguyên và cấu hình. Ghi base SHA, dependency, lệnh kiểm thử, kết quả và phương án khôi phục. Người khác chủ task rà diff và kết quả CI. Sau merge, kéo đúng SHA vào checkout sạch, xác minh cấu hình, chạy lại phép thử bắt buộc và cập nhật quản lý khi có quyền.
+Xem [hướng dẫn đóng góp](../../CONTRIBUTING.md), [tiêu chí hoàn thành](DEFINITION_OF_DONE.md), [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow) và [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
-Khi hai nhánh cùng cần đổi điều hướng, build, tài nguyên hoặc Firebase Rules, trao đổi với người phụ trách hợp đồng trước khi sửa. Rà thay đổi shared trên các bên gọi và ghi rõ thứ tự hợp nhất. Tham khảo [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow) và [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+## Nhánh và commit
 
-## Snapshot công khai và manifest được bảo vệ
+`main` là nhánh tích hợp ổn định. Dùng `feature/` cho chức năng mới, `fix/` cho sửa lỗi, `test/` cho kiểm thử, `refactor/` cho tái cấu trúc, `chore/` cho bảo trì, `docs/` cho tài liệu và `ci/` cho pipeline. Đặt tên theo hành vi hoặc thành phần. Sau merge, chỉ xóa nhánh khi các PR và công việc phụ thuộc đã đổi base hoặc hoàn tất.
 
-Tách bản nhập mã nguồn khỏi nhánh công việc mới. Đối chiếu parent, tree và nguồn gốc của commit nhập theo README. Giữ lịch sử gốc và dữ liệu quy trình nội bộ trong bản lưu riêng.
+Mỗi commit chứa một thay đổi logic có thể review hoặc hoàn tác riêng. Test phục vụ thay đổi đó có thể đi cùng trong commit. Stage từng tệp liên quan và xem `git diff --cached` trước khi commit. Tách chỉnh sửa độc lập và thay đổi định dạng hàng loạt khỏi commit tính năng.
 
-Sau khi bản nhập đã tích hợp, chủ repo tạo manifest `member-approved` tại `.github/mori-approvals/<tên-nhánh>.json` trên `main` qua quy trình được bảo vệ. Dùng [schema V3](mori-task-v3.schema.json). `import_tip` là SHA nhập đã tích hợp. Chọn `base_sha` có `import_tip` và các `dependency_tips` làm tổ tiên. Manifest ghi owner, reviewer, thứ tự commit, tệp, thao tác, blob đích, test bắt buộc và tiêu chí nghiệm thu. Khi đổi phạm vi hoặc dependency, cấp manifest phiên bản mới với SHA hợp lệ.
+## Phát hành
 
-Hook cục bộ đọc `origin/main` để hỗ trợ người góp mã. CI lấy validator và manifest từ commit `main` của PR, đọc commit của PR như dữ liệu, rồi ghi trạng thái `mori/approved-change` lên SHA cần merge. Chủ repo mới kích hoạt ruleset sau khi chạy thử trên repository. Bật PR, review của code owner, giới hạn force push/xóa nhánh và checks `mori/approved-change`, Admin, Android/Wear và Firebase. Xác nhận tên check thật trên GitHub trước khi cấu hình. Dùng client config phát triển có thể công khai trong `MORI_CI_CLIENT_CONFIG_B64`, không dùng thông tin xác thực riêng hoặc config production. Duyệt riêng các thay đổi bootstrap về rules, workflow, validator và approval trên main trước khi áp gate cho thành viên.
+Tạo tag có chú thích theo `vMAJOR.MINOR.PATCH` tại SHA đã xác minh trên `main`. Gắn GitHub Release với tag, ghi các PR, thay đổi tương thích, kết quả kiểm thử và tài sản phát hành được duyệt. Giữ nguyên tag đã công bố để có thể tái tạo đúng phiên bản.
 
-Khi chủ repo stage bộ hook để phát hành, đặt Git mode `100755` cho ba hook dưới `.githooks/` để có thể gọi trực tiếp trên Linux. Với máy Windows, [script cài hook](../../scripts/validation/Install-MoriHooks.ps1) xác minh cấu hình hook cũ trước khi đặt `core.hooksPath` cục bộ.
+## Kiểm tra kỹ thuật
+
+Android/Wear, Admin và Firebase chạy trên cây merge thử của GitHub. Repository quality kiểm tra xung đột, whitespace, mode, tệp nhạy cảm, hướng dẫn riêng và mẫu bí mật trong các commit đưa vào PR. Chủ repository quản lý ruleset, required review và checks trong GitHub. Xác minh tên check thực tế và tác động trước khi cập nhật cấu hình.
+
+Hook cục bộ kiểm tra file stage, commit message và push. Dùng [script cài hook](../../scripts/validation/Install-MoriHooks.ps1) trên Windows hoặc `git config --local core.hooksPath .githooks` sau khi xác minh checkout chưa có hook khác. Không push trực tiếp vào `main` hoặc force push.
+
+Dùng Firebase dev có thể chia sẻ cho CI. Giữ cấu hình production, khóa ký và dữ liệu cá nhân ở kênh riêng. Task Manifest trong gói bàn giao mô tả phạm vi và dependency. Các script xác minh gói cũ phục vụ hồ sơ lịch sử.
+
+Giữ nguồn gốc bản nhập và giấy phép trong [README](../../README.md). Lịch sử phát triển gốc và hồ sơ bàn giao được lưu riêng.

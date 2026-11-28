@@ -68,6 +68,8 @@ __pycache__/
 /GEMINI.md
 /.agents/
 /.claude/
+/.codex/
 /.gemini/
 /docs/engineering/AGENT_COMPATIBILITY.md
 /docs/engineering/AGENT_RULES.md
+/docs/MORI_REPORT.md
