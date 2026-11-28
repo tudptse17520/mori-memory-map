@@ -3,6 +3,7 @@ name: Mori platform checks
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   workflow_dispatch:
 
 permissions:
@@ -11,12 +12,11 @@ permissions:
 jobs:
   android:
     name: Android and Wear tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Supply the non-production, shareable Firebase client configuration
         env:
@@ -33,7 +33,11 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="${JAVA_HOME_21_X64:?Runner requires JDK 21}"
           export PATH="$JAVA_HOME/bin:$PATH"
-          sdkmanager 'platforms;android-37'
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || {
+            echo 'The Ubuntu runner is missing Android SDK Platform 37.0.' >&2
+            exit 1
+          }
           sh ./gradlew :app:testDebugUnitTest :app:assembleDebug :wear:testDebugUnitTest :wear:assembleDebug
   firebase:
     name: Firebase Functions and Rules tests
@@ -42,7 +46,6 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
