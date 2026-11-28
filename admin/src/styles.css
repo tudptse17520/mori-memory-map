@@ -428,7 +428,7 @@ input[type='checkbox'] { accent-color: var(--sapphire); width: 16px; height: 16p
 .schedule-time small { color: var(--ink2); }
 .schedule-time .field { width: auto; min-height: 42px; flex: 0 0 auto; }
 .schedule-footer > * { flex: 1; }
-@keyframes schedule-enter { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes schedule-enter { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
 @media (max-width: 540px) {
   .schedule-dialog { margin: auto auto max(4px, env(safe-area-inset-bottom)); }
   .schedule-dialog-body { padding: 14px; }
