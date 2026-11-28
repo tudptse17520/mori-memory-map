@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Ký ức hôm nay</string>
+    <string name="widget_description">Xem một ký ức trên màn hình chính mỗi ngày. Mori ưu tiên ảnh cùng ngày của những năm trước.</string>
+    <string name="widget_photo">Ảnh ký ức hôm nay</string>
+    <string name="widget_today">Ký ức hôm nay</string>
+    <plurals name="widget_years_ago">
+        <item quantity="other">%1$d năm trước hôm nay</item>
+    </plurals>
+    <string name="widget_empty_title">Mori</string>
+    <string name="widget_empty_line">Lưu ký ức đầu tiên để thấy nó ở đây</string>
+    <string name="plus_trips">Chuyến đi tự động</string>
+    <string name="plus_trips_body">Mori nhóm các ký ức xa nhà theo chuyến đi để bạn xem lộ trình, quãng đường và ảnh từng ngày.</string>
+    <string name="trips_title">Chuyến đi</string>
+    <string name="trips_empty">Chưa có chuyến đi nào. Khi bạn lưu ký ức ở nơi cách nhà hơn 30 km, Mori sẽ tự gom chúng thành chuyến đi.</string>
+    <string name="trips_days">%1$d ngày</string>
+    <string name="trips_memories">%1$d ký ức</string>
+    <string name="trips_km">%1$d km</string>
+    <string name="trips_abroad">Nước ngoài</string>
+    <string name="trips_unnamed">Chuyến đi</string>
+    <string name="trips_route">Lộ trình</string>
+    <string name="trips_day">Ngày %1$d · %2$s</string>
+    <string name="voice_title">Ghi âm</string>
+    <string name="voice_invite">Ghi âm tối đa một phút cho ký ức này. Bản ghi chỉ lưu trên điện thoại.</string>
+    <string name="voice_denied">Cho phép Mori dùng micrô trong cài đặt điện thoại để ghi âm.</string>
+    <string name="voice_recording">Đang ghi âm… Chạm để dừng.</string>
+    <string name="voice_start">Bắt đầu ghi âm</string>
+    <string name="voice_stop">Dừng ghi</string>
+    <string name="voice_play">Nghe bản ghi</string>
+    <string name="voice_pause">Tạm dừng</string>
+    <string name="voice_keep">Giữ bản ghi</string>
+    <string name="voice_again">Ghi lại</string>
+    <string name="voice_cancel">Hủy</string>
+    <string name="voice_remove">Xóa bản ghi</string>
+    <string name="voice_remove_yes">Xóa</string>
+    <string name="voice_remove_no">Giữ lại</string>
+</resources>

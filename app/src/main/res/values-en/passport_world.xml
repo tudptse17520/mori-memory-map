@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passport_tab_vn">Viet Nam %1$d/%2$d</string>
+    <string name="passport_tab_world">World · %1$d countries</string>
+    <string name="passport_world_count">%1$d countries · %2$d cities</string>
+    <string name="passport_world_hint">Save a memory in a new country for another stamp. Anywhere at all.</string>
+    <string name="passport_world_need">Allow place names (Settings → Privacy) so Mori can tell which countries you have been to.</string>
+    <string name="passport_world_stamp">%1$s stamp, %2$d memories</string>
+    <plurals name="passport_world_since">
+        <item quantity="one">%1$d memory · since %2$s</item>
+        <item quantity="other">%1$d memories · since %2$s</item>
+    </plurals>
+</resources>

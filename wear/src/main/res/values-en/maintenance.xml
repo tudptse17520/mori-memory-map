@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="maintenance_schedule">Maintenance schedule</string>
+    <string name="maintenance_manual">Maintenance until stopped</string>
+    <string name="maintenance_upgrading">Upgrading now</string>
+    <string name="maintenance_scheduled">Scheduled</string>
+    <string name="maintenance_extend">Extend 15 minutes</string>
+    <string name="maintenance_end">End maintenance</string>
+    <string name="maintenance_cancel">Cancel schedule</string>
+    <string name="maintenance_remaining">Reopens in</string>
+    <string name="maintenance_starts_in">Starts in</string>
+    <string name="maintenance_begin_now">Start now</string>
+    <string name="maintenance_duration">Duration: %1$d minutes</string>
+    <string name="maintenance_mode_upgrade">Upgrade</string>
+    <string name="maintenance_mode_standard">Maintenance</string>
+    <string name="maintenance_apply">Confirm schedule</string>
+    <string name="maintenance_start_label">Starts</string>
+    <string name="maintenance_end_label">Ends</string>
+    <string name="maintenance_reset_times">Use default times</string>
+    <string name="maintenance_invalid">Choose future times. The end must be after the start.</string>
+    <string name="maintenance_confirm">%1$s → %2$s</string>
+    <string name="maintenance_confirm_change">Change the schedule for everyone?</string>
+    <string name="maintenance_saved">Schedule updated</string>
+</resources>

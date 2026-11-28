@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Count pieces for lines that hold more than one count (audit B10): each count takes its own plural form. -->
+<resources>
+    <plurals name="count_memories">
+        <item quantity="other">%d ký ức</item>
+    </plurals>
+    <plurals name="count_photos">
+        <item quantity="other">%d ảnh</item>
+    </plurals>
+    <plurals name="count_places">
+        <item quantity="other">%d nơi</item>
+    </plurals>
+    <plurals name="count_spots">
+        <item quantity="other">%d địa điểm</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="other">%d ngày</item>
+    </plurals>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lọ đom đóm (chủ sở hữu 17/11, thay Phim ký ức): mỗi ký ức là một con đom đóm trong lọ. -->
+<resources>
+    <plurals name="jar_count">
+        <item quantity="other">%1$d đom đóm đang phát sáng</item>
+    </plurals>
+    <plurals name="jar_description">
+        <item quantity="other">Lọ đom đóm có %1$d ký ức</item>
+    </plurals>
+    <string name="jar_empty">Lọ còn trống. Mỗi ký ức bạn lưu sẽ thành một con đom đóm.</string>
+    <string name="jar_hint">Nghiêng hoặc lắc điện thoại để đom đóm di chuyển. Chạm một đốm sáng để mở ký ức.</string>
+    <string name="jar_hint_asleep">Đom đóm đang ngủ. Chạm hoặc lắc nhẹ để đánh thức.</string>
+    <string name="jar_catch">Bắt một đốm sáng</string>
+    <string name="jar_open">Mở ký ức</string>
+    <string name="jar_release">Thả lại vào lọ</string>
+</resources>

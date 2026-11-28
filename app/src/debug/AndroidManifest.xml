@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- UI08 B1: cleartext only to the Auth Emulator on the host (10.0.2.2), debug builds only. -->
+    <application android:networkSecurityConfig="@xml/debug_network_security_config"
+        tools:replace="android:networkSecurityConfig">
+        <!-- UI20 7: StrictMode for every debug process (main-thread disk/network, leaks); log only, never in release. -->
+        <provider android:name="com.mori.memorymap.DebugStrictMode" android:authorities="${applicationId}.strictmode"
+            android:exported="false" android:initOrder="1000" />
+        <activity android:name="com.mori.memorymap.feature.qa.Ui20HarnessActivity" android:exported="true"
+            android:launchMode="singleTop" android:configChanges="uiMode" />
+        <activity android:name="com.mori.memorymap.feature.qa.PhotoScrollHarnessActivity" android:exported="true" />
+        <activity android:name="com.mori.memorymap.feature.qa.StreakHarnessActivity" android:exported="true" />
+        <activity android:name="com.mori.memorymap.feature.qa.ProfileProbeActivity" android:exported="true" />
+        <activity android:name="com.mori.memorymap.feature.qa.RouteHarnessActivity" android:exported="true" />
+        <activity android:name="com.mori.memorymap.feature.settings.IconsProbeActivity" android:exported="true" />
+        <activity android:name="com.mori.memorymap.feature.capture.CaptureHarnessActivity" android:exported="true" />
+        <activity android:name="com.mori.memorymap.feature.auth.EntranceProbeActivity" android:exported="true" />
+        <receiver android:name="com.mori.memorymap.feature.qa.Ui20RestoreReceiver" android:exported="true" />
+        <activity android:name="com.mori.memorymap.feature.settings.AppearanceHarnessActivity"
+            android:exported="true" android:configChanges="uiMode" />
+        <activity android:name="com.mori.memorymap.feature.settings.LauncherIconPreviewActivity"
+            android:exported="true" />
+        <receiver android:name="com.mori.memorymap.feature.settings.LauncherIconSnapshotReceiver"
+            android:exported="true" />
+        <receiver android:name="com.mori.memorymap.feature.settings.RestoreAppearanceReceiver" android:exported="true" />
+        <activity android:name="com.mori.memorymap.feature.map.MapFilterHarnessActivity" android:exported="true" />
+        <activity android:name="com.mori.memorymap.feature.map.LiquidNavHarnessActivity" android:exported="true" />
+        <receiver android:name="com.mori.memorymap.feature.map.NavGeometryReceiver" android:exported="true" />
+        <!-- UI08 B1: Firebase Auth Emulator switch, off unless debug.mori.auth_emulator=1 (see AuthEmulatorSwitch). -->
+        <provider
+            android:name="com.mori.memorymap.feature.auth.AuthEmulatorSwitch"
+            android:authorities="${applicationId}.authemulator"
+            android:exported="false"
+            android:initOrder="50" />
+        <provider
+            android:name="com.mori.memorymap.feature.cloud.FirestoreEmulatorSwitch"
+            android:authorities="${applicationId}.firestoreemulator"
+            android:exported="false"
+            android:initOrder="49" />
+        <service android:name="com.mori.memorymap.feature.auth.AccessibilityProbe"
+            android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/mori_accessibility_probe" />
+        </service>
+        <receiver android:name="com.mori.memorymap.feature.auth.AccessibilityProbeReceiver" android:exported="true" />
+        <activity
+            android:name="com.mori.memorymap.designsystem.MoriMaterialProbeActivity"
+            android:exported="true" />
+        <activity
+            android:name="com.mori.memorymap.feature.onboarding.OnboardingHarnessActivity" android:launchMode="singleTop"
+            android:exported="true" />
+        <activity
+            android:name="com.mori.memorymap.feature.auth.AuthHarnessActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="com.mori.memorymap.feature.auth.PasswordReferenceActivity"
+            android:exported="true" />
+    </application>
+</manifest>

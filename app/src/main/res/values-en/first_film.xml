@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="film_capture">Capture a moment</string>
+    <string name="film_map">Pin it to your map</string>
+    <string name="film_friends">Share it with friends</string>
+</resources>

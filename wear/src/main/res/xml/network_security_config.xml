@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Mori Admin console runs on the owner's laptop as plain http on the home Wi-Fi (its address changes with the
+     router, so it cannot be listed here). This watch app talks to nothing else. The phone app keeps https only. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

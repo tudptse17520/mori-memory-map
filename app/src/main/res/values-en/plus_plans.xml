@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plus_upgrade">Upgrade now</string>
+    <string name="plus_plans_title">Choose a Mori+ plan</string>
+    <string name="plus_plan_year">Yearly</string>
+    <string name="plus_plan_year_note">Best value</string>
+    <string name="plus_plan_month">Monthly</string>
+    <string name="plus_price_from_play">The price will come from Google Play</string>
+    <string name="plus_includes">Every Mori+ feature: art maps, live location, Duo map, Passport, Firefly jar and more.</string>
+    <string name="plus_pay">Pay</string>
+    <string name="plus_pay_unavailable">Paying through Google Play opens once Mori+ is on the store. Nothing has been charged.</string>
+    <string name="voice_teaser_title">Voice story</string>
+    <string name="voice_teaser_body">Tell this memory again in your own voice.</string>
+    <string name="plus_subscribed">Subscribed</string>
+</resources>

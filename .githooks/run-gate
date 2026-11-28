@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+approval=$(git rev-parse --verify refs/remotes/origin/main)
+branch=$(git symbolic-ref --short HEAD)
+mode=$1
+shift
+exec python -I -c '
+import subprocess
+import sys
+
+approval = sys.argv.pop(1)
+source = subprocess.check_output(["git", "show", approval + ":scripts/validation/mori_gate.py"])
+exec(compile(source, "protected-mori-gate", "exec"))
+' "$approval" "$mode" --protected-sha "$approval" --branch "$branch" "$@"

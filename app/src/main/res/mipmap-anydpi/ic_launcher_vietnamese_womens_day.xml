@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/holiday_background_vietnamese_womens_day" />
+    <foreground android:drawable="@drawable/holiday_foreground_vietnamese_womens_day" />
+    <monochrome android:drawable="@drawable/holiday_monochrome_vietnamese_womens_day" />
+</adaptive-icon>

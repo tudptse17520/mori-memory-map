@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Friends as conversations (owner 2026-11-16). -->
+<resources>
+    <string name="invite_copy_code">Copy invite code</string>
+    <string name="invite_copy_link">Copy invite link</string>
+    <string name="invite_code_copied">Invite code copied</string>
+    <string name="invite_link_copied">Invite link copied</string>
+    <string name="invite_copy_failed">Could not copy. Please try again.</string>
+    <string name="friends_search_name">Search friends by name</string>
+    <string name="friends_search_empty">No friends match this name.</string>
+    <string name="chat_message_reply">Reply</string>
+    <string name="chat_cancel_reply">Cancel reply</string>
+    <string name="chat_friend_excerpt">%1$s: %2$s</string>
+    <string name="chat_quote">Replying to · %1$s</string>
+    <string name="chat_quote_unavailable">Original message unavailable</string>
+    <string name="friends_time_yesterday">Yesterday</string>
+    <string name="friends_preview_you">You: %1$s</string>
+    <string name="friends_preview_photo">📷 Sent a photo</string>
+    <string name="friends_preview_photo_mine">📷 You sent a photo</string>
+    <string name="friends_preview_memory">🗺️ Shared a memory</string>
+    <string name="friends_preview_memory_title">🗺️ Memory “%1$s”</string>
+    <string name="friends_preview_none">Say hi first 👋</string>
+    <string name="friends_open_chat">%1$s. %2$s. Open chat</string>
+    <string name="friends_chats_empty_title">Memories are better with friends</string>
+    <string name="chat_info">About %1$s</string>
+    <string name="chat_more">Send more</string>
+    <string name="chat_send_memory">Send a memory</string>
+    <string name="chat_send_photo">Send a photo</string>
+    <string name="chat_memory_mine">You shared a memory</string>
+    <string name="chat_memory_theirs">%1$s shared a memory</string>
+    <string name="chat_memory_open">Open memory %1$s</string>
+    <string name="chat_memory_untitled">Untitled memory</string>
+    <string name="friend_info_birthday">Birthday %1$d/%2$d</string>
+    <string name="friend_info_streak">Chat streak</string>
+    <string name="friend_info_live">Live location</string>
+    <string name="friend_info_section_shared">Sharing</string>
+    <string name="friend_info_section_privacy">Privacy and safety</string>
+    <string name="chat_send_quick">Send %1$s</string>
+    <string name="chat_style_section">Customise chat</string>
+    <string name="chat_style_theme">Theme</string>
+    <string name="chat_style_quick">Quick reactions</string>
+    <string name="chat_style_effects">Word effects</string>
+    <string name="chat_style_effects_count">%1$d words of yours, plus Mori\'s</string>
+    <string name="chat_style_quick_hint">Tap your quick-send emoji. Use + to choose another, then tap Save.</string>
+    <string name="chat_style_reset">Reset</string>
+    <string name="chat_style_save">Save</string>
+    <string name="chat_style_effects_hint">When a message has this word, its icon rains over the screen. Use an emoji or a picture of your own.</string>
+    <string name="chat_style_effect_word">A word or phrase, e.g. beach trip</string>
+    <string name="chat_style_effect_emoji">Pick an emoji</string>
+    <string name="chat_style_effect_image">My picture</string>
+    <string name="chat_style_effect_preview">Preview</string>
+    <string name="chat_style_effect_remove">Remove effect %1$s</string>
+    <string name="chat_style_effects_defaults">Mori\'s own</string>
+    <string name="theme_mori">Mori</string>
+    <string name="theme_dalat_sunset">Đà Lạt sunset</string>
+    <string name="theme_hoian_lantern">Hội An lanterns</string>
+    <string name="theme_nhatrang_sea">Nha Trang sea</string>
+    <string name="theme_saigon_neon">Saigon neon</string>
+    <string name="theme_milk_coffee">Milk coffee</string>
+    <string name="theme_lotus">Lotus</string>
+    <string name="theme_aurora">Aurora</string>
+    <string name="theme_cherry_blossom">Cherry blossom</string>
+    <string name="theme_pine_forest">Pine forest</string>
+    <string name="theme_starry_night">Starry night</string>
+    <string name="theme_cotton_candy">Cotton candy</string>
+    <string name="theme_lavender">Lavender</string>
+    <string name="theme_deep_ocean">Deep ocean</string>
+    <string name="theme_rainy_day">Rainy day</string>
+    <string name="theme_autumn_maple">Autumn maple</string>
+    <string name="theme_mint_lime">Mint lime</string>
+    <string name="theme_bubble_tea">Bubble tea</string>
+    <string name="theme_galaxy">Galaxy</string>
+    <string name="theme_strawberry">Strawberry</string>
+    <string name="theme_morning_mist">Morning mist</string>
+    <string name="theme_golden_hour">Golden hour</string>
+    <string name="theme_matcha">Matcha</string>
+    <string name="theme_snow">Snow</string>
+    <string-array name="friends_weekdays">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+    <string name="chat_remove_everyone">Delete for everyone</string>
+    <string name="chat_remove_self">Delete for you</string>
+    <string name="chat_recall_confirm">Unsend this message? The other person may have already seen it.</string>
+    <string name="chat_hide_confirm">This message will disappear for you. The other person can still see it.</string>
+    <string name="chat_recall_action">Unsend</string>
+    <string name="chat_delete_action">Delete</string>
+    <string name="chat_recalled">This message was unsent</string>
+    <string name="chat_options">Message</string>
+    <string name="chat_memory_options">Memory</string>
+    <string name="chat_memory_recall_detail">Take back this memory? Your original stays on this device.</string>
+    <string name="chat_memory_hide_detail">Remove this memory from your view? The sender keeps their copy.</string>
+    <string name="chat_camera">Take photo</string>
+    <string name="chat_voice">Voice message</string>
+    <string name="chat_record">Start recording</string>
+    <string name="chat_stop">Stop</string>
+    <string name="chat_play_voice">▶  Play · %1$d seconds</string>
+    <string name="chat_voice_error">Audio unavailable. Try again.</string>
+    <string name="chat_push_body">You have a new message.</string>
+    <string name="chat_push_title">Mori messages</string>
+    <string name="chat_zoom_in">Zoom in</string>
+    <string name="chat_zoom_out">Zoom out</string>
+    <string name="chat_voice_play_action">Play voice message</string>
+    <string name="chat_voice_pause_action">Pause voice message</string>
+    <string name="chat_voice_resume_action">Resume voice message</string>
+    <string name="map_pin_reply_placeholder">Reply to this memory…</string>
+    <string name="map_pin_reply_sent">Sent to your chat.</string>
+    <string name="chat_inbox">Chats</string>
+    <string name="chat_archived">Archive</string>
+    <string name="chat_restricted">Restricted</string>
+    <string name="chat_inbox_options">Conversation options</string>
+    <string name="chat_folder_empty">No conversations here yet.</string>
+    <string name="chat_pin_thread">Pin conversation</string>
+    <string name="chat_unpin_thread">Unpin</string>
+    <string name="chat_pinned_thread">Pinned</string>
+    <string name="chat_unarchive">Unarchive</string>
+    <string name="chat_mute">Mute notifications</string>
+    <string name="chat_unmute">Unmute notifications</string>
+    <string name="chat_mark_read">Mark as read</string>
+    <string name="chat_mark_unread">Mark as unread</string>
+    <string name="chat_restrict">Restrict</string>
+    <string name="chat_unrestrict">Unrestrict</string>
+    <string name="chat_delete_thread">Delete conversation</string>
+    <string name="chat_delete_thread_body">History will be hidden on this device. The other person can still see their messages.</string>
+    <string name="chat_blocked_by_me">You blocked this person. You can still read earlier messages.</string>
+    <string name="chat_sending_unavailable">You can’t send messages in this conversation right now.</string>
+</resources>

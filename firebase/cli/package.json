@@ -1,0 +1,8 @@
+{
+  "name": "mori-firebase-cli",
+  "private": true,
+  "description": "Firebase CLI pinned for this project (login, emulators, hosting and rules deploys run by the owner).",
+  "devDependencies": {
+    "firebase-tools": "15.34.2"
+  }
+}

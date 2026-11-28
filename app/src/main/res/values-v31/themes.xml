@@ -1,0 +1,14 @@
+<resources>
+    <!-- API 31+: the system starting window is only the A.1 frame base (#FFF9F4), with no system icon, so the Compose
+         Splash 32:33 is the one and only splash (UI01: a launcher start otherwise showed the default Android icon on
+         white before it). The window is dismissed at the first frame; the 1.2 s splash timer starts after it. -->
+    <style name="Theme.Mori.Foundation" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">#FFF9F4</item>
+        <item name="android:windowSplashScreenBackground">#FFF9F4</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

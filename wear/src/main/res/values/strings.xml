@@ -1,0 +1,129 @@
+<resources>
+    <string name="app_name" translatable="false">Mori Admin</string>
+    <string name="tile_label" translatable="false">Mori Admin</string>
+    <string name="tile_description">Người hoạt động hôm nay và báo cáo chờ xử lý</string>
+    <string name="complication_label">Báo cáo chờ</string>
+    <string name="complication_title">Duyệt</string>
+    <string name="sample_data">Dữ liệu mẫu</string>
+
+    <string name="setup_title">Kết nối laptop</string>
+    <string name="setup_hint">Mở Mori Admin trên laptop, cùng Wi-Fi với đồng hồ</string>
+    <string name="setup_address">Địa chỉ</string>
+    <string name="setup_address_none">Chạm để nhập</string>
+    <string name="setup_code">Mã truy cập</string>
+    <string name="setup_code_none">6 số trên laptop</string>
+    <string name="setup_connect">Kết nối</string>
+
+    <string name="error_code">Mã không đúng</string>
+    <string name="error_locked">Sai nhiều lần, chờ 1 phút</string>
+    <string name="error_network">Không thấy laptop. Kiểm tra Wi-Fi và địa chỉ</string>
+    <string name="error_session">Laptop đã khởi động lại: nhập mã mới</string>
+    <string name="error_server">Laptop trả lỗi, thử lại</string>
+
+    <string name="home_active_today">Hoạt động hôm nay</string>
+    <string name="home_goal">%1$d%% mục tiêu tháng</string>
+    <string name="home_trend">14 ngày</string>
+    <string name="home_reports">Báo cáo chờ</string>
+    <string name="home_reports_none">Không còn báo cáo</string>
+    <string name="home_signups">Đăng ký hôm nay</string>
+    <string name="home_plus">Mori+</string>
+    <string name="home_plus_value">%1$s người · %2$s/tháng</string>
+    <string name="home_crash_free">Không lỗi</string>
+    <string name="home_services">Dịch vụ</string>
+    <string name="home_maintenance">Chế độ bảo trì</string>
+    <string name="home_maintenance_on">Người dùng đang thấy thông báo bảo trì</string>
+    <string name="home_maintenance_off">App đang mở bình thường</string>
+    <string name="home_refresh">Làm mới</string>
+    <string name="home_settings">Kết nối</string>
+    <string name="home_updated">Cập nhật %1$s</string>
+
+    <string name="maintenance_on_title">Bật bảo trì?</string>
+    <string name="maintenance_off_title">Tắt bảo trì?</string>
+    <string name="maintenance_on_text">Mọi người sẽ thấy thông báo bảo trì khi mở Mori.</string>
+    <string name="maintenance_off_text">Mori sẽ mở lại bình thường cho mọi người.</string>
+
+    <string name="reports_title">Báo cáo chờ</string>
+    <string name="report_severity_high">Nghiêm trọng</string>
+    <string name="report_severity_medium">Vừa</string>
+    <string name="report_severity_low">Nhẹ</string>
+    <string name="report_resolve">Đã xử lý</string>
+    <string name="report_dismiss">Bỏ qua</string>
+    <string name="report_done_resolved">Đã đánh dấu xử lý</string>
+    <string name="report_done_dismissed">Đã bỏ qua</string>
+    <string name="report_private">Nội dung riêng tư không mở trên đồng hồ</string>
+
+    <string name="settings_title">Kết nối</string>
+    <string name="settings_signout">Ngắt kết nối</string>
+    <string name="settings_note">Đồng hồ chỉ nói chuyện với laptop của bạn trong Wi-Fi nhà. Không có dữ liệu thật.</string>
+
+    <string name="ago_now">Vừa xong</string>
+    <string name="ago_minutes">%1$d phút trước</string>
+    <string name="ago_hours">%1$d giờ trước</string>
+    <string name="ago_days">%1$d ngày trước</string>
+
+    <string name="service_ok">Ổn định</string>
+    <string name="service_warn">Gần hạn mức</string>
+    <string name="service_down">Lỗi</string>
+
+    <string name="tile_offline">Mở app để kết nối laptop</string>
+    <string name="live_data">Dữ liệu thật</string>
+    <string name="link_title">Liên kết đồng hồ</string>
+    <string name="link_steps">Trên trang Mori Admin (đã đăng nhập Google): Đội ngũ → Liên kết đồng hồ, gõ mã này.</string>
+    <string name="link_waiting">Đang chờ liên kết… mã đổi sau 9 phút</string>
+    <string name="link_done">Đã liên kết đồng hồ</string>
+    <string name="home_goal_live">%1$d%% người dùng tháng mở app hôm nay</string>
+    <string name="home_plus_badge">%1$s người hiện nhãn</string>
+    <string name="error_network_live">Không có mạng. Đồng hồ cần Wi-Fi hoặc kết nối qua điện thoại</string>
+    <string name="reason_spam">Spam</string>
+    <string name="reason_harassment">Quấy rối</string>
+    <string name="reason_inappropriate">Nội dung không phù hợp</string>
+    <string name="reason_other">Lý do khác</string>
+    <string name="kind_share">Ký ức được chia sẻ</string>
+    <string name="kind_profile">Hồ sơ</string>
+    <string name="settings_source_live">Dữ liệu thật · Firebase</string>
+    <string name="settings_live_note">Đồng hồ đọc thẳng dữ liệu thật ở mọi nơi. Ký ức, ảnh, vị trí và tin nhắn không bao giờ được đọc.</string>
+    <string name="settings_unlink">Ngắt liên kết</string>
+    <string name="live_streaming">Trực tiếp</string>
+    <string name="home_live_now">Trực tiếp: thay đổi hiện ngay</string>
+    <string name="home_changes">Vừa thay đổi</string>
+    <string name="home_changes_none">Chưa có gì mới. Mọi thay đổi trong app Mori hiện ở đây ngay khi xảy ra.</string>
+    <string name="home_changes_all">Xem tất cả · %1$d</string>
+    <string name="changes_title">Vừa thay đổi</string>
+    <string name="change_opened">%1$s vừa mở Mori</string>
+    <string name="change_new_profile">Hồ sơ mới: %1$s</string>
+    <string name="change_plus_on">%1$s bật nhãn Mori+</string>
+    <string name="change_new_report">Báo cáo mới: %1$s</string>
+    <string name="change_resolved">Đã xử lý báo cáo: %1$s</string>
+    <string name="change_dismissed">Đã bỏ qua báo cáo: %1$s</string>
+    <string name="change_maintenance_on">Đã bật bảo trì</string>
+    <string name="change_maintenance_off">Đã tắt bảo trì</string>
+    <string name="change_update_required">Buộc cập nhật lên %1$s</string>
+    <string name="change_update_cleared">Bỏ buộc cập nhật</string>
+    <string name="change_feature_paused">Tạm dừng: %1$s</string>
+    <string name="change_feature_resumed">Mở lại: %1$s</string>
+    <string name="change_announcement_on">Thông báo mới: %1$s</string>
+    <string name="change_announcement_off">Đã gỡ thông báo: %1$s</string>
+    <string name="control_title">Điều khiển app</string>
+    <string name="control_update">Buộc cập nhật</string>
+    <string name="control_update_min">Từ bản %1$s</string>
+    <string name="control_paused">Tính năng tạm dừng</string>
+    <string name="control_notice">Thông báo trong app</string>
+    <string name="control_none">Không có</string>
+    <string name="version_code">Mã %1$d</string>
+    <string name="feature_world3d">Thế giới ký ức 3D</string>
+    <string name="feature_droneFlight">Bay qua ký ức</string>
+    <string name="feature_trips">Chuyến đi tự động</string>
+    <string name="feature_artMap">Bản đồ nghệ thuật</string>
+    <string name="feature_passport">Hộ chiếu</string>
+    <string name="feature_constellation">Chòm sao ký ức</string>
+    <string name="feature_capsules">Hộp thời gian</string>
+    <string name="feature_jar">Lọ đom đóm</string>
+    <string name="feature_postcard">Bưu thiếp ký ức</string>
+    <string name="feature_liveLocation">Vị trí trực tiếp</string>
+    <string name="feature_drops">Lời nhắn địa điểm</string>
+    <string name="feature_crossings">Dấu chân giao nhau</string>
+    <string name="feature_duo">Bản đồ đôi</string>
+    <string name="feature_flames">Ngọn lửa chuỗi ngày</string>
+    <string name="feature_games">Trò chơi ký ức</string>
+    <string name="error_link_denied">Chưa tạo được mã: luật Firestore mới chưa được đăng. Chạy lại publish-admin trên laptop, đồng hồ sẽ tự thử lại.</string>
+</resources>

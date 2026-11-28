@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="licenses_title">Giấy phép mã nguồn mở</string>
+    <string name="licenses_heading">Thư viện mã nguồn mở</string>
+    <string name="licenses_body">Các thư viện Mori sử dụng và giấy phép đi kèm. Bản đồ © Vietmap.</string>
+</resources>

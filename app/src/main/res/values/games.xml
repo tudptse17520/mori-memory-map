@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plus_world">Thế giới ký ức 3D</string>
+    <string name="plus_world_body">Xem ảnh trên bản đồ 3D theo thứ tự thời gian. Bạn có thể xoay bản đồ, thu phóng hoặc phát lại hành trình.</string>
+    <string name="world_title">Thế giới ký ức</string>
+    <string name="world_view">Mỗi ảnh nằm ở nơi bạn chụp. Ảnh mới nằm cao hơn. Kéo để xoay bản đồ, chụm hai ngón để thu phóng hoặc chạm để xem một ảnh.</string>
+    <string name="world_building">Đang tải bản đồ 3D…</string>
+    <string name="world_empty">Chưa có ký ức để hiển thị trên bản đồ 3D</string>
+    <string name="world_open">Mở</string>
+    <string name="world_memory">Ký ức</string>
+    <string name="world_summary">%1$s · %2$s</string>
+    <string name="world_hint">Kéo để xoay · chụm để thu phóng · chạm một ảnh</string>
+    <string name="world_play">Phát lại</string>
+    <string name="world_pause">Tạm dừng</string>
+    <string name="world_overview">Toàn cảnh</string>
+    <string name="world_time">Dòng thời gian</string>
+    <string name="world_no_place">Chưa có địa điểm</string>
+    <string name="plus_welcome_title">Chào mừng đến Mori+</string>
+    <string name="plus_welcome_body">Bạn đã có thể dùng các tính năng, biểu tượng và giao diện Mori+.</string>
+    <string name="plus_welcome_ok">Khám phá Mori+</string>
+    <string name="plus_status_on">Mori+ đang bật</string>
+    <string name="plus_badge_friends">Hiển thị nhãn Mori+ với bạn bè</string>
+    <string name="plus_badge_friends_on">Bạn bè thấy nhãn Mori+ cạnh tên bạn</string>
+    <string name="plus_badge_friends_off">Chỉ bạn thấy nhãn Mori+</string>
+    <string name="plus_preview">Trải nghiệm Mori+</string>
+    <string name="plus_preview_body">Bật các tính năng Mori+ trên bản APK thử này.</string>
+</resources>

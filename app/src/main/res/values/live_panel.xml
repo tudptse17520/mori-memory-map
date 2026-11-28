@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bảng "Vị trí trực tiếp" trên bản đồ chính (chủ sở hữu 17/11). -->
+<resources>
+    <string name="live_panel_body">Chọn bạn và thời gian chia sẻ. Vị trí sẽ hiện trên bản đồ khi cả hai đồng ý. Bạn có thể dừng bất cứ lúc nào.</string>
+    <string name="live_panel_empty">Chưa có bạn bè. Kết bạn ở tab Bạn bè để cùng chia sẻ vị trí.</string>
+    <string name="live_panel_show">Xem %1$s trên bản đồ</string>
+    <string name="privacy_show_place">Nơi chụp với bạn bè</string>
+    <string name="privacy_show_place_on">Kèm vị trí khi gửi ký ức mới</string>
+    <string name="privacy_show_place_off">Ký ức gửi mới chỉ kèm tên địa điểm</string>
+    <string name="live_share_failed">Chưa cập nhật được lựa chọn chia sẻ vị trí. Kiểm tra kết nối rồi thử lại.</string>
+</resources>

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Friends as conversations (owner 2026-11-16). -->
+<resources>
+    <string name="invite_copy_code">Sao chép mã mời</string>
+    <string name="invite_copy_link">Sao chép liên kết mời</string>
+    <string name="invite_code_copied">Đã sao chép mã mời</string>
+    <string name="invite_link_copied">Đã sao chép liên kết</string>
+    <string name="invite_copy_failed">Chưa sao chép được. Hãy thử lại.</string>
+    <string name="friends_search_name">Tìm bạn bè theo tên</string>
+    <string name="friends_search_empty">Không tìm thấy bạn nào có tên này.</string>
+    <string name="chat_message_reply">Trả lời</string>
+    <string name="chat_cancel_reply">Hủy trả lời</string>
+    <string name="chat_friend_excerpt">%1$s: %2$s</string>
+    <string name="chat_quote">Trả lời · %1$s</string>
+    <string name="chat_quote_unavailable">Không xem được tin nhắn gốc</string>
+    <string name="friends_time_yesterday">Hôm qua</string>
+    <string name="friends_preview_you">Bạn: %1$s</string>
+    <string name="friends_preview_photo">Đã gửi ảnh</string>
+    <string name="friends_preview_photo_mine">Bạn đã gửi ảnh</string>
+    <string name="friends_preview_memory">Đã chia sẻ ký ức</string>
+    <string name="friends_preview_memory_title">Ký ức “%1$s”</string>
+    <string name="friends_preview_none">Chưa có tin nhắn</string>
+    <string name="friends_open_chat">%1$s. %2$s. Mở trò chuyện</string>
+    <string name="friends_chats_empty_title">Bạn chưa có bạn bè trên Mori</string>
+    <string name="chat_info">Thông tin về %1$s</string>
+    <string name="chat_more">Tùy chọn gửi</string>
+    <string name="chat_send_memory">Gửi ký ức</string>
+    <string name="chat_send_photo">Gửi ảnh</string>
+    <string name="chat_memory_mine">Bạn đã chia sẻ một ký ức</string>
+    <string name="chat_memory_theirs">%1$s đã chia sẻ một ký ức</string>
+    <string name="chat_memory_open">Mở ký ức %1$s</string>
+    <string name="chat_memory_untitled">Ký ức không tên</string>
+    <string name="friend_info_birthday">Sinh nhật %1$d tháng %2$d</string>
+    <string name="friend_info_streak">Chuỗi trò chuyện</string>
+    <string name="friend_info_live">Vị trí trực tiếp</string>
+    <string name="friend_info_section_shared">Chia sẻ</string>
+    <string name="friend_info_section_privacy">Quyền riêng tư và an toàn</string>
+    <string name="chat_send_quick">Gửi %1$s</string>
+    <string name="chat_style_section">Tùy chỉnh cuộc trò chuyện</string>
+    <string name="chat_style_theme">Chủ đề</string>
+    <string name="chat_style_quick">Cảm xúc nhanh</string>
+    <string name="chat_style_effects">Hiệu ứng từ ngữ</string>
+    <string name="chat_style_effects_count">%1$d từ đã thêm, cùng các hiệu ứng có sẵn</string>
+    <string name="chat_style_quick_hint">Chạm vào biểu tượng muốn gửi nhanh. Nhấn + để chọn biểu tượng khác, rồi nhấn Lưu.</string>
+    <string name="chat_style_reset">Đặt lại</string>
+    <string name="chat_style_save">Lưu</string>
+    <string name="chat_style_effects_hint">Chọn từ và biểu tượng. Khi tin nhắn có từ đó, biểu tượng sẽ xuất hiện trên màn hình.</string>
+    <string name="chat_style_effect_word">Từ hoặc cụm từ, ví dụ: đi biển</string>
+    <string name="chat_style_effect_emoji">Chọn biểu tượng cảm xúc</string>
+    <string name="chat_style_effect_image">Ảnh của tôi</string>
+    <string name="chat_style_effect_preview">Xem thử</string>
+    <string name="chat_style_effect_remove">Bỏ hiệu ứng %1$s</string>
+    <string name="chat_style_effects_defaults">Có sẵn của Mori</string>
+    <string name="theme_mori">Mori</string>
+    <string name="theme_dalat_sunset">Hoàng hôn Đà Lạt</string>
+    <string name="theme_hoian_lantern">Đèn lồng Hội An</string>
+    <string name="theme_nhatrang_sea">Biển Nha Trang</string>
+    <string name="theme_saigon_neon">Neon Sài Gòn</string>
+    <string name="theme_milk_coffee">Cà phê sữa</string>
+    <string name="theme_lotus">Hoa sen</string>
+    <string name="theme_aurora">Cực quang</string>
+    <string name="theme_cherry_blossom">Hoa anh đào</string>
+    <string name="theme_pine_forest">Rừng thông</string>
+    <string name="theme_starry_night">Đêm đầy sao</string>
+    <string name="theme_cotton_candy">Kẹo bông</string>
+    <string name="theme_lavender">Oải hương</string>
+    <string name="theme_deep_ocean">Đại dương sâu</string>
+    <string name="theme_rainy_day">Ngày mưa</string>
+    <string name="theme_autumn_maple">Lá phong mùa thu</string>
+    <string name="theme_mint_lime">Chanh bạc hà</string>
+    <string name="theme_bubble_tea">Trà sữa</string>
+    <string name="theme_galaxy">Thiên hà</string>
+    <string name="theme_strawberry">Dâu tây</string>
+    <string name="theme_morning_mist">Sương sớm</string>
+    <string name="theme_golden_hour">Giờ vàng</string>
+    <string name="theme_matcha">Matcha</string>
+    <string name="theme_snow">Tuyết</string>
+    <string-array name="friends_weekdays">
+        <item>Th 2</item>
+        <item>Th 3</item>
+        <item>Th 4</item>
+        <item>Th 5</item>
+        <item>Th 6</item>
+        <item>Th 7</item>
+        <item>CN</item>
+    </string-array>
+    <string name="chat_remove_everyone">Xóa đối với mọi người</string>
+    <string name="chat_remove_self">Xóa ở phía bạn</string>
+    <string name="chat_recall_confirm">Bạn muốn thu hồi tin nhắn này? Người kia có thể đã đọc tin nhắn.</string>
+    <string name="chat_hide_confirm">Tin nhắn sẽ biến mất ở phía bạn. Người kia vẫn có thể xem.</string>
+    <string name="chat_recall_action">Thu hồi</string>
+    <string name="chat_delete_action">Xóa</string>
+    <string name="chat_recalled">Tin nhắn đã được thu hồi</string>
+    <string name="chat_options">Tin nhắn</string>
+    <string name="chat_memory_options">Ký ức</string>
+    <string name="chat_memory_recall_detail">Thu hồi ký ức này? Bạn vẫn giữ bản gốc trên máy.</string>
+    <string name="chat_memory_hide_detail">Xóa ký ức này ở phía bạn? Người gửi vẫn giữ bản của họ.</string>
+    <string name="chat_camera">Chụp ảnh</string>
+    <string name="chat_voice">Tin nhắn thoại</string>
+    <string name="chat_record">Bắt đầu ghi âm</string>
+    <string name="chat_stop">Dừng</string>
+    <string name="chat_play_voice">▶  Nghe · %1$d giây</string>
+    <string name="chat_voice_error">Không đọc được âm thanh. Hãy thử lại.</string>
+    <string name="chat_voice_play_action">Phát tin nhắn thoại</string>
+    <string name="chat_voice_pause_action">Tạm dừng tin nhắn thoại</string>
+    <string name="chat_voice_resume_action">Nghe tiếp tin nhắn thoại</string>
+    <string name="map_pin_reply_placeholder">Trả lời ký ức này…</string>
+    <string name="map_pin_reply_sent">Đã gửi vào đoạn chat.</string>
+    <string name="chat_push_body">Bạn có tin nhắn mới.</string>
+    <string name="chat_push_title">Tin nhắn Mori</string>
+    <string name="chat_zoom_in">Phóng to</string>
+    <string name="chat_zoom_out">Thu nhỏ</string>
+    <string name="chat_inbox">Đoạn chat</string>
+    <string name="chat_archived">Lưu trữ</string>
+    <string name="chat_restricted">Đã hạn chế</string>
+    <string name="chat_inbox_options">Tùy chọn đoạn chat</string>
+    <string name="chat_folder_empty">Chưa có đoạn chat ở đây.</string>
+    <string name="chat_pin_thread">Ghim lên đầu</string>
+    <string name="chat_unpin_thread">Bỏ ghim</string>
+    <string name="chat_pinned_thread">Đã ghim</string>
+    <string name="chat_unarchive">Bỏ lưu trữ</string>
+    <string name="chat_mute">Tắt thông báo</string>
+    <string name="chat_unmute">Bật thông báo</string>
+    <string name="chat_mark_read">Đánh dấu đã đọc</string>
+    <string name="chat_mark_unread">Đánh dấu chưa đọc</string>
+    <string name="chat_restrict">Hạn chế</string>
+    <string name="chat_unrestrict">Bỏ hạn chế</string>
+    <string name="chat_delete_thread">Xóa đoạn chat</string>
+    <string name="chat_delete_thread_body">Lịch sử sẽ ẩn trên thiết bị này. Người kia vẫn xem được tin nhắn của họ.</string>
+    <string name="chat_blocked_by_me">Bạn đã chặn người này. Bạn vẫn có thể xem tin nhắn cũ.</string>
+    <string name="chat_sending_unavailable">Hiện không thể gửi tin nhắn trong đoạn chat này.</string>
+</resources>

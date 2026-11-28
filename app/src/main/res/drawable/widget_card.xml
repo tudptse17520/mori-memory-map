@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget card: the brand gradient under the photo (shown alone before the first memory), rounded. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="24dp" />
+    <gradient android:angle="315" android:startColor="#FFFFC45E" android:centerColor="#FFFF806A" android:endColor="#FFFF547C" />
+</shape>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Memory games, second shelf (owner 2026-11-13: tense, funny, silly). -->
+<resources>
+    <string name="plus_world">3D memory world</string>
+    <string name="plus_world_body">Memory photos float above each place, joined by a glowing thread through time. Rotate, zoom and replay your journey.</string>
+    <string name="world_title">Memory world</string>
+    <string name="world_view">Your 3D world: each photo floats above where you took it, newer ones higher, and one thread joins them in time. Drag to turn, pinch to zoom, tap a photo to fly to it.</string>
+    <string name="world_building">Building your world…</string>
+    <string name="world_empty">No memories yet to build a world from</string>
+    <string name="world_open">Open</string>
+    <string name="world_memory">Memory</string>
+    <string name="world_summary">%1$s · %2$s</string>
+    <string name="world_hint">Drag to turn · pinch to zoom · tap a photo</string>
+    <string name="world_play">Replay</string>
+    <string name="world_pause">Pause</string>
+    <string name="world_overview">Whole view</string>
+    <string name="world_time">Timeline</string>
+    <string name="world_no_place">No place yet</string>
+    <string name="plus_welcome_title">Welcome to Mori+</string>
+    <string name="plus_welcome_body">The app icon, colours and moments in the app now wear Mori+. Every Mori+ feature is open.</string>
+    <string name="plus_welcome_ok">Wonderful</string>
+    <string name="plus_status_on">Mori+ is on</string>
+    <string name="plus_badge_friends">Show my Mori+ badge to friends</string>
+    <string name="plus_badge_friends_on">Friends see the Mori+ badge by your name</string>
+    <string name="plus_badge_friends_off">Only you see the Mori+ badge</string>
+    <string name="plus_preview">Try Mori+</string>
+    <string name="plus_preview_body">Unlock Mori+ features in this test APK.</string>
+</resources>
