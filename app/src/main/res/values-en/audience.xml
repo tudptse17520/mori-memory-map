@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Who sees a memory, and the privacy rows (owner 2026-11-16). -->
+<resources>
+    <string name="audience_close">Close friends</string>
+    <string name="audience_friends">Friends</string>
+    <string name="audience_private_line">Only you can see this pin on your map.</string>
+    <string name="audience_close_line">Choose from your close friends.</string>
+    <string name="audience_friends_line">Choose from your friends.</string>
+    <string name="audience_sheet_title">Who can see this pin?</string>
+    <string name="audience_default_title">Who sees new memories?</string>
+    <string name="audience_sheet_body">Choose who sees this memory on the map.</string>
+    <string name="audience_change_hint">Change who sees it</string>
+    <plurals name="privacy_live_with">
+        <item quantity="one">Sharing with %1$d person</item>
+        <item quantity="other">Sharing with %1$d people</item>
+    </plurals>
+    <plurals name="privacy_shared_count">
+        <item quantity="one">%1$d memory</item>
+        <item quantity="other">%1$d memories</item>
+    </plurals>
+    <string name="privacy_background_while_using">Only while using the app</string>
+    <string name="privacy_shared_none">No memories shared between you and your friends yet.</string>
+    <string name="privacy_shared_from">From %1$s</string>
+    <string name="privacy_shared_to">To %1$s</string>
+    <string name="memory_saved_close">Memory saved</string>
+    <string name="memory_saved_friends">Memory saved</string>
+    <string name="streak_recover_day">Restore %2$d/%1$d</string>
+    <string name="streak_recovery_count_title">%1$d recoveries</string>
+    <string name="streak_recovery_count_body">Each streak milestone earns 1. Earned %1$d, used %2$d.</string>
+    <string name="streak_recovery_rule_title">When you can restore</string>
+    <string name="streak_recovery_now">You missed yesterday. Restore it before today ends to keep your streak.</string>
+    <string name="chat_streak_recovery_now">You both missed yesterday. If either of you restores it before today ends, the streak stays for both.</string>
+    <string name="streak_recovery_none_left">Yesterday was missed but no recoveries are left. Reach the next milestone to earn one.</string>
+    <string name="streak_recovery_nothing">When a day is missed, you have 24 hours (until the end of the next day) to restore it with a recovery.</string>
+    <string name="chat_reminder_channel">Chat streak reminders</string>
+    <string name="chat_reminder_title">Chat streak with %1$s</string>
+    <string name="chat_reminder_body">Each of you can send a message today to keep your streak.</string>
+    <string name="chat_reminder_switch">Remind me before a streak fades</string>
+    <string name="chat_reminder_on">On · at %1$s every day</string>
+    <string name="chat_reminder_off">Off · set for %1$s</string>
+    <string name="chat_reminder_hour">Hour</string>
+    <string name="chat_reminder_minute">Minute</string>
+    <string name="chat_reminder_blocked">Mori notifications are off in the phone settings, so the reminder cannot show.</string>
+    <string name="autofind_channel">Memory suggestions</string>
+    <string name="autofind_title">New photos in your gallery</string>
+    <string name="autofind_on">On · suggests every evening</string>
+    <string name="autofind_off">Off</string>
+    <string name="autofind_switch">Suggest memories from new photos</string>
+    <string name="autofind_explain">Every day at 20:00, Mori looks on this phone for recent days with 3 or more new photos and no memory yet, then sends a notification. Tap it to look and choose what to create. Mori creates nothing by itself and sends no photo anywhere.</string>
+    <plurals name="autofind_body">
+        <item quantity="one">%d day of new photos is not a memory yet. Tap to look.</item>
+        <item quantity="other">%d days of new photos are not memories yet. Tap to look.</item>
+    </plurals>
+    <string name="settings_account_explain">Sign in to add friends, chat and sync. Your memories stay on this phone when you sign out.</string>
+    <string name="settings_account_manage">Privacy and deleting the account</string>
+    <string name="settings_storage_memories">Memories on this phone</string>
+    <string name="settings_storage_cache">Temporary files</string>
+    <string name="settings_storage_explain">Temporary files are copies made for sharing, exports and the like. Clearing them never removes memories, a photo being taken or a voice note being recorded.</string>
+    <string name="settings_storage_clear">Clear temporary files</string>
+    <string name="settings_storage_reading_short">Measuring…</string>
+    <string name="chat_reminder_waiting">You have messaged today. The day counts when both of you have sent a message.</string>
+    <string name="chat_reminder_reply">Send a reply today to keep your streak.</string>
+    <string name="recipient_choose">Choose who can see this photo at its location.</string>
+    <string name="recipient_edit">Change who can see this map pin.</string>
+    <string name="recipient_revoke">Only you will see this pin on your map.</string>
+    <string name="recipient_make_private">Make pin private</string>
+    <string name="recipient_pin">Selected people can see this photo and location on the map.</string>
+    <string name="recipient_no_pin">This memory needs a location to appear on the map.</string>
+    <string name="recipient_no_close">Your close friends list is empty.</string>
+    <string name="recipient_no_friends">Add a friend to share this memory.</string>
+    <string name="map_pin_apply">Save to map</string>
+    <string name="map_pin_saving">Saving…</string>
+    <string name="map_pin_per_memory">Choose for each memory</string>
+    <string name="map_pin_privacy_help">Open a memory and tap its visibility to choose who sees its photo and location on the map.</string>
+    <string name="map_pin_me">Me</string>
+    <string name="map_pin_open">Open memory</string>
+    <string name="map_pin_memory">Map memory</string>
+    <string name="map_pin_close">Close</string>
+    <string name="map_pin_page">%1$d / %2$d</string>
+    <string name="map_pin_previous">Previous</string>
+    <string name="map_pin_next">Next</string>
+    <string name="map_pin_all">Select all</string>
+    <string name="map_pin_clear">Clear selection</string>
+</resources>

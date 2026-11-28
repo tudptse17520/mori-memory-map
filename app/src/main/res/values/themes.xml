@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Mori.Foundation" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <!-- API 27+: the light navigation bar is set in values-v27 (it does not exist on API 26). -->
+        <item name="android:windowActionModeOverlay">true</item>
+        <!-- Splash/onboarding frame base #FFF9F4: the system starting window matches the first Compose frame. -->
+        <item name="android:windowBackground">#FFF9F4</item>
+    </style>
+</resources>

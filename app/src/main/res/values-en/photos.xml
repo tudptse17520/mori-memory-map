@@ -1,0 +1,35 @@
+<resources>
+    <plurals name="photos_count">
+        <item quantity="one">%1$d moment</item>
+        <item quantity="other">%1$d moments</item>
+    </plurals>
+    <string name="photos_position">%1$d / %2$d</string>
+    <string name="photos_all">All</string>
+    <string name="photos_mine">Mine</string>
+    <string name="photos_friends">Friends</string>
+    <string name="photos_video">Video</string>
+    <string name="photos_open">Open photo %1$d of %2$d</string>
+    <string name="photos_not_found">This memory is no longer on this device, or the store could not be read.</string>
+    <string name="photos_shared_unavailable">Full collaborative photos need an approved photo storage service. Memories on this device contain your photos.</string>
+    <string name="photos_video_unavailable">The photo memory store has no video source. Video capture and storage need a defined video feature.</string>
+    <string name="photos_favorite">Favourite</string>
+    <string name="photos_unfavorite">Remove favourite</string>
+    <string name="photos_react">Add reaction</string>
+    <string name="photos_operation_failed">Could not finish. Please try again.</string>
+    <string name="photos_information">Photo information</string>
+    <string name="photos_no_note">This memory has no note.</string>
+    <string name="photos_close">Close</string>
+    <string name="photos_gallery">View all photos</string>
+    <string name="memory_reactions_mine">Your feeling</string>
+    <string name="memory_reactions_mine_note">Kept on this phone. If the memory is shared, the friends who have it see it too.</string>
+    <string name="memory_reactions_friends">Friends\' reactions</string>
+    <string name="memory_reactions_loading">Loading…</string>
+    <string name="memory_reactions_failed">Friends\' reactions did not load. Check the connection and open again.</string>
+    <string name="memory_reactions_not_shared">This memory is not shared with anyone yet. Share it with friends so they can react.</string>
+    <string name="memory_reactions_signed_out">Sign in to see friends\' reactions.</string>
+    <string name="memory_reactions_friend">Friend</string>
+    <plurals name="memory_reactions_none">
+        <item quantity="one">Shared with %d person · no reaction yet.</item>
+        <item quantity="other">Shared with %d people · no reactions yet.</item>
+    </plurals>
+</resources>

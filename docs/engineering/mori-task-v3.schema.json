@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mori approved branch or blocked member delivery",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["schema_version", "kind", "repository", "branch", "owner", "reviewers", "base_sha", "import_tip", "dependency_tips", "commits", "required_tests", "acceptance_criteria"],
+      "properties": {
+        "schema_version": {"const": 3},
+        "kind": {"const": "member-approved"},
+        "repository": {"const": "tudptse17520/mori-memory-map"},
+        "branch": {"pattern": "^(feature|fix|test|docs|build|chore|ci)/[a-z0-9]+(-[a-z0-9]+)*$"},
+        "owner": {"$ref": "#/$defs/login"},
+        "reviewers": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/login"}},
+        "base_sha": {"$ref": "#/$defs/oid"},
+        "import_tip": {"$ref": "#/$defs/oid"},
+        "dependency_tips": {"type": "array", "items": {"$ref": "#/$defs/oid"}},
+        "commits": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/commit"}},
+        "required_tests": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/job"}},
+        "acceptance_criteria": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    {
+      "type": "object",
+      "required": ["schema_version", "kind", "status", "commit_enabled", "committable_paths", "official_manifest", "repository", "owner", "tasks", "source"],
+      "properties": {
+        "schema_version": {"const": 3},
+        "kind": {"const": "member-delivery-draft"},
+        "status": {"const": "BLOCKED"},
+        "commit_enabled": {"const": false},
+        "committable_paths": {"const": []},
+        "official_manifest": {"type": "null"},
+        "repository": {"const": "tudptse17520/mori-memory-map"},
+        "owner": {"$ref": "#/$defs/login"},
+        "tasks": {"type": "array", "minItems": 3, "maxItems": 3},
+        "source": {"type": "object", "required": ["path", "sha256", "mode"], "properties": {"path": {"type": "string"}, "sha256": {"pattern": "^[0-9a-f]{64}$"}, "mode": {"const": "offline-simulation-only"}}}
+      }
+    }
+  ],
+  "$defs": {
+    "oid": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "login": {"type": "string", "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"},
+    "job": {"type": "object", "required": ["workflow", "job"], "properties": {"workflow": {"enum": ["mori-platform.yml", "web-verification.yml"]}, "job": {"enum": ["Android and Wear tests", "Firebase Functions and Rules tests", "admin"]}}},
+    "commit": {
+      "type": "object",
+      "required": ["subject", "changes"],
+      "properties": {
+        "subject": {"type": "string", "minLength": 1},
+        "changes": {"type": "array", "minItems": 1, "items": {
+          "type": "object", "required": ["path", "operation"],
+          "properties": {"path": {"type": "string", "minLength": 1}, "operation": {"enum": ["A", "M", "D"]}, "blob": {"$ref": "#/$defs/oid"}},
+          "if": {"properties": {"operation": {"enum": ["A", "M"]}}},
+          "then": {"required": ["blob"]}
+        }}
+      }
+    }
+  }
+}

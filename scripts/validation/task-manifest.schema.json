@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mori member handoff manifest",
+  "type": "object",
+  "required": ["manifest_version", "member", "tasks"],
+  "properties": {
+    "manifest_version": { "const": 1 },
+    "member": { "type": "string", "minLength": 1 },
+    "tasks": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["task_id", "feature_ids", "title", "owner", "reviewer", "repository", "branch", "base_branch", "base_sha", "public_main_observed", "base_resolution_rule", "dependencies", "integration_set", "allowed_files", "allowed_directories", "forbidden_files", "required_files", "expected_file_operations", "commit_plan", "required_tests", "acceptance_criteria", "expected_outputs", "merge_order", "required_approvals", "status", "manifest_version", "patch", "story_points_proposed", "provenance"],
+        "properties": {
+          "task_id": { "pattern": "^MORI-(INF|MOB|WAT|ADM|BE)-[0-9]{3}$" },
+          "feature_ids": { "$ref": "#/$defs/strings" },
+          "title": { "type": "string" },
+          "owner": { "type": "string" },
+          "reviewer": { "type": "string" },
+          "repository": { "type": "string", "format": "uri" },
+          "branch": { "pattern": "^(feature|fix|test|docs|chore|ci|build)/[a-z0-9]+(-[a-z0-9]+)*$" },
+          "base_branch": { "type": "string" },
+          "base_sha": { "$ref": "#/$defs/sha1" },
+          "public_main_observed": { "$ref": "#/$defs/sha1" },
+          "base_resolution_rule": { "type": "string" },
+          "dependencies": { "$ref": "#/$defs/strings" },
+          "integration_set": { "$ref": "#/$defs/strings" },
+          "allowed_files": { "$ref": "#/$defs/strings", "minItems": 1 },
+          "allowed_directories": { "$ref": "#/$defs/strings" },
+          "forbidden_files": { "$ref": "#/$defs/strings" },
+          "required_files": { "$ref": "#/$defs/strings", "minItems": 1 },
+          "expected_file_operations": {
+            "type": "array", "minItems": 1,
+            "items": { "type": "object", "required": ["path", "operation", "source_sha256", "git_blob"], "properties": { "path": { "type": "string" }, "operation": { "enum": ["add", "modify"] }, "source_sha256": { "$ref": "#/$defs/sha256" }, "git_blob": { "$ref": "#/$defs/sha1" } } }
+          },
+          "commit_plan": {
+            "type": "array", "minItems": 1, "maxItems": 1,
+            "items": { "type": "object", "required": ["sequence", "message", "paths", "required_tests"], "properties": { "sequence": { "const": 1 }, "message": { "type": "string" }, "paths": { "$ref": "#/$defs/strings" }, "required_tests": { "$ref": "#/$defs/strings" } } }
+          },
+          "required_tests": { "$ref": "#/$defs/strings", "minItems": 1 },
+          "acceptance_criteria": { "$ref": "#/$defs/strings", "minItems": 1 },
+          "expected_outputs": { "$ref": "#/$defs/strings" },
+          "merge_order": { "type": "integer", "minimum": 1 },
+          "required_approvals": { "$ref": "#/$defs/strings" },
+          "status": { "type": "string" },
+          "manifest_version": { "const": 1 },
+          "patch": { "type": "object", "required": ["path", "sha256", "size"], "properties": { "path": { "type": "string" }, "sha256": { "$ref": "#/$defs/sha256" }, "size": { "type": "integer", "minimum": 1 } } },
+          "story_points_proposed": { "enum": [1, 2, 3, 5, 8, 13] },
+          "provenance": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "strings": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "sha1": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

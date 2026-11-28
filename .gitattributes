@@ -1,0 +1,12 @@
+.githooks/* text eol=lf
+*.sh text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=lf
+*.patch -text
+*.bundle -text
+*.zip -text
+*.png -text
+*.jpg -text
+*.webp -text
+*.jar -text

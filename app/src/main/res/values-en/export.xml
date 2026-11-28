@@ -1,0 +1,19 @@
+<resources>
+    <string name="export_title">Export data</string>
+    <string name="export_heading">Take your memories with you</string>
+    <string name="export_data">Your data</string>
+    <string name="export_data_body">The ZIP contains memory information and photos stored on this device. It does not download cloud data.</string>
+    <string name="export_protect">Protect your export</string>
+    <string name="export_protect_body">The file may contain private content and locations. Save and share it only somewhere you trust.</string>
+    <string name="export_prepare">Prepare export</string>
+    <string name="export_processing">Working…</string>
+    <string name="export_choose_destination">Choose where to save the ZIP</string>
+    <string name="export_saved">Export saved</string>
+    <string name="export_counts">%1$s · %2$s</string>
+    <plurals name="export_missing">
+        <item quantity="one">%1$d photo is no longer on this device and is omitted.</item>
+        <item quantity="other">%1$d photos are no longer on this device and are omitted.</item>
+    </plurals>
+    <string name="export_failed">Could not save the export. Check storage space or write access and try again.</string>
+    <string name="export_back">Back to privacy</string>
+</resources>

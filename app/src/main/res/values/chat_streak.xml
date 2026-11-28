@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_streak_title">Chuỗi trò chuyện</string>
+    <string name="chat_streak_friend">bạn ấy</string>
+    <string name="chat_streak_caption">BẠN VÀ %s</string>
+    <string name="chat_streak_caption_rules">CHUỖI NHẮN TIN VỚI %s</string>
+    <string name="chat_streak_caption_private">CHỈ BẠN VÀ %s</string>
+    <string name="chat_streak_badge">Nhắn tin với %s</string>
+    <plurals name="chat_streak_badge_label">
+        <item quantity="other">Chuỗi trò chuyện: %d ngày</item>
+    </plurals>
+    <string name="chat_streak_back_chat">Trở về trò chuyện</string>
+    <string name="chat_streak_rules_details">Cách tính chuỗi</string>
+
+    <string name="chat_streak_head_empty">Bắt đầu chuỗi nhắn tin</string>
+    <string name="chat_streak_head_waiting">Đang chờ tin nhắn từ người còn lại</string>
+    <string name="chat_streak_head_1">Ngày đầu tiên cả hai cùng nhắn tin</string>
+    <string name="chat_streak_head_2">Hai ngày nhắn tin liên tiếp</string>
+    <string name="chat_streak_head_3">Hai bạn đã mở chuỗi trò chuyện</string>
+    <string name="chat_streak_head_active">Hai bạn vẫn đang giữ chuỗi</string>
+    <string name="chat_streak_head_6">Thêm một ngày cùng nhắn tin</string>
+    <string name="chat_streak_head_7">Hai bạn đã nhắn tin 7 ngày liên tiếp</string>
+    <string name="chat_streak_head_30">Hai bạn đã nhắn tin 30 ngày liên tiếp</string>
+    <string name="chat_streak_head_at_risk">Hôm nay chưa đủ tin nhắn từ cả hai</string>
+    <string name="chat_streak_head_ended">Chuỗi trước đã kết thúc</string>
+
+    <string name="chat_streak_note_empty">Cả hai cùng nhắn tin 3 ngày liên tiếp để mở chuỗi.</string>
+    <string name="chat_streak_note_waiting">Mỗi người cần gửi ít nhất một tin trong ngày.</string>
+    <string name="chat_streak_note_left">Còn %d ngày cả hai cùng nhắn tin để mở chuỗi.</string>
+    <string name="chat_streak_note_3">Hai bạn đã nhắn tin 3 ngày liên tiếp.</string>
+    <string name="chat_streak_note_ended">Có một ngày hai bạn chưa cùng nhắn tin.</string>
+
+    <string name="chat_streak_daily_none">Chưa có ngày nào cả hai cùng nhắn tin</string>
+    <string name="chat_streak_daily_none_body">Để bắt đầu, mỗi người gửi một tin nhắn.</string>
+    <string name="chat_streak_daily_waiting">Đang chờ tin nhắn</string>
+    <string name="chat_streak_daily_waiting_mine">Bạn đã nhắn. Đang chờ %s trả lời.</string>
+    <string name="chat_streak_daily_waiting_theirs">%s đã nhắn. Bạn có thể trả lời để giữ chuỗi.</string>
+    <string name="chat_streak_daily_done">Đã tính hôm nay vào chuỗi</string>
+    <string name="chat_streak_daily_valid">Hôm nay cả hai đều đã gửi tin nhắn.</string>
+    <string name="chat_streak_daily_once">Mỗi ngày chỉ được ghi nhận một lần.</string>
+    <string name="chat_streak_daily_extra">Nhắn thêm không cộng thêm ngày.</string>
+    <string name="chat_streak_daily_pair">Chuỗi của hai bạn</string>
+    <string name="chat_streak_daily_pair_body">Chỉ bạn và %s thấy chuỗi này.</string>
+    <string name="chat_streak_daily_week">Chuỗi 7 ngày</string>
+    <string name="chat_streak_daily_week_body">Chỉ hai bạn thấy chuỗi này.</string>
+    <string name="chat_streak_daily_month">Chuỗi 30 ngày</string>
+    <string name="chat_streak_daily_month_body">Chuỗi chỉ hiện với bạn và %s.</string>
+    <string name="chat_streak_daily_open">Chưa tính hôm nay vào chuỗi</string>
+    <string name="chat_streak_daily_open_body">Hôm nay mỗi người cần gửi ít nhất một tin.</string>
+    <string name="chat_streak_daily_ended">Chuỗi đã kết thúc</string>
+    <string name="chat_streak_daily_ended_body">Tin nhắn của hai bạn vẫn còn.</string>
+
+    <string name="chat_streak_rules_heading">Cách tính chuỗi trò chuyện</string>
+    <string name="chat_streak_rules_1">Mỗi người nhắn ít nhất một tin mỗi ngày</string>
+    <string name="chat_streak_rules_1_body">Một ngày được tính khi cả hai đều gửi tin nhắn thành công trong ngày đó.</string>
+    <string name="chat_streak_rules_2">Ba ngày để mở chuỗi</string>
+    <string name="chat_streak_rules_2_body">Hai ngày đầu được tính vào tiến độ. Đến ngày thứ ba liên tiếp, hai bạn nhận huy hiệu.</string>
+    <string name="chat_streak_rules_3">Chỉ hai người thấy</string>
+    <string name="chat_streak_rules_3_body">Ngày mới bắt đầu lúc 0 giờ Việt Nam. Tin hệ thống, lời nhắc và tin từ người bị chặn không được tính. Bỏ lỡ một ngày sẽ ngắt chuỗi.</string>
+    <string name="chat_streak_not_heading">Vì sao hôm nay chưa được tính?</string>
+    <string name="chat_streak_not_1">Cần có tin nhắn từ cả hai</string>
+    <string name="chat_streak_not_1_body">Nếu mới chỉ một người nhắn, ngày đó sẽ được tính khi người kia cũng gửi tin.</string>
+    <string name="chat_streak_not_2">Tin nhắn được tính</string>
+    <string name="chat_streak_not_2_body">Tin hệ thống, nhắc tự động, tin gửi lỗi và người bị chặn không được tính.</string>
+    <string name="chat_streak_not_3">Không cộng trùng ngày</string>
+    <string name="chat_streak_not_3_body">Sau khi cả hai đã nhắn, gửi thêm tin trong ngày cũng chỉ tính một ngày.</string>
+    <string name="chat_streak_reminder_heading">Tùy chọn lời nhắc</string>
+    <string name="chat_streak_reminder_state">Nhắc chuỗi trò chuyện</string>
+    <string name="chat_streak_reminder_own">Bạn có thể bật hoặc tắt lời nhắc</string>
+    <string name="chat_streak_reminder_own_body">Lời nhắc chỉ hiện trên điện thoại của bạn. Mori không gửi tin nhắn thay bạn.</string>
+    <string name="chat_streak_recovery_heading">Bắt đầu chuỗi mới</string>
+    <string name="chat_streak_recovery_2">Nhắn tin lại trong 3 ngày liên tiếp</string>
+    <string name="chat_streak_recovery_2_body">Tin nhắn cũ vẫn còn. Khi cả hai nhắn tin 3 ngày liên tiếp, huy hiệu sẽ mở lại.</string>
+
+    <string name="chat_streak_calendar_title">Lịch nhắn tin</string>
+    <string name="chat_streak_history_heading">Những ngày cả hai cùng nhắn tin</string>
+    <plurals name="chat_streak_history_totals">
+        <item quantity="other">Hiện tại %1$d ngày · Dài nhất %2$d ngày</item>
+    </plurals>
+    <string name="chat_streak_history_run_today">Chuỗi từ %1$s đến %2$s. Hôm nay (%3$s) cả hai đã nhắn tin.</string>
+    <string name="chat_streak_history_run_open">Chuỗi từ %1$s đến %2$s. Hôm nay (%3$s) chưa đủ tin nhắn từ cả hai.</string>
+    <string name="chat_streak_history_recent">Cột mốc gần nhất</string>
+    <string name="chat_streak_history_next">Tiếp theo: %d ngày</string>
+    <string name="chat_streak_history_next_body">Đã đạt %1$d/%2$d ngày. Chỉ bạn và %3$s thấy lịch này.</string>
+    <string name="chat_streak_view_milestone">Xem cột mốc</string>
+    <string name="chat_streak_day_heading">Ngày cả hai cùng nhắn tin</string>
+    <string name="chat_streak_day_1">Đã tính vào chuỗi</string>
+    <string name="chat_streak_day_1_body">Cả hai đều đã nhắn trong ngày này. Mỗi ngày chỉ tính một lần.</string>
+    <string name="chat_streak_day_2">Lịch không hiển thị tin nhắn</string>
+    <string name="chat_streak_day_2_body">Mở cuộc trò chuyện với %s để đọc tin nhắn.</string>
+    <string name="chat_streak_day_none_heading">Ngày này chưa được tính</string>
+    <string name="chat_streak_day_none_1">Chưa đủ tin nhắn từ cả hai</string>
+    <string name="chat_streak_day_none_1_body">Mỗi người cần gửi ít nhất một tin trong cùng ngày.</string>
+    <string name="chat_streak_day_none_2">Tin nhắn đã gửi</string>
+    <string name="chat_streak_day_none_2_body">Khi chuỗi bị ngắt, tin nhắn và danh sách bạn bè vẫn được giữ.</string>
+    <string name="chat_streak_empty_heading">Bắt đầu chuỗi trò chuyện</string>
+    <string name="chat_streak_empty_1">Chưa có ngày được ghi nhận</string>
+    <string name="chat_streak_empty_1_body">Mỗi người gửi ít nhất một tin mỗi ngày trong 3 ngày liên tiếp để mở huy hiệu.</string>
+    <string name="chat_streak_empty_2">Chỉ hai người thấy</string>
+    <string name="chat_streak_empty_2_body">Lịch chỉ hiển thị ngày, không hiển thị nội dung tin nhắn.</string>
+    <string name="chat_streak_loading_heading">Đang tải lịch nhắn tin…</string>
+    <string name="chat_streak_loading_1_body">Lịch hiển thị những ngày cả hai cùng nhắn tin.</string>
+    <string name="chat_streak_failed_heading">Chưa tải được lịch nhắn tin</string>
+    <string name="chat_streak_failed_1">Chưa cập nhật được số ngày</string>
+    <string name="chat_streak_failed_1_body">Kiểm tra kết nối rồi thử lại. Lỗi tải lịch không làm mất chuỗi.</string>
+    <string name="chat_streak_failed_2">Nội dung tin nhắn</string>
+    <string name="chat_streak_failed_2_body">Chỉ hai bạn xem được cuộc trò chuyện.</string>
+    <string name="chat_streak_reached_title">Cột mốc của hai bạn</string>
+    <string name="chat_streak_reached_caption">CỘT MỐC TRÒ CHUYỆN</string>
+    <string name="chat_streak_reached_1">Số ngày hai bạn cùng nhắn tin</string>
+    <string name="chat_streak_reached_1_body">Chỉ bạn và %s thấy cột mốc này.</string>
+</resources>

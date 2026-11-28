@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mori+ đặt thẳng vào các màn (chủ sở hữu 17/11). -->
+<resources>
+    <string name="plus_shelf_yours">Mori+ · Ký ức của riêng bạn</string>
+    <string name="plus_shelf_friends">Mori+ · Cùng bạn bè</string>
+    <string name="map_explore">Khám phá</string>
+</resources>

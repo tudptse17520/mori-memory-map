@@ -1,0 +1,12 @@
+<resources>
+    <!-- UI20 4a: as values-v31 (no system icon: the Compose Splash 32:33 is the one splash) on the dark frame base. -->
+    <style name="Theme.Mori.Foundation" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">#17120F</item>
+        <item name="android:windowSplashScreenBackground">#17120F</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Who sees a memory, and the privacy rows (owner 2026-11-16). -->
+<resources>
+    <string name="audience_close">Bạn thân</string>
+    <string name="audience_friends">Bạn bè</string>
+    <string name="audience_private_line">Ghim chỉ hiện trên bản đồ của bạn.</string>
+    <string name="audience_close_line">Chọn người trong danh sách bạn thân.</string>
+    <string name="audience_friends_line">Chọn người trong danh sách bạn bè.</string>
+    <string name="audience_sheet_title">Ai được thấy ghim này?</string>
+    <string name="audience_default_title">Ai có thể xem ký ức mới?</string>
+    <string name="audience_sheet_body">Chọn người được xem ký ức trên bản đồ.</string>
+    <string name="audience_change_hint">Đổi người xem</string>
+    <plurals name="privacy_live_with">
+        <item quantity="other">Đang chia sẻ với %1$d người</item>
+    </plurals>
+    <plurals name="privacy_shared_count">
+        <item quantity="other">%1$d ký ức</item>
+    </plurals>
+    <string name="privacy_background_while_using">Khi dùng ứng dụng</string>
+    <string name="privacy_shared_none">Chưa có ký ức nào được chia sẻ.</string>
+    <string name="privacy_shared_from">Từ %1$s</string>
+    <string name="privacy_shared_to">Gửi %1$s</string>
+    <string name="memory_saved_close">Đã lưu ký ức</string>
+    <string name="memory_saved_friends">Đã lưu ký ức</string>
+    <string name="streak_recover_day">Khôi phục ngày %1$d/%2$d</string>
+    <string name="streak_recovery_count_title">%1$d lượt khôi phục</string>
+    <string name="streak_recovery_count_body">Mỗi cột mốc cho bạn một lượt khôi phục. Đã nhận %1$d lượt, đã dùng %2$d lượt.</string>
+    <string name="streak_recovery_rule_title">Khi nào khôi phục được</string>
+    <string name="streak_recovery_now">Bạn đã bỏ lỡ hôm qua. Bạn có thể dùng một lượt khôi phục trước khi hết hôm nay.</string>
+    <string name="chat_streak_recovery_now">Hai bạn đã bỏ lỡ hôm qua. Một trong hai người có thể dùng một lượt khôi phục trước khi hết hôm nay.</string>
+    <string name="streak_recovery_none_left">Bạn đã hết lượt khôi phục. Đạt cột mốc tiếp theo để nhận thêm một lượt.</string>
+    <string name="streak_recovery_nothing">Bạn có thể dùng một lượt khôi phục trước khi kết thúc ngày kế tiếp.</string>
+    <string name="chat_reminder_channel">Lời nhắc nhắn tin</string>
+    <string name="chat_reminder_title">Chuỗi trò chuyện với %1$s</string>
+    <string name="chat_reminder_body">Hôm nay hai bạn chưa nhắn tin cho nhau. Mỗi người gửi một tin để giữ chuỗi nhé.</string>
+    <string name="chat_reminder_switch">Nhắc khi hôm nay chưa đủ tin nhắn</string>
+    <string name="chat_reminder_on">Bật · lúc %1$s mỗi ngày</string>
+    <string name="chat_reminder_off">Tắt · giờ nhắc đã chọn: %1$s</string>
+    <string name="chat_reminder_hour">Giờ</string>
+    <string name="chat_reminder_minute">Phút</string>
+    <string name="chat_reminder_blocked">Để nhận lời nhắc, hãy bật thông báo cho Mori trong cài đặt điện thoại.</string>
+    <string name="autofind_channel">Gợi ý ảnh</string>
+    <string name="autofind_title">Ảnh để thêm vào ký ức</string>
+    <string name="autofind_on">Bật · gợi ý mỗi tối</string>
+    <string name="autofind_off">Tắt</string>
+    <string name="autofind_switch">Gợi ý ký ức từ ảnh mới</string>
+    <string name="autofind_explain">Mori tìm những ngày gần đây có ít nhất 3 ảnh mới và chưa có ký ức. Khi có gợi ý, bạn sẽ nhận được thông báo để tự chọn ảnh. Mori tìm ảnh trên máy vào lúc 20:00 theo giờ của điện thoại.</string>
+    <plurals name="autofind_body">
+        <item quantity="one">Bạn có ảnh của %d ngày chưa lưu vào Mori. Chọn ảnh để thêm vào ký ức.</item>
+        <item quantity="other">Bạn có ảnh của %d ngày chưa lưu vào Mori. Chọn ảnh để thêm vào ký ức.</item>
+    </plurals>
+    <string name="settings_account_explain">Đăng nhập để kết bạn, trò chuyện và đồng bộ. Ký ức vẫn ở trên máy khi bạn đăng xuất.</string>
+    <string name="settings_account_manage">Quyền riêng tư và xóa tài khoản</string>
+    <string name="settings_storage_memories">Ký ức trên máy</string>
+    <string name="settings_storage_cache">Bộ nhớ tạm</string>
+    <string name="settings_storage_explain">Gồm các bản sao dùng khi chia sẻ, xuất dữ liệu và các tệp tạm. Bạn có thể dọn mà vẫn giữ ký ức, ảnh đang chụp và bản ghi âm.</string>
+    <string name="settings_storage_clear">Dọn bộ nhớ tạm</string>
+    <string name="settings_storage_reading_short">Đang tính dung lượng…</string>
+    <string name="chat_reminder_waiting">Hôm nay bạn đã nhắn rồi. Chuỗi sẽ tiếp tục khi bạn ấy cũng gửi một tin.</string>
+    <string name="chat_reminder_reply">Bạn ấy đã nhắn hôm nay. Gửi một tin để giữ chuỗi nhé.</string>
+    <string name="recipient_choose">Chọn người có thể thấy ghim tại nơi chụp.</string>
+    <string name="recipient_edit">Thay đổi những người được xem ghim này.</string>
+    <string name="recipient_revoke">Ghim sẽ chỉ còn trên bản đồ của bạn.</string>
+    <string name="recipient_make_private">Ẩn ghim với bạn bè</string>
+    <string name="recipient_pin">Người được chọn sẽ thấy ảnh và vị trí này trên bản đồ.</string>
+    <string name="recipient_no_pin">Ký ức cần có nơi chụp để hiện trên bản đồ.</string>
+    <string name="recipient_no_close">Bạn chưa có ai trong danh sách bạn thân.</string>
+    <string name="recipient_no_friends">Bạn chưa có bạn bè để gửi ký ức.</string>
+    <string name="map_pin_apply">Lưu trên bản đồ</string>
+    <string name="map_pin_saving">Đang lưu…</string>
+    <string name="map_pin_per_memory">Chọn cho từng ký ức</string>
+    <string name="map_pin_privacy_help">Mở một ký ức và chạm vào quyền xem để chọn người thấy ảnh và nơi chụp trên bản đồ.</string>
+    <string name="map_pin_me">Tôi</string>
+    <string name="map_pin_open">Xem ký ức</string>
+    <string name="map_pin_memory">Ký ức trên bản đồ</string>
+    <string name="map_pin_close">Đóng</string>
+    <string name="map_pin_page">%1$d / %2$d</string>
+    <string name="map_pin_previous">Trước</string>
+    <string name="map_pin_next">Tiếp</string>
+    <string name="map_pin_all">Chọn tất cả</string>
+    <string name="map_pin_clear">Bỏ chọn tất cả</string>
+</resources>

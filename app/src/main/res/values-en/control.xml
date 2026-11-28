@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mori Admin controls (config/app), 2026-11-14 -->
+<resources>
+    <string name="control_update_title">Update Mori</string>
+    <string name="control_update_body">This version is out of date. Update to the latest to keep using Mori; the memories on your phone stay as they are.</string>
+    <string name="control_update_action">Update on Google Play</string>
+    <string name="control_maintenance_title">Mori is under maintenance</string>
+    <string name="control_maintenance_body">The Mori team is upgrading things. Please come back in a few minutes.</string>
+    <string name="control_maintenance_note">The memories on your phone are safe. The app opens again by itself when maintenance ends.</string>
+    <string name="control_announcement_close">Close the announcement</string>
+    <string name="plus_paused">Paused</string>
+    <string name="push_channel">News from Mori</string>
+    <string name="push_channel_body">Notices Mori sends to everyone or to Mori+ members</string>
+    <string name="push_from_mori">Mori</string>
+    <string name="push_from_plus">Mori+</string>
+</resources>

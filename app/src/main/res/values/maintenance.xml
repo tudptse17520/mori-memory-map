@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="control_upgrade_title">Mori đang nâng cấp</string>
+    <string name="control_countdown_title">THỜI GIAN CÒN LẠI</string>
+    <string name="control_ends_at">Dự kiến mở lại lúc %1$s</string>
+    <string name="control_hours">Giờ</string>
+    <string name="control_minutes">Phút</string>
+    <string name="control_seconds">Giây</string>
+    <string name="control_countdown_note">Mori tự mở lại khi hết giờ. Ký ức trên máy vẫn còn.</string>
+    <plurals name="control_countdown_days">
+        <item quantity="other">%d ngày</item>
+    </plurals>
+</resources>

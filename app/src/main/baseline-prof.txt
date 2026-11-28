@@ -1,0 +1,12 @@
+# UI20 Phase 7: code Mori runs on every cold start and on its first screens, compiled at install time by ProfileInstaller.
+# Library code (Compose, Firebase, CameraX ...) ships its own profiles, which the build merges with these rules.
+HSPLcom/mori/memorymap/MainActivity;->**(**)**
+HSPLcom/mori/memorymap/navigation/**;->**(**)**
+HSPLcom/mori/memorymap/designsystem/**;->**(**)**
+HSPLcom/mori/memorymap/feature/onboarding/**;->**(**)**
+HSPLcom/mori/memorymap/feature/map/**;->**(**)**
+HSPLcom/mori/memorymap/feature/timeline/**;->**(**)**
+HSPLcom/mori/memorymap/feature/capture/**;->**(**)**
+HSPLcom/mori/memorymap/feature/memory/**;->**(**)**
+HSPLcom/mori/memorymap/feature/settings/Appearance*;->**(**)**
+HSPLcom/mori/memorymap/feature/settings/HolidayTheme*;->**(**)**

@@ -1,35 +1,61 @@
-# Gradle files
-.gradle/
-build/
-.kotlin/
-
-# Local configuration file (sdk path, etc)
+# Machine-specific Android/IDE configuration and credentials
 local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+google-services.json
+# Firebase / Google Cloud configuration and keys (UI05): kept outside Git like local.properties
+GoogleService-Info.plist
+*service-account*.json
+*-firebase-adminsdk-*.json
+firebase-debug.log
+firestore-debug.log
 
-# Log/OS Files
-*.log
-
-# Android Studio generated files and folders
+# Build products and verification artifacts
+.gradle/
+.kotlin/
+**/build/
 captures/
+evidence/
+.DS_Store
+Thumbs.db
+
+# Local AI tool configuration (do not ignore the whole .claude/ folder)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Shareable test builds copied out of app/build (never committed).
+dist/
+
+# Admin console dependencies (installed with npm install in admin/)
+node_modules/
+
+# Firebase CLI local state
+.firebaserc
+firebase-debug.log
+firestore-debug.log
+
+# Hosted admin build and its private Firebase web config
+dist-hosted/
+.env*.local
+dist-emulator/
+.firebase/
+
+# Local SDK, build artifacts and diagnostics
 .externalNativeBuild/
 .cxx/
-*.aab
 *.apk
+*.aab
+*.hprof
+*.log
 output-metadata.json
-
-# IntelliJ
-*.iml
-.idea/
 misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml
 
-# Keystore files
-*.jks
-*.keystore
-
-# Google Services (e.g. APIs or Firebase)
-google-services.json
-
-# Android Profiling
-*.hprof
+# Python validator bytecode
+__pycache__/
