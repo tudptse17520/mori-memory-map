@@ -1,11 +1,21 @@
 # GitHub Flow cho Mori
 
-1. Cập nhật `origin/main` và tạo nhánh ngắn hạn theo công việc với các tiền tố `feature/`, `fix/`, `test/`, `chore/`, `ci/` hoặc `docs/`. Ghi rõ PR phụ thuộc. Kiểm tra lại base khi dependency vào `main`.
-2. Stage đúng tệp trong diff, dùng commit theo mẫu `type(scope): description`, chạy các kiểm thử cần thiết. Kiểm tra bí mật, quyền với tài nguyên và khả năng ghép với nhánh đích.
+1. Cập nhật `origin/main` và tạo nhánh ngắn hạn theo công việc. Ghi rõ PR phụ thuộc và kiểm tra lại base khi dependency vào `main`.
+2. Stage đúng tệp trong diff, dùng commit theo mẫu `type(scope): description` và chạy các kiểm thử cần thiết. Kiểm tra bí mật, quyền với tài nguyên và khả năng ghép với nhánh đích.
 3. Push nhánh và mở PR. Ghi phạm vi, dependency, lệnh kiểm thử và kết quả. Người khác chủ task rà diff và CI. Xử lý xung đột, nhận xét và các checks theo quy tắc GitHub trước khi merge.
 4. Merge qua GitHub và xác minh SHA trên `main`. Thống nhất thứ tự khi nhiều PR chạm điều hướng, build, tài nguyên hoặc Firebase Rules.
 
 Xem [hướng dẫn đóng góp](../../CONTRIBUTING.md), [tiêu chí hoàn thành](DEFINITION_OF_DONE.md), [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow) và [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+
+## Nhánh và commit
+
+`main` là nhánh tích hợp ổn định. Dùng `feature/` cho chức năng mới, `fix/` cho sửa lỗi, `test/` cho kiểm thử, `refactor/` cho tái cấu trúc, `chore/` cho bảo trì, `docs/` cho tài liệu và `ci/` cho pipeline. Đặt tên theo hành vi hoặc thành phần. Sau merge, chỉ xóa nhánh khi các PR và công việc phụ thuộc đã đổi base hoặc hoàn tất.
+
+Mỗi commit chứa một thay đổi logic có thể review hoặc hoàn tác riêng. Test phục vụ thay đổi đó có thể đi cùng trong commit. Stage từng tệp liên quan và xem `git diff --cached` trước khi commit. Tách chỉnh sửa độc lập và thay đổi định dạng hàng loạt khỏi commit tính năng.
+
+## Phát hành
+
+Tạo tag có chú thích theo `vMAJOR.MINOR.PATCH` tại SHA đã xác minh trên `main`. Gắn GitHub Release với tag, ghi các PR, thay đổi tương thích, kết quả kiểm thử và tài sản phát hành được duyệt. Giữ nguyên tag đã công bố để có thể tái tạo đúng phiên bản.
 
 ## Kiểm tra kỹ thuật
 
