@@ -24,3 +24,5 @@ Mori tổ chức ảnh và ghi chú thành ký ức gắn với địa điểm. 
 ## Nguồn gốc và đóng góp
 
 Snapshot được xây dựng từ cây mã canonical của Mori và các thay đổi đã rà. Lịch sử đóng góp gốc được lưu riêng. Quyền tác giả của mã và tài sản thuộc về người đóng góp thực tế. Xem [ghi nhận bên thứ ba](docs/THIRD_PARTY.md), thông báo [Lucide](docs/licenses/lucide-0.460.0.LICENSE.txt), [Feather](docs/licenses/feather.LICENSE.txt) và [quy tắc đóng góp](CONTRIBUTING.md).
+
+Commit nhập `bbaf4355d5a517d9ff1fee857a519e6f29314ef2` được tích hợp bởi `DucTrung1211`. Từ clone chứa bản nhập, dùng `git show -s --format="%P%n%T" bbaf4355d5a517d9ff1fee857a519e6f29314ef2` để đối chiếu commit cha `c61f27f330146338b1c317483e4121fe4756b1c4` và tree đã rà `97d2b0203441c945896963f17c7a61b6ae1b96ec`. Thông tin này xác định nguồn của bản nhập và người thực hiện tích hợp.
