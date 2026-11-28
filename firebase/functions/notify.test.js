@@ -48,7 +48,8 @@ test('chat preview targets only the other unblocked member and labels photo or v
     assert.equal(sent[0].data.content, message.photo ? 'photo' : message.voiceParts ? 'voice' : 'text');
   }
   for (const update of [{[path]:{fromUid:'carol'}}, {[path]:{recalled:true,fromUid:'alice'}},
-    {[pairPath]:{...friendship,status:'pending'}}, {'users/bob/blocks/alice':{}}]) {
+    {[pairPath]:{...friendship,status:'pending'}}, {'users/bob/blocks/alice':{}},
+    {'users/alice/blocks/bob':{}}]) {
     const {ref} = use({[pairPath]: friendship, [path]: {fromUid:'alice',text:'private'}, ...update});
     await handlers.chatMessageCreated.run({params:{pairId:'alice_bob', messageId:'m1'},data:{ref:ref(path)}});
     assert.deepEqual(sent, []);
