@@ -124,6 +124,15 @@ test('app control: read by all, written by admins in shape', async () => {
   await deny('nobody deletes it', () => deleteDoc(doc(db('owner'), 'config/app')))
 })
 
+test('maintenance status does not grant access to user data', async () => {
+  await seed('config/app', { maintenance: true, maintenanceMessage: 'Maintenance' });
+  await allow('signed-out clients can read maintenance status', () => getDoc(doc(db(null), 'config/app')));
+  await deny('signed-out clients cannot read profiles during maintenance', () => getDoc(doc(db(null), 'users/alice')));
+  await deny('signed-out clients cannot list profiles during maintenance', () => getDocs(collection(db(null), 'users')));
+  await deny('ordinary users cannot read another profile during maintenance', () => getDoc(doc(db('carol'), 'users/alice')));
+  await deny('ordinary users cannot read memories during maintenance', () => getDoc(doc(db('carol'), 'users/alice/memories/m1')));
+});
+
 test('admin log: append-only, admins only', async () => {
   const entry = (by = 'owner') => ({ at: serverTimestamp(), by, what: 'đã bật bảo trì', area: 'control', target: 'app' })
   await allow('admin appends', () => setDoc(doc(db('owner'), 'adminLog/e1'), entry()))
