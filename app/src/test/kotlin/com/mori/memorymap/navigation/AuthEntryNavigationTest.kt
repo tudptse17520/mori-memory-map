@@ -23,6 +23,19 @@ class AuthEntryNavigationTest {
     }
 
     @Test
+    fun aLateRegistrationResultCannotReplaceThePasswordRecoveryScreen() {
+        val registration = AppNavigator.navigate(login, AppRoute.Login, AppRoute.Register)
+        val returned = AppNavigator.back(registration, AppRoute.Register)
+        val recovery = AppNavigator.navigate(returned, AppRoute.Login, AppRoute.ForgotPassword)
+        val lateResult = AppNavigator.navigate(recovery, AppRoute.Register, AppRoute.Permission, clearStack = true)
+
+        assertEquals(recovery, lateResult)
+        val restored = AppNavigator.decode(AppNavigator.encode(lateResult), sessionActive = false)
+        assertEquals(listOf(AppRoute.Login, AppRoute.ForgotPassword), routes(restored))
+        assertEquals(listOf(AppRoute.Login), routes(AppNavigator.back(restored, AppRoute.ForgotPassword)))
+    }
+
+    @Test
     fun withASessionTheTabOpensTheProfileAndSignOutLeavesNoSessionRoute() {
         assertEquals(AppRoute.Profile, AppNavigator.profileEntry(sessionActive = true))
         val profile = AppNavigator.navigate(map, AppRoute.MemoryMap, AppNavigator.profileEntry(sessionActive = true))
