@@ -51,4 +51,17 @@ class SettingsNavigationTest {
             assertEquals(listOf(AppRoute.Onboarding), routes(AppNavigator.decode(AppNavigator.encode(open))))
         }
     }
+
+    @Test
+    fun notificationPreferencesRestoreAboveSettingsOnlyWithTheSession() {
+        val target = requireNotNull(settingsRoute(SettingsRow.Notifications.target))
+        val open = AppNavigator.navigate(settings, AppRoute.Settings, target)
+        assertEquals(AppRoute.NotificationPreferences, open.top.route)
+        val saved = AppNavigator.encode(open)
+
+        val restored = AppNavigator.decode(saved, sessionActive = true)
+        assertEquals(routes(settings) + AppRoute.NotificationPreferences, routes(restored))
+        assertEquals(routes(settings), routes(AppNavigator.back(restored, AppRoute.NotificationPreferences)))
+        assertEquals(listOf(AppRoute.Onboarding), routes(AppNavigator.decode(saved, sessionActive = false)))
+    }
 }
