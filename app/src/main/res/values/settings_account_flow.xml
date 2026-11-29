@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_version">Phiên bản %1$s · Bản dựng %2$d</string>
+    <string name="about_description">Lưu ảnh vào bản đồ và tìm lại những nơi bạn từng đến. Bạn có thể giữ ký ức cho mình hoặc chia sẻ với bạn bè.</string>
+    <string name="about_licenses">Giấy phép mã nguồn mở</string>
+    <string name="permission_allow_microphone">Cho phép dùng micrô</string>
+    <string name="permission_capture_blocked">Quyền đang tắt. Bạn có thể mở Cài đặt để bật hoặc chọn Để sau.</string>
+    <string name="phone_login">Đăng nhập bằng số điện thoại</string>
+    <string name="phone_invalid">Kiểm tra lại số điện thoại. Ví dụ 0912345678 hoặc +84912345678.</string>
+    <string name="phone_unavailable">Chưa gửi hoặc xác minh được mã qua SMS. Bạn vẫn có thể đăng nhập bằng email hoặc Google.</string>
+    <string name="phone_wrong_code">Mã xác minh cần đúng 6 chữ số. Kiểm tra SMS rồi thử lại.</string>
+    <string name="phone_code_rejected">Mã xác minh không đúng. Hãy kiểm tra tin nhắn và thử lại.</string>
+    <string name="phone_expired">Mã đã hết hạn. Hãy yêu cầu mã mới.</string>
+    <string name="phone_rate_limited">Bạn đã thử quá nhiều lần. Hãy đợi rồi thử lại.</string>
+    <string name="phone_send">Gửi mã qua SMS</string>
+    <string name="phone_resend">Gửi lại mã</string>
+    <string name="phone_verify">Xác minh và đăng nhập</string>
+    <string name="phone_explain">Nhập số điện thoại để nhận mã xác minh qua SMS. Lần đầu dùng số này, Mori sẽ tạo tài khoản cho bạn.</string>
+    <string name="phone_enter_code">Nhập mã 6 chữ số trong tin nhắn SMS.</string>
+    <string name="phone_number">Số điện thoại</string>
+    <string name="phone_code">Mã xác minh</string>
+    <string name="phone_sending">Đang yêu cầu mã…</string>
+    <string name="phone_verifying">Đang xác minh…</string>
+    <string name="phone_wait">Có thể gửi lại sau %1$d giây.</string>
+    <string name="phone_delete_help">Để xóa tài khoản, hãy đăng xuất rồi đăng nhập lại bằng số điện thoại. Mở lại mục xóa tài khoản ngay sau khi xác minh.</string>
+    <string name="permissions_microphone">Micrô</string>
+    <string name="permissions_microphone_purpose">Ghi tin nhắn thoại và thu âm khi quay video.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_reaction_pick">Thả cảm xúc</string>
+    <string name="map_reaction_remove">Gỡ cảm xúc</string>
+    <string name="map_reaction_failed">Chưa gửi được cảm xúc. Thử lại nhé.</string>
+    <string name="map_reaction_notice">%1$s đã thả cảm xúc</string>
+</resources>

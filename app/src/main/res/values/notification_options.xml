@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_phone_on">Điện thoại đang cho phép</string>
+    <string name="notification_phone_off">Điện thoại đang tắt thông báo</string>
+    <string name="notification_phone_help">Chỉnh âm thanh, rung và các nhóm thông báo trong cài đặt điện thoại.</string>
+    <string name="notification_phone_open">Mở cài đặt điện thoại</string>
+    <string name="notification_activity">Hoạt động mới</string>
+    <string name="notification_chat">Tin nhắn</string>
+    <string name="notification_chat_detail">Báo khi có tin nhắn mới.</string>
+    <string name="notification_reactions">Cảm xúc trên ký ức</string>
+    <string name="notification_reactions_detail">Báo khi có người thả cảm xúc vào ký ức của bạn.</string>
+    <string name="notification_news">Tin từ Mori</string>
+    <string name="notification_news_detail">Thông báo về bản cập nhật và tin quan trọng.</string>
+    <string name="notification_reminders">Lời nhắc hằng ngày</string>
+    <string name="notification_photo">Nhắc chụp ảnh</string>
+    <string name="notification_photo_detail">Nhắc nếu hôm nay bạn chưa có ảnh tính vào chuỗi.</string>
+    <string name="notification_streak">Nhắc chuỗi trò chuyện</string>
+    <string name="notification_streak_detail">Nhắc nếu hai bạn chưa cùng nhắn tin để giữ chuỗi.</string>
+    <string name="notification_display">Cách hiển thị</string>
+    <string name="notification_banners">Popup trong Mori</string>
+    <string name="notification_banners_detail">Hiện thông báo trên màn hình khi đang dùng Mori.</string>
+    <string name="notification_preview">Xem trước trên màn hình khóa</string>
+    <string name="notification_preview_detail">Cho phép hiện tên người gửi và nội dung tin nhắn.</string>
+    <string name="notification_preview_hidden">Bạn có tin nhắn mới.</string>
+    <string name="notification_photos">Ảnh và ký ức</string>
+    <string name="notification_photos_detail">Báo khi bạn bè chia sẻ ảnh hoặc ký ức với bạn.</string>
+    <string name="notification_friends">Bạn bè</string>
+    <string name="notification_friends_detail">Báo khi có lời mời hoặc vừa kết bạn.</string>
+    <string name="notification_memory_label">Ký ức mới</string>
+    <string name="notification_memory_body">Đã chia sẻ một ký ức với bạn.</string>
+    <string name="notification_reaction_label">Cảm xúc mới</string>
+    <string name="notification_reaction_body">Đã thả %1$s vào ký ức của bạn.</string>
+    <string name="notification_friend_request_label">Lời mời kết bạn</string>
+    <string name="notification_friend_request_body">Đã gửi lời mời kết bạn.</string>
+    <string name="notification_friend_accepted_label">Bạn bè mới</string>
+    <string name="notification_friend_accepted_body">Đã chấp nhận lời mời kết bạn.</string>
+    <string name="notification_social_hidden">Có hoạt động mới trên Mori.</string>
+    <string name="notification_open_activity">Mở hoạt động</string>
+</resources>

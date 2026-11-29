@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="jar_count">
+        <item quantity="one">%1$d firefly glowing</item>
+        <item quantity="other">%1$d fireflies glowing</item>
+    </plurals>
+    <plurals name="jar_description">
+        <item quantity="one">A firefly jar with %1$d memory</item>
+        <item quantity="other">A firefly jar with %1$d memories</item>
+    </plurals>
+    <string name="jar_empty">The jar is empty. Every memory you keep becomes a firefly.</string>
+    <string name="jar_hint">Tilt, shake or touch the jar · Tap a light to open it</string>
+    <string name="jar_hint_asleep">The fireflies are asleep. Tap or shake gently to wake them.</string>
+    <string name="jar_catch">Catch a light</string>
+    <string name="jar_open">Open memory</string>
+    <string name="jar_release">Let it go</string>
+</resources>

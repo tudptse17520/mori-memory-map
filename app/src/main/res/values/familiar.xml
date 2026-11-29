@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_familiar_title">Bạn từng ở đây</string>
+    <string name="memory_familiar_line">Cách khoảng %1$d m</string>
+    <string name="memory_familiar_line_many">Cách khoảng %1$d m · %2$d ký ức ở gần đây</string>
+</resources>

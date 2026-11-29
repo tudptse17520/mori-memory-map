@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 31+ (UI05 A2, UI06 C5): memory photos and their index (files/memories/) never leave this device through cloud
+     backup or device-to-device transfer. UI06: shared preferences and databases are excluded too, because Firebase
+     Authentication keeps the signed-in session (refresh token) there; a new device must sign in again. The other
+     preferences are device-local (onboarding seen, permission denials). UI16: files/cloud/ (sync choice, ledger,
+     conflict log, per account) stays on this device too. UI20 S4: the whole file domain is excluded
+     (search history, the "Lịch sử" seen list and the sign-out lock live at its root). Pending captures live in cache/, which the system
+     never backs up. Default proposed to the owner (report UI05.8 / UI06.8). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
+    </device-transfer>
+</data-extraction-rules>

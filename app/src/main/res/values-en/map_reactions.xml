@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_reaction_pick">React</string>
+    <string name="map_reaction_remove">Remove reaction</string>
+    <string name="map_reaction_failed">Couldn’t update your reaction. Try again.</string>
+    <string name="map_reaction_notice">%1$s reacted to your memory</string>
+</resources>

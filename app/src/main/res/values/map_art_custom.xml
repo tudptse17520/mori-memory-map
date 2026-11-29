@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bản đồ nghệ thuật tự tạo (chủ sở hữu 17/11): nhiều mẫu, tự chỉnh mọi màu. -->
+<resources>
+    <string name="art_custom">Tự tạo</string>
+    <string name="art_custom_body">Chọn một mẫu bản đồ rồi chỉnh màu, độ đậm, độ sáng và nền.</string>
+    <string name="art_editor_presets">Mẫu màu</string>
+    <string name="art_editor_tune">Tự chỉnh</string>
+    <string name="art_editor_hue">Sắc màu</string>
+    <string name="art_editor_saturation">Độ đậm màu</string>
+    <string name="art_editor_contrast">Độ tương phản</string>
+    <string name="art_editor_light">Độ sáng</string>
+    <string name="art_editor_dark">Độ tối</string>
+    <string name="art_editor_opacity">Độ rõ của bản đồ</string>
+    <string name="art_editor_background">Màu nền</string>
+    <string name="art_editor_texture">Kết cấu</string>
+    <string name="art_texture_none">Không</string>
+    <string name="art_preset_sunset">Hoàng hôn</string>
+    <string name="art_preset_ocean">Đại dương</string>
+    <string name="art_preset_forest">Rừng xanh</string>
+    <string name="art_preset_lavender">Oải hương</string>
+    <string name="art_preset_mint">Bạc hà</string>
+    <string name="art_preset_sakura">Anh đào</string>
+    <string name="art_preset_desert">Sa mạc</string>
+    <string name="art_preset_midnight">Nửa đêm</string>
+    <string name="art_preset_cyber">Cyber</string>
+    <string name="art_preset_mono">Trắng đen</string>
+    <string name="art_preset_charcoal">Than chì</string>
+    <string name="art_preset_sepia">Ảnh cũ</string>
+    <string name="art_preset_lagoon">Đầm phá</string>
+    <string name="art_preset_autumn">Mùa thu</string>
+    <string name="art_preset_arctic">Băng giá</string>
+    <string name="art_preset_royal">Hoàng gia</string>
+    <string name="art_preset_lemon">Chanh vàng</string>
+    <string name="art_preset_coral">San hô</string>
+    <string name="art_preset_jade">Ngọc bích</string>
+    <string name="art_preset_vintage">Hoài cổ</string>
+</resources>

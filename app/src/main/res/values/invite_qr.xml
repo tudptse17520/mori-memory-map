@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invite_qr_mine">QR của tôi</string>
+    <string name="invite_qr_card_text">Kết bạn trên Mori</string>
+    <string name="invite_qr_hint">Dùng camera để quét. Mỗi mã mời dùng được một lần.</string>
+    <string name="invite_qr_new">Tạo QR khác</string>
+    <string name="invite_qr_expired">Mã đã hết hạn. Hãy tạo QR mới.</string>
+    <string name="invite_qr_save">Lưu ảnh QR</string>
+    <string name="invite_qr_saved">Đã lưu ảnh QR</string>
+    <string name="invite_qr_share">Chia sẻ QR</string>
+    <string name="invite_qr_failed">Không xử lý được mã QR. Hãy thử lại.</string>
+    <string name="invite_qr_read">Đọc QR từ ảnh</string>
+    <string name="invite_qr_bad_image">Không tìm thấy mã mời Mori trong ảnh này.</string>
+    <string name="nav_unread_activity">%1$d tin nhắn hoặc lời mời mới</string>
+    <string name="nav_new_history">%1$d ký ức chưa xem</string>
+    <string name="nav_new_pins">Có ghim mới của bạn bè</string>
+    <string name="nav_new_camera_history">Có ảnh mới trong lịch sử camera</string>
+    <string name="nav_update_ready">Có bản cập nhật Mori</string>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_phone_on">Allowed on this phone</string>
+    <string name="notification_phone_off">Notifications are off on this phone</string>
+    <string name="notification_phone_help">Manage sound, vibration and notification categories in your phone settings.</string>
+    <string name="notification_phone_open">Open phone settings</string>
+    <string name="notification_activity">New activity</string>
+    <string name="notification_chat">Messages</string>
+    <string name="notification_chat_detail">Get alerts for new messages.</string>
+    <string name="notification_reactions">Memory reactions</string>
+    <string name="notification_reactions_detail">Get alerts when someone reacts to your memory.</string>
+    <string name="notification_news">News from Mori</string>
+    <string name="notification_news_detail">Updates and important messages from Mori.</string>
+    <string name="notification_reminders">Daily reminders</string>
+    <string name="notification_photo">Photo reminder</string>
+    <string name="notification_photo_detail">Get a reminder if you haven’t added a photo to today’s streak.</string>
+    <string name="notification_streak">Chat streak reminder</string>
+    <string name="notification_streak_detail">Get a reminder if you and a friend still need to message to keep your streak.</string>
+    <string name="notification_display">Display</string>
+    <string name="notification_banners">In-app banners</string>
+    <string name="notification_banners_detail">Show alerts while you’re using Mori.</string>
+    <string name="notification_preview">Lock screen previews</string>
+    <string name="notification_preview_detail">Allow the sender’s name and message to appear.</string>
+    <string name="notification_preview_hidden">You have a new message.</string>
+    <string name="notification_photos">Photos and memories</string>
+    <string name="notification_photos_detail">Get alerts when friends share photos or memories with you.</string>
+    <string name="notification_friends">Friends</string>
+    <string name="notification_friends_detail">Get alerts for friend requests and new friends.</string>
+    <string name="notification_memory_label">New memory</string>
+    <string name="notification_memory_body">Shared a memory with you.</string>
+    <string name="notification_reaction_label">New reaction</string>
+    <string name="notification_reaction_body">Reacted %1$s to your memory.</string>
+    <string name="notification_friend_request_label">Friend request</string>
+    <string name="notification_friend_request_body">Sent you a friend request.</string>
+    <string name="notification_friend_accepted_label">New friend</string>
+    <string name="notification_friend_accepted_body">Accepted your friend request.</string>
+    <string name="notification_social_hidden">You have new activity in Mori.</string>
+    <string name="notification_open_activity">Open activity</string>
+</resources>

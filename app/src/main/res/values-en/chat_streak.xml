@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_streak_title">Chat streak</string>
+    <string name="chat_streak_friend">your friend</string>
+    <string name="chat_streak_caption">YOU + %s · JUST THE TWO OF YOU</string>
+    <string name="chat_streak_caption_rules">CHAT STREAK · YOU + %s</string>
+    <string name="chat_streak_caption_private">YOU + %s · PRIVATE</string>
+    <string name="chat_streak_badge">Chat %s</string>
+    <plurals name="chat_streak_badge_label">
+        <item quantity="one">Chat streak: %d day</item>
+        <item quantity="other">Chat streak: %d days</item>
+    </plurals>
+    <string name="chat_streak_back_chat">Back to chat</string>
+    <string name="chat_streak_rules_details">How it counts</string>
+
+    <string name="chat_streak_head_empty">A conversation can start here.</string>
+    <string name="chat_streak_head_waiting">A message is waiting for a reply.</string>
+    <string name="chat_streak_head_1">Your first day chatting together.</string>
+    <string name="chat_streak_head_2">Two days of a story continuing.</string>
+    <string name="chat_streak_head_3">Your chat streak just opened.</string>
+    <string name="chat_streak_head_active">Your conversation keeps going.</string>
+    <string name="chat_streak_head_6">One more day of telling each other things.</string>
+    <string name="chat_streak_head_7">A week of conversations.</string>
+    <string name="chat_streak_head_30">30 days of things to tell.</string>
+    <string name="chat_streak_head_at_risk">You two have not both written today.</string>
+    <string name="chat_streak_head_ended">A pause, and the conversation is still here.</string>
+
+    <string name="chat_streak_note_empty">Opens after 3 days in a row.</string>
+    <string name="chat_streak_note_waiting">One-way messages do not complete a day.</string>
+    <string name="chat_streak_note_left">Eligible days still needed to open the streak: %d.</string>
+    <string name="chat_streak_note_3">Three days in a row together.</string>
+    <string name="chat_streak_note_ended">A past day had no two-way chat.</string>
+
+    <string name="chat_streak_daily_none">No day counted yet</string>
+    <string name="chat_streak_daily_none_body">Both of you need to write.</string>
+    <string name="chat_streak_daily_waiting">Waiting for both sides</string>
+    <string name="chat_streak_daily_waiting_mine">You wrote; waiting to hear from %s.</string>
+    <string name="chat_streak_daily_waiting_theirs">%s wrote; one reply is enough.</string>
+    <string name="chat_streak_daily_done">Both sides done today</string>
+    <string name="chat_streak_daily_valid">You both have eligible messages.</string>
+    <string name="chat_streak_daily_once">Each day counts only once.</string>
+    <string name="chat_streak_daily_extra">More messages add no extra day.</string>
+    <string name="chat_streak_daily_pair">A streak for the two of you</string>
+    <string name="chat_streak_daily_pair_body">Only you and %s see this streak.</string>
+    <string name="chat_streak_daily_week">7 days together</string>
+    <string name="chat_streak_daily_week_body">No ranking, no comparison.</string>
+    <string name="chat_streak_daily_month">30 days, the two of you</string>
+    <string name="chat_streak_daily_month_body">The streak shows only to you and %s.</string>
+    <string name="chat_streak_daily_open">Not two-way yet today</string>
+    <string name="chat_streak_daily_open_body">A message is an invitation, not an obligation.</string>
+    <string name="chat_streak_daily_ended">The streak has ended</string>
+    <string name="chat_streak_daily_ended_body">No messages or friendship are removed.</string>
+
+    <string name="chat_streak_rules_heading">A streak is a story for two.</string>
+    <string name="chat_streak_rules_1">Both write on the same day</string>
+    <string name="chat_streak_rules_1_body">Each of you needs a message of your own, recorded on the same day.</string>
+    <string name="chat_streak_rules_2">Three days to open it</string>
+    <string name="chat_streak_rules_2_body">Days 1–2 are progress. Three days in a row open the badge. Each day counts once.</string>
+    <string name="chat_streak_rules_3">Only the two of you see it</string>
+    <string name="chat_streak_rules_3_body">System messages, automatic reminders and blocked people do not count. The day closes at 00:00, Vietnam time. Skipping a day ends the streak.</string>
+    <string name="chat_streak_not_heading">One way is not enough for a day.</string>
+    <string name="chat_streak_not_1">It takes both sides</string>
+    <string name="chat_streak_not_1_body">If only one of you writes, the day is not complete. No need to send more just for the number.</string>
+    <string name="chat_streak_not_2">Only real conversation counts</string>
+    <string name="chat_streak_not_2_body">System messages, automatic reminders, failed sends and blocked people do not count.</string>
+    <string name="chat_streak_not_3">Days never count twice</string>
+    <string name="chat_streak_not_3_body">Once today is done, more messages add no extra day.</string>
+    <string name="chat_streak_reminder_heading">Stay in touch at your own pace.</string>
+    <string name="chat_streak_reminder_state">Chat streak reminder</string>
+    <string name="chat_streak_reminder_own">Your choice alone</string>
+    <string name="chat_streak_reminder_own_body">A streak is a keepsake, not a duty. Mori never sends messages for you or makes a conversation public.</string>
+    <string name="chat_streak_recovery_heading">The conversation can continue.</string>
+    <string name="chat_streak_recovery_2">Starting again gently</string>
+    <string name="chat_streak_recovery_2_body">Your messages are still here. Three new two-way days open the active badge again.</string>
+
+    <string name="chat_streak_calendar_title">Chat streak calendar</string>
+    <string name="chat_streak_history_heading">The story of the two of you.</string>
+    <plurals name="chat_streak_history_totals">
+        <item quantity="one">%1$d day now · Best %2$d</item>
+        <item quantity="other">%1$d days now · Best %2$d</item>
+    </plurals>
+    <string name="chat_streak_history_run_today">%1$s–%2$s in a row. Today, %3$s, is two-way already.</string>
+    <string name="chat_streak_history_run_open">%1$s–%2$s in a row. Today, %3$s, is not two-way yet.</string>
+    <string name="chat_streak_history_recent">Latest milestones</string>
+    <string name="chat_streak_history_next">Next: %d days</string>
+    <string name="chat_streak_history_next_body">%1$d of %2$d days so far. Only you and %3$s see this calendar.</string>
+    <string name="chat_streak_view_milestone">View milestone</string>
+    <string name="chat_streak_day_heading">A day chatting together.</string>
+    <string name="chat_streak_day_1">Both sides wrote</string>
+    <string name="chat_streak_day_1_body">You both have eligible messages on this day. More messages the same day add nothing.</string>
+    <string name="chat_streak_day_2">The calendar shows no messages</string>
+    <string name="chat_streak_day_2_body">The conversation opens only in your private chat with %s.</string>
+    <string name="chat_streak_day_none_heading">This day was not two-way.</string>
+    <string name="chat_streak_day_none_1">No need to write for the number</string>
+    <string name="chat_streak_day_none_1_body">One person writing does not complete a day.</string>
+    <string name="chat_streak_day_none_2">The conversation is still here</string>
+    <string name="chat_streak_day_none_2_body">A missed day removes no message and changes no friendship.</string>
+    <string name="chat_streak_empty_heading">A new conversation.</string>
+    <string name="chat_streak_empty_1">No day counted yet</string>
+    <string name="chat_streak_empty_1_body">Chat together for 3 days in a row to open the badge.</string>
+    <string name="chat_streak_empty_2">Only the two of you see it</string>
+    <string name="chat_streak_empty_2_body">No chat content and no public ranking are shown.</string>
+    <string name="chat_streak_loading_heading">Getting your calendar…</string>
+    <string name="chat_streak_loading_1_body">The calendar records valid days only and loads no message text into statistics.</string>
+    <string name="chat_streak_failed_heading">The calendar is not ready.</string>
+    <string name="chat_streak_failed_1">The data could not be checked</string>
+    <string name="chat_streak_failed_1_body">A connection error never ends a streak. Try again when the network is stable.</string>
+    <string name="chat_streak_failed_2">Your privacy is unchanged</string>
+    <string name="chat_streak_failed_2_body">This error never opens chat content outside your access.</string>
+    <string name="chat_streak_reached_title">Your milestone together</string>
+    <string name="chat_streak_reached_caption">CHAT STREAK · MILESTONE</string>
+    <string name="chat_streak_reached_1">One thing to tell, each day.</string>
+    <string name="chat_streak_reached_1_body">A keepsake between you and %s. No chat content is shown.</string>
+</resources>

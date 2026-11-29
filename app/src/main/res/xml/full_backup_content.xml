@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 26-30 (UI05 A2, UI06 C5): android:allowBackup is false, so nothing is backed up; this also excludes
+     files/memories/, shared preferences (Firebase Authentication session) and databases should backup ever be enabled; UI16 adds files/cloud/.
+     Kept equal to data_extraction_rules.xml. -->
+<full-backup-content>
+    <exclude domain="file" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="database" path="." />
+</full-backup-content>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Map/Canvas 11:9 artwork as resized in the onboarding instances (32:54 / 32:91 / 32:128), 393 × 600.
+     Path data and paints copied 1:1 from the Figma SVG export; the instance's 50 % opacity is applied in code. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="393dp"
+    android:height="600dp"
+    android:viewportWidth="393"
+    android:viewportHeight="600">
+    <path
+        android:fillColor="#FAF8F5"
+        android:pathData="M393 0H0V600H393V0Z" />
+    <path
+        android:strokeColor="#C3DFE6"
+        android:strokeWidth="52"
+        android:pathData="M295 -14.0845C180 95.0704 385 140.845 268 240.845C156 335.211 329 382.394 252 473.239C182 550.704 210 600.704 180 626.761" />
+    <path
+        android:strokeColor="#E4DDEA"
+        android:strokeWidth="14"
+        android:pathData="M-40 132.394L433 238.028M-40 297.887L440 359.155M-40 455.634L423 527.465M36 -14.0845L177 619.718M141 -14.0845L25 619.718M370 -14.0845L315 619.718" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:pathData="M-40 132.394L433 238.028M-40 297.887L440 359.155M-40 455.634L423 527.465M36 -14.0845L177 619.718M141 -14.0845L25 619.718M370 -14.0845L315 619.718" />
+    <path
+        android:strokeColor="#E8E1EB"
+        android:strokeWidth="6"
+        android:pathData="M0 66.1972L394 126.761M0 392.958L393 445.07M195 0L236 600M0 552.817L393 572.535" />
+    <path
+        android:fillColor="#DDE8D8"
+        android:pathData="M45 179.577L140 195.07L121 252.817L29 233.803L45 179.577ZM292 396.479L366 413.38L354 472.535L277 457.042L292 396.479ZM80 490.845L157 501.408L143 545.775L65 525.352L80 490.845Z" />
+</vector>

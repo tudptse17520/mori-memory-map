@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="art_custom">Your own</string>
+    <string name="art_custom_body">A map of your own: pick a preset, then tune its hues, colour strength, light and dark, background and texture.</string>
+    <string name="art_editor_presets">Presets</string>
+    <string name="art_editor_tune">Tune it</string>
+    <string name="art_editor_hue">Hue</string>
+    <string name="art_editor_saturation">Colour strength</string>
+    <string name="art_editor_contrast">Contrast</string>
+    <string name="art_editor_light">Light</string>
+    <string name="art_editor_dark">Dark</string>
+    <string name="art_editor_opacity">How much map shows</string>
+    <string name="art_editor_background">Background</string>
+    <string name="art_editor_texture">Texture</string>
+    <string name="art_texture_none">None</string>
+    <string name="art_preset_sunset">Sunset</string>
+    <string name="art_preset_ocean">Ocean</string>
+    <string name="art_preset_forest">Forest</string>
+    <string name="art_preset_lavender">Lavender</string>
+    <string name="art_preset_mint">Mint</string>
+    <string name="art_preset_sakura">Sakura</string>
+    <string name="art_preset_desert">Desert</string>
+    <string name="art_preset_midnight">Midnight</string>
+    <string name="art_preset_cyber">Cyber</string>
+    <string name="art_preset_mono">Mono</string>
+    <string name="art_preset_charcoal">Charcoal</string>
+    <string name="art_preset_sepia">Sepia</string>
+    <string name="art_preset_lagoon">Lagoon</string>
+    <string name="art_preset_autumn">Autumn</string>
+    <string name="art_preset_arctic">Arctic</string>
+    <string name="art_preset_royal">Royal</string>
+    <string name="art_preset_lemon">Lemon</string>
+    <string name="art_preset_coral">Coral</string>
+    <string name="art_preset_jade">Jade</string>
+    <string name="art_preset_vintage">Vintage</string>
+</resources>
