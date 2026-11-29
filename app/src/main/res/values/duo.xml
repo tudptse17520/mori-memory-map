@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bản đồ đôi thiết kế lại (chủ sở hữu 17/11): hai ánh sáng gặp nhau, hai hành trình, dòng thời gian chung. -->
+<resources>
+    <string name="duo_you">Bạn</string>
+    <string name="duo_and">%1$s &amp; %2$s</string>
+    <string name="duo_no_places">Chưa có địa điểm chung để hiển thị trên bản đồ.</string>
+    <string name="duo_timeline">Dòng thời gian của hai bạn</string>
+    <string name="duo_replay">Phát lại</string>
+</resources>

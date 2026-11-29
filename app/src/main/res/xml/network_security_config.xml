@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI20 S1: no cleartext anywhere and only the system's certificate authorities (no user-installed CA). Android 9+
+     already defaults to this; minSdk 26 means Android 8.0–8.1 would otherwise still allow cleartext. The debug
+     build type replaces this file with its own (local Firebase emulators only). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

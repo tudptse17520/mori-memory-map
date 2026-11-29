@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trang Mori+ thu gọn, nút nâng cấp, bảng giá (chủ sở hữu 17/11). -->
+<resources>
+    <string name="plus_upgrade">Nâng cấp ngay</string>
+    <string name="plus_plans_title">Chọn gói Mori+</string>
+    <string name="plus_plan_year">Hằng năm</string>
+    <string name="plus_plan_year_note">Tiết kiệm nhất</string>
+    <string name="plus_plan_month">Hằng tháng</string>
+    <string name="plus_price_from_play">Giá sẽ hiện từ Google Play</string>
+    <string name="plus_includes">Gồm bản đồ nghệ thuật, chia sẻ vị trí trực tiếp, bản đồ đôi, hộ chiếu, lọ đom đóm và các tính năng Mori+ khác.</string>
+    <string name="plus_pay">Thanh toán</string>
+    <string name="plus_pay_unavailable">Mori+ chưa mở thanh toán qua Google Play. Bạn chưa bị tính phí.</string>
+    <string name="voice_teaser_title">Lời kể bằng giọng nói</string>
+    <string name="voice_teaser_body">Thêm bản ghi âm vào ký ức này.</string>
+    <string name="plus_subscribed">Đã đăng ký gói</string>
+</resources>

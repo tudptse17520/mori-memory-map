@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview/Secondary Action Intent=Add icon (B.4 366:2835). Path data copied unchanged from the Figma SVG export. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="22"
+    android:viewportHeight="22">
+    <path
+        android:pathData="M5.5 4.58333H15.5833C17.1021 4.58333 18.3333 5.81455 18.3333 7.33333V16.5C18.3333 18.0188 17.1021 19.25 15.5833 19.25H5.5C3.98122 19.25 2.75 18.0188 2.75 16.5V7.33333C2.75 5.81455 3.98122 4.58333 5.5 4.58333Z"
+        android:strokeColor="#FFBA304B"
+        android:strokeWidth="1.65"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M3.66667 16.5L8.25 11.9167L11.9167 15.5833L14.6667 12.8333L18.3333 16.5M17.4167 1.83333V4.58333M17.4167 4.58333V7.33333M17.4167 4.58333H14.6667M17.4167 4.58333H20.1667"
+        android:strokeColor="#FFBA304B"
+        android:strokeWidth="1.65"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M8.25 9.16667C8.25 9.67293 7.83959 10.0833 7.33333 10.0833C6.82707 10.0833 6.41667 9.67293 6.41667 9.16667C6.41667 8.66041 6.82707 8.25 7.33333 8.25C7.83959 8.25 8.25 8.66041 8.25 9.16667Z"
+        android:strokeColor="#FFBA304B"
+        android:strokeWidth="1.65"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

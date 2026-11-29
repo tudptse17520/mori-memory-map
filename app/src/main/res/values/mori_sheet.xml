@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emoji_picker_title">Biểu tượng cảm xúc</string>
+    <string name="emoji_choose">Chọn %1$s</string>
+    <string name="emoji_skin">Chọn màu da</string>
+    <string name="emoji_recent">Biểu tượng gần đây</string>
+    <string name="emoji_faces">Mặt cười</string>
+    <string name="emoji_people">Con người</string>
+    <string name="emoji_nature">Động vật và thiên nhiên</string>
+    <string name="emoji_food">Đồ ăn và thức uống</string>
+    <string name="emoji_travel">Du lịch và địa điểm</string>
+    <string name="emoji_activities">Hoạt động</string>
+    <string name="emoji_objects">Đồ vật</string>
+    <string name="emoji_symbols">Ký hiệu</string>
+    <string name="emoji_flags">Cờ</string>
+    <string name="camera_home">Quay về Bản đồ</string>
+    <string name="guide_camera_home">Chạm biểu tượng ngôi nhà để về Bản đồ. Nút tròn phía trên dùng để chụp ảnh.</string>
+</resources>

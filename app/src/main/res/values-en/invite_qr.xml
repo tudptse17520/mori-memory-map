@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invite_qr_mine">My QR code</string>
+    <string name="invite_qr_card_text">Add me on Mori</string>
+    <string name="invite_qr_hint">Scan with your camera. Each invitation works once.</string>
+    <string name="invite_qr_new">Create another QR code</string>
+    <string name="invite_qr_expired">This code has expired. Create a new one.</string>
+    <string name="invite_qr_save">Save QR image</string>
+    <string name="invite_qr_saved">QR image saved</string>
+    <string name="invite_qr_share">Share QR code</string>
+    <string name="invite_qr_failed">Couldn’t process the QR code. Try again.</string>
+    <string name="invite_qr_read">Scan QR from a photo</string>
+    <string name="invite_qr_bad_image">This image does not contain a Mori invitation.</string>
+    <string name="nav_unread_activity">%1$d new messages or requests</string>
+    <string name="nav_new_history">%1$d unseen memories</string>
+    <string name="nav_new_pins">New pins from friends</string>
+    <string name="nav_new_camera_history">New photos in camera history</string>
+    <string name="nav_update_ready">Mori update available</string>
+</resources>

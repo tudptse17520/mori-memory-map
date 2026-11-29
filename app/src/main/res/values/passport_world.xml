@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hộ chiếu Mori toàn thế giới (chủ sở hữu 17/11): mỗi nước một con dấu. -->
+<resources>
+    <string name="passport_tab_vn">Việt Nam %1$d/%2$d</string>
+    <string name="passport_tab_world">Thế giới · %1$d nước</string>
+    <string name="passport_world_count">%1$d quốc gia · %2$d thành phố</string>
+    <string name="passport_world_hint">Lưu ký ức ở một quốc gia mới để thêm dấu vào hộ chiếu.</string>
+    <string name="passport_world_need">Cho phép đặt tên nơi (Cài đặt → Quyền riêng tư) để Mori nhận ra các nước bạn đã tới.</string>
+    <string name="passport_world_stamp">Dấu %1$s, %2$d ký ức</string>
+    <plurals name="passport_world_since">
+        <item quantity="other">%1$d ký ức · từ %2$s</item>
+    </plurals>
+</resources>

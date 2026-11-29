@@ -1,0 +1,9 @@
+<resources>
+    <string name="apk_update_allow_body">Mori đã tải bản mới. Cho phép Mori cập nhật ứng dụng trong cài đặt Android.</string>
+    <string name="apk_update_ready">Bản mới đã sẵn sàng. Nhấn Cập nhật để tiếp tục.</string>
+    <string name="apk_update_retry_body">Chưa cài được bản mới. Bạn có thể thử lại.</string>
+    <string name="apk_update_settings">Mở cài đặt</string>
+    <string name="apk_update_install">Cập nhật</string>
+    <string name="apk_update_retry">Thử lại</string>
+    <string name="apk_update_later">Để sau</string>
+</resources>

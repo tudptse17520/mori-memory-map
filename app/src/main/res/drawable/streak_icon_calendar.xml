@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma 473:4545 Entry / Streak calendar (Mori / Feature Glyph / Calendar), stroke 1.8. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M4,10H20M8,2V7M16,2V7M8,14H10M14,14H16M4,5H20V21H4V5Z"
+        android:strokeColor="#BA304B"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
