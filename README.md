@@ -1,334 +1,225 @@
-<div align="center">
+<p align="center">
+  <img src="assets/mori-icon.png" alt="Logo Mori" width="120" height="120">
+</p>
 
-<img src="assets/mori-icon.png" width="100">
+<h1 align="center">Mori - Memory Map</h1>
+<p align="center"><em>Your life, mapped.</em></p>
 
-# Mori - Memory Map
+<p align="center">
+  Nhật ký ảnh trên Android, sắp xếp theo nơi bạn đã đến và thời điểm bạn muốn nhớ.
+</p>
 
-### Your life, mapped.
+<p align="center">
+  <img src="https://img.shields.io/badge/Kotlin-2.2.10-3D4E8D" alt="Kotlin 2.2.10">
+  <img src="https://img.shields.io/badge/Compose%20BOM-2026.02.01-3D4E8D" alt="Jetpack Compose BOM 2026.02.01">
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3D4E8D" alt="Android 8.0 trở lên">
+</p>
 
-**Những nơi đã đến. Những người đã gặp. Những khoảnh khắc trở thành một phần của bạn.**
+<p align="center">
+  <a href="#giao-diện">Giao diện</a> ·
+  <a href="#tính-năng">Tính năng</a> ·
+  <a href="#kiến-trúc">Kiến trúc</a> ·
+  <a href="#chạy-dự-án">Chạy dự án</a> ·
+  <a href="#nhóm-phát-triển">Nhóm phát triển</a>
+</p>
 
-Mobile Application · Android (định hướng) · UI/UX Prototype · University Project
+## Tổng quan
 
-</div>
+Một chuyến đi có thể nằm rải rác trong thư viện ảnh. Với Mori, bạn có thể gom ảnh, ngày giờ, địa điểm và ghi chú vào một ký ức. Khi muốn xem lại, bạn mở dấu ghim trên bản đồ hoặc tìm theo thời gian, rồi chọn ký ức nào muốn chia sẻ với bạn bè.
 
-## Tổng quan nhanh
+Mori Mobile là ứng dụng Android chính, với nhóm tính năng mở rộng Mori+ trong cùng ứng dụng. Mori Admin và Mori Watch phục vụ quản trị trên web và Wear OS.
 
-| Thông tin | Nội dung |
-|---|---|
-| Tên dự án | **Mori - Memory Map** |
-| Thương hiệu | Mori |
-| Loại sản phẩm | Mobile Application |
-| Môn học | Lập trình thiết bị di động |
-| Đối tượng chính | Gen Z, sinh viên, người trẻ |
-| Nền tảng định hướng | Android |
-| Giai đoạn hiện tại | UI/UX Design & Project Planning; đã có Figma Prototype |
-| Trạng thái phát triển | **Chưa bắt đầu source code** |
+## Giao diện
 
-## Mục lục
+<p align="center">
+  <img src="assets/showcase/mori-admin.webp" alt="Bảng tổng quan Mori Admin ở chế độ demo" width="850">
+  <br><sub>Mori Admin · Bảng tổng quan với dữ liệu mẫu.</sub>
+</p>
 
-- [Giới thiệu](#1-giới-thiệu-dự-án) · [Bài toán thực tế](#2-bài-toán-thực-tế)
-- [Giải pháp](#3-giải-pháp-của-mori) · [Tính năng dự kiến](#4-tính-năng-dự-kiến)
-- [Đối tượng người dùng](#5-đối-tượng-người-dùng) · [Điểm khác biệt](#6-điểm-khác-biệt)
-- [User Flow](#7-user-flow-chính) · [UI/UX Design](#8-uiux-design)
-- [Công nghệ dự kiến](#9-công-nghệ-dự-kiến) · [Trạng thái dự án](#10-trạng-thái-dự-án)
-- [Roadmap](#11-roadmap) · [Thành viên nhóm](#12-thành-viên-nhóm)
-- [Thông tin môn học](#13-thông-tin-môn-học) · [Hướng phát triển](#14-hướng-phát-triển)
-- [Quyền riêng tư](#15-quyền-riêng-tư) · [Project Philosophy](#16-project-philosophy)
+## Tính năng
 
-## 1. Giới thiệu dự án
+### Mori Mobile
 
-**Mori - Memory Map** là ứng dụng di động được đề xuất trong khuôn khổ môn **Lập trình thiết bị di động**. Mori hướng đến việc lưu giữ và khám phá lại trải nghiệm bằng cách kết nối **ảnh, địa điểm, thời gian, con người và hoạt động** thành một **Memory / Experience** — một ký ức có bối cảnh.
+| Nhóm | Chức năng |
+| --- | --- |
+| Tài khoản | Màn hình mở đầu, giới thiệu và hướng dẫn theo màn hình. Đăng ký và đăng nhập qua email, đăng nhập Google hoặc số điện thoại, đặt lại mật khẩu. |
+| Bản đồ và ký ức | Xem dấu ghim và cụm ký ức, ảnh của bạn bè đã chia sẻ, lộ trình và mục Ngày này năm xưa. Tạo, chỉnh sửa hoặc xóa ký ức, sắp xếp ảnh và đổi ảnh bìa. |
+| Camera và thư viện | Chụp ảnh, quay video, hẹn giờ và chỉnh màu. Photobooth chụp theo loạt rồi ghép ảnh với nền, viền và phụ kiện. Nhập ảnh từ thư viện và rà lại nhóm ảnh Mori đề xuất. Camera có chế độ màn ngoài và xem trước trên hai màn hình ở thiết bị gập tương thích. |
+| Tìm và xem lại | Dòng thời gian, lịch ký ức, tìm kiếm, bộ lọc bản đồ và dòng thời gian, thống kê cá nhân và phần Năm của tôi. |
+| Bạn bè và trò chuyện | Tìm bạn, gửi lời mời và kết bạn qua QR. Chia sẻ ký ức theo người nhận, thả cảm xúc, chat một-một theo thời gian thực, gửi ảnh và tin thoại, trích dẫn để trả lời và quản lý đoạn chat. |
+| Sử dụng hằng ngày | Photo Streak, Chat Streak, tiện ích ảnh trên màn hình chính, nhắc lưu ký ức, thông báo theo loại, hồ sơ và cài đặt quyền Android. |
 
-Đối tượng cốt lõi của Mori là **trải nghiệm**. Thư viện ảnh giúp người dùng duyệt nội dung; Mori tập trung vào mối liên hệ giữa những khoảnh khắc để người dùng nhớ lại một chuyến đi, buổi gặp gỡ hoặc cột mốc cá nhân. Ý tưởng này đặt trải nghiệm sống làm trung tâm của việc tổ chức ký ức.
+### Mori+
 
-> **Mori không chỉ lưu ảnh — Mori lưu lại nơi cuộc sống đã diễn ra.**
->
-> *Photos capture moments. Mori connects them into your life.*
+Các tính năng Mori+ có thể dùng trong bản debug hoặc bản dựng được bật chế độ trải nghiệm Mori+.
 
-## 2. Bài toán thực tế
+- **Khám phá** gồm Thế giới 3D có thể phát lại hành trình, Hộ chiếu Việt Nam và thế giới, chuyến đi, tour bản đồ và Bản đồ nghệ thuật.
+- **Xem lại ký ức** qua Chòm sao theo năm, Lọ đom đóm và Viên nang thời gian mở theo ngày hoặc địa điểm. Có thể lưu ghi âm vào từng ký ức.
+- **Kết nối bạn bè** qua Duo Map, những nơi từng ghé chung, lời nhắn mở tại địa điểm và vị trí trực tiếp khi cả hai đồng ý.
+- **Cá nhân hóa** với Camera Studio, màu sắc, hình nền, phông chữ và kiểu ngọn lửa cho các mốc chuỗi.
 
-Người trẻ thường chụp nhiều ảnh, nhưng việc lưu ảnh chưa đồng nghĩa với việc giữ được toàn bộ câu chuyện:
+<details>
+<summary><strong>Mori Admin và Mori Watch</strong></summary>
 
-- Ảnh nằm rời rạc trong thư viện; ký ức cũ dễ chìm giữa hàng nghìn nội dung.
-- Sau một thời gian, người dùng có thể quên nơi chụp, người đi cùng hoặc hoạt động hôm đó.
-- Một chuyến đi có hàng trăm ảnh nhưng thiếu cấu trúc để tái hiện hành trình theo thời gian.
-- Mối liên hệ giữa ảnh, người, địa điểm và thời gian chưa luôn rõ ràng, khiến việc khám phá lại trải nghiệm mất nhiều công sức.
+- **Mori Admin** có bảng chỉ số và phân tích hoạt động, người dùng, báo cáo kiểm duyệt, phiếu hỗ trợ, tác vụ, thông báo trong ứng dụng và push. Nhóm quản trị có thể kiểm tra phiên bản, đặt ngưỡng cập nhật, lên lịch bảo trì, liên kết đồng hồ và tra nhật ký thao tác theo quyền được cấp. Chế độ demo có dữ liệu mô phỏng cho cả các màn doanh thu, giá và khuyến mãi.
+- **Mori Watch** hiển thị tổng quan, xu hướng, luồng thay đổi và danh sách báo cáo. Đồng hồ đã liên kết có thể xử lý báo cáo và quản lý lịch bảo trì theo quyền. Có Tile và complication để mở nhanh. Chế độ demo lấy số liệu từ Mori Admin trong cùng mạng.
 
-Mori được đề xuất để giúp người dùng tìm lại **ý nghĩa và bối cảnh** của những gì đã lưu, thay vì phải tự ghép lại từng chi tiết.
+</details>
 
-## 3. Giải pháp của Mori
+## Kiến trúc
 
-Mori dự kiến nhóm các khoảnh khắc liên quan thành một Experience, bổ sung bối cảnh và đặt trải nghiệm đó lên bản đồ cá nhân. Mỗi Memory là một câu chuyện có thể xem lại qua ảnh, hành trình và những người cùng tham gia.
+Mori Mobile tổ chức mã theo tính năng. Composable hiển thị trạng thái và chuyển thao tác về ViewModel. ViewModel công bố trạng thái qua `StateFlow`, còn repository phụ trách tệp cục bộ và dịch vụ từ xa. Ảnh và chỉ mục ký ức được lưu trên thiết bị theo tài khoản. Đồng bộ ký ức lên Firestore được bật theo lựa chọn của người dùng.
 
 ```mermaid
-flowchart LR
-    Photo["Ảnh"] --> Memory["Memory / Experience"]
-    Place["Địa điểm"] --> Memory
-    Time["Thời gian"] --> Memory
-    People["Con người"] --> Memory
-    Activity["Hoạt động"] --> Memory
-    Memory --> Map["Memory Map"]
+flowchart TD
+    mobile["Mori Mobile"]
+    adminWeb["Mori Admin"]
+    watch["Mori Watch"]
+    auth["Firebase Authentication"]
+    firestore["Cloud Firestore và Security Rules"]
+    functions["Cloud Functions"]
+    messaging["Firebase Cloud Messaging"]
+    localStorage["Tệp và chỉ mục cục bộ"]
+    maps["Vietmap"]
+
+    mobile --> localStorage
+    mobile --> maps
+    mobile --> auth
+    mobile --> firestore
+    adminWeb --> auth
+    adminWeb --> firestore
+    adminWeb -->|"Thông báo theo chủ đề"| messaging
+    watch --> auth
+    watch --> firestore
+    watch -->|"Chế độ demo qua LAN"| adminWeb
+    firestore -->|"Sự kiện tài liệu"| functions
+    functions --> messaging
+    messaging --> mobile
 ```
 
-### Ví dụ: Nha Trang Trip 2026
+Firebase Authentication xác thực phiên đăng nhập. Firestore lưu dữ liệu đồng bộ, quan hệ bạn bè, chia sẻ, đoạn chat và cấu hình quản trị. Cloud Functions xử lý sự kiện Firestore để gửi thông báo hoạt động qua FCM. Firebase Crashlytics nhận báo cáo lỗi từ bản release. MapLibre hiển thị nền bản đồ Vietmap khi có cấu hình.
 
-**Tình huống minh họa:** người dùng đi Nha Trang trong **3 ngày**, có **127 ảnh**, **6 địa điểm** và **4 người bạn**. Đây là số liệu giả định để giải thích ý tưởng, không phải kết quả xử lý của ứng dụng đã triển khai.
+## Công nghệ
 
-Theo định hướng sản phẩm, Mori có thể đề xuất **Nha Trang Trip 2026**: một Memory gồm thư viện ảnh, địa điểm, tuyến đường, timeline từng ngày, người tham gia, ảnh đóng góp qua Shared Memory và các khoảnh khắc nổi bật.
+| Thành phần | Phiên bản trong cấu hình |
+| --- | --- |
+| Android và Wear OS | JDK 21, Gradle 9.6.0, AGP 9.4.0, Kotlin 2.2.10, Compose BOM 2026.02.01, Compose for Wear 1.7.1 |
+| Android SDK | Compile SDK 37, target SDK 36. Mobile từ API 26, Watch từ API 30. |
+| Ảnh, video và bản đồ | CameraX 1.6.2, Media3 1.10.1, MapLibre Native 13.7.1, Filament 1.75.1, ZXing 3.5.4 |
+| Admin | Node.js 24, React 19.3.1, TypeScript 6.0.3, Vite 8.3.5, Firebase JS SDK 13.1.0 |
+| Firebase | Android BoM 34.19.0, Firebase CLI 15.34.2. Cloud Functions dùng Node.js 22, Firebase Functions SDK 6.6.0 và Admin SDK 13.6.0. |
 
-| Ngày | Hành trình minh họa |
-|---|---|
-| Ngày 1 | Khách sạn → Nhà hàng → Bãi biển |
-| Ngày 2 | Đảo → Quán cà phê → Chợ đêm |
-| Ngày 3 | Ăn sáng → Trở về nhà |
+## Cấu trúc kho mã
 
-Người dùng có thể xem lại chuyến đi như một trải nghiệm liền mạch, đồng thời mở từng ảnh khi muốn nhớ một khoảnh khắc cụ thể.
+```text
+mori-memory-map/
+├── app/                   Mori Mobile và các màn Mori+
+├── admin/                 Mori Admin và máy chủ demo
+├── wear/                  Ứng dụng quản trị Wear OS
+├── firebase/
+│   ├── cli/               Firebase CLI cho môi trường phát triển
+│   ├── functions/         Xử lý sự kiện Firestore và gửi FCM
+│   ├── tests/             Kiểm thử Firestore Security Rules
+│   └── firestore.rules   Quyền truy cập Firestore
+├── gradle/                Gradle Wrapper và danh mục phiên bản
+├── assets/                Tài nguyên giới thiệu dự án
+├── docs/                  Hợp đồng kỹ thuật, quyền riêng tư và giấy phép
+└── .github/workflows/     Kiểm tra pull request
+```
 
-## 4. Tính năng dự kiến
+Xem thêm [điều hướng](docs/navigation-contract.md), [quản lý trạng thái](docs/state-management-contract.md), [hiện thực thiết kế](docs/design-implementation-contract.md) và [chiến lược kiểm thử](docs/testing-strategy.md).
 
-**Toàn bộ tính năng dưới đây nằm trong kế hoạch sản phẩm. Việc lập trình chưa bắt đầu.**
+## Chạy dự án
 
-| Tính năng | Trải nghiệm dự kiến |
-|---|---|
-| **Memory Map** | Bản đồ cá nhân với Memory Marker đại diện cho từng trải nghiệm. |
-| **Built-in Camera** | Chụp ảnh trực tiếp trong ứng dụng. |
-| **GPS & Timestamp** | Ghi nhận vị trí và thời gian của khoảnh khắc khi được cho phép. |
-| **Gallery Import** | Chọn và nhập ảnh có sẵn trên thiết bị. |
-| **Memory Grouping** | Nhóm ảnh theo bối cảnh thời gian, vị trí thành một Experience. |
-| **Suggested Memory** | Đề xuất Memory từ nhóm ảnh có thể thuộc cùng một trải nghiệm. |
-| **Memory Detail** | Xem ảnh, địa điểm, thời gian, người tham gia, highlights và timeline. |
-| **Memory Route** | Tái hiện tuyến đường của trải nghiệm. |
-| **Memory Timeline** | Sắp xếp các sự kiện trong Experience theo thời gian. |
-| **Shared Memory** | Nhiều thành viên cùng đóng góp ảnh cho một trải nghiệm. |
-| **Friends** | Kết nối những trải nghiệm giữa bạn bè. |
-| **Our Map** | Xem địa điểm và ký ức chung của hai người hoặc một nhóm. |
-| **On This Day** | Gợi lại ký ức vào cùng ngày trong quá khứ. |
-| **You Are Here Again** | Gợi lại trải nghiệm khi người dùng quay lại địa điểm cũ. |
-| **Search** | Tìm theo người, địa điểm, thời gian, ký ức hoặc hoạt động. |
-| **Life Statistics** | Xem số Memory, địa điểm, thành phố, người thường đồng hành và nơi ghé nhiều. |
-| **Yearly Recap** | Kể lại hành trình trong năm bằng một câu chuyện trực quan. |
+```bash
+git clone https://github.com/tudptse17520/mori-memory-map.git
+cd mori-memory-map
+```
 
-## 5. Đối tượng người dùng
+### Android và Wear OS
 
-- **Gen Z, sinh viên và người trẻ khoảng 18–30 tuổi:** thường xuyên chụp ảnh và muốn lưu lại hành trình cá nhân.
-- **Nhóm bạn, cặp đôi:** muốn tập hợp những khoảnh khắc chung từ nhiều người.
-- **Người thích du lịch và lưu giữ kỷ niệm:** muốn xem lại nơi đã đến, người đã gặp và trải nghiệm đã có.
+1. Cài JDK 21, Android Studio, Android SDK Platform 37 và Android SDK Platform-Tools. Chọn JDK 21 cho Gradle và đặt `sdk.dir` trong `local.properties` nếu Android Studio chưa tạo tệp.
+2. Đặt cấu hình Firebase **dành cho môi trường phát triển** vào `app/google-services.json`. Firebase project phải có ứng dụng Android `com.mori.memorymap`. Bật phương thức đăng nhập tương ứng với luồng cần thử và đăng ký dấu vân tay chứng chỉ debug khi phương thức yêu cầu.
+3. Chọn cấu hình chạy `app` với điện thoại hoặc emulator Android. Chọn `wear` với đồng hồ hoặc Wear OS emulator. Trên Windows, dùng `.\gradlew.bat` thay cho `./gradlew`.
 
-Mori được định hướng là ứng dụng di động dành cho người dùng cá nhân: **đơn giản, giàu cảm xúc, trực quan, dễ sử dụng và mobile-first**.
+```bash
+./gradlew :app:testDebugUnitTest :app:assembleDebug :wear:testDebugUnitTest :wear:assembleDebug
+```
 
-## 6. Điểm khác biệt
+Để thử nền bản đồ Vietmap, đặt `VIETMAP_TILEMAP_KEY` trong `local.properties` bằng cấu hình dev được cấp. Với Watch, chạy Admin demo rồi nhập địa chỉ máy chủ và mã phiên trên đồng hồ cùng mạng. Để thử quyền quản trị qua Firebase, dùng cấu hình web dev trong `admin/.env.hosted.local` và liên kết đồng hồ từ Mori Admin.
 
-Điểm khác biệt nằm ở **định hướng tổ chức sản phẩm**: từ nội dung ảnh sang trải nghiệm có bối cảnh. Bảng dưới mô tả hai cách tiếp cận; các tính năng có thể giao thoa với những ứng dụng ảnh hiện có.
+### Mori Admin
 
-| Cách tiếp cận lấy media làm trung tâm | Mori - Memory Map |
-|---|---|
-| Media / Photo first | Experience first |
-| Album ảnh | Memory / Experience |
-| Ảnh theo thời gian | Timeline của một trải nghiệm |
-| Dữ liệu vị trí của ảnh | Memory Map của các trải nghiệm |
-| Từng ảnh riêng lẻ | Ảnh + người + địa điểm + thời gian + hoạt động |
-| Album cá nhân | Shared Memory với người cùng tham gia |
-| Tổng kết media | Tổng kết trải nghiệm và hành trình sống |
+Dùng Node.js 24. Lệnh `admin` build giao diện, khởi động máy chủ demo và in địa chỉ cùng mã phiên.
 
-> **Core idea: Mori organizes experiences, not just photos.**
+```bash
+npm --prefix admin ci
+npm --prefix admin run admin
+```
 
-## 7. User Flow chính
+```bash
+npm --prefix admin run check
+npm --prefix admin test
+npm --prefix admin run build
+```
 
-Các luồng dưới đây mô tả trải nghiệm dự kiến và định hướng prototype.
+Xem [hướng dẫn Mori Admin](admin/README.md) để cấu hình chế độ hosted với `VITE_FIREBASE_CONFIG` của Firebase project dev.
 
-### Chụp và lưu ký ức
+### Firebase Emulator và kiểm thử backend
 
-Memory Map → Camera → Capture Photo → GPS + Time → Photo Preview → Create / Add Memory → Save → Memory Marker → Memory Detail
+Với Node.js 24 và JDK 21, chạy từ thư mục gốc. Lệnh đầu khởi động Auth và Firestore Emulator cho dự án cục bộ `demo-mori`. Dừng emulator trước khi chạy lệnh kiểm thử bên dưới để cổng Firestore có thể được dùng lại.
 
-### Nhập ảnh thành ký ức
+```bash
+npm --prefix firebase/cli ci
+node firebase/cli/node_modules/firebase-tools/lib/bin/firebase.js emulators:start --only auth,firestore --project demo-mori
+```
 
-Gallery → Import Photos → Suggested Memory → Review → Create Memory → Memory Map
+Khi emulator đang chạy, dùng `npm --prefix admin run dev -- --mode emulator` để mở Admin. Với Wear OS emulator, dùng `./gradlew :wear:installDebug -PmoriWearEmulator=true`.
 
-### Khám phá lại ký ức
+```bash
+npm --prefix firebase/tests ci
+node firebase/cli/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only firestore --project demo-mori "npm --prefix firebase/tests test"
+```
 
-Notification / On This Day → Past Memory → Memory Detail
+Với Node.js 22, chạy kiểm thử hàm gửi thông báo.
 
-### Trải nghiệm cùng bạn bè
+```bash
+npm --prefix firebase/functions ci
+node --test firebase/functions/notify.test.js
+```
 
-Friends → Friend Profile → Our Map → Shared Memory
+## Trạng thái phát triển
 
-## 8. UI/UX Design
+- **Đã triển khai trong mã nguồn** · Mori Mobile 0.19.27, Mori Watch 0.4.0, Mori Admin ở chế độ demo, Emulator và hosted, cùng backend Firebase.
+- **Đang phát triển** · Các luồng quản lý đoạn chat và cập nhật APK trực tiếp đang được hoàn thiện. Việc kiểm thử và triển khai cấu hình Firebase theo từng môi trường có tiến độ riêng.
+- **Cần kiểm chứng thêm** · Luồng gửi và nhận thông báo trên các cấu hình Android, khả năng truy cập với TalkBack và Camera trên nhiều dòng máy gập.
+- **Hướng tiếp theo** · Hoàn thiện kiểm thử theo thiết bị và điều kiện phát hành. Giao diện gói Mori+ đã có trong mã nguồn, còn tích hợp thanh toán vẫn là hạng mục riêng.
 
-**Thiết kế UI/UX và prototype tương tác đã được chuẩn bị trong Figma.** Mori hướng đến phong cách hiện đại, tối giản, thân thiện với Gen Z; giàu cảm xúc, có độ tinh tế và khuyến khích khám phá. Nhiếp ảnh là nội dung trung tâm của giao diện.
+## Nhóm phát triển
 
-- **Nhận diện:** tím / violet làm màu chủ đạo.
-- **Hình ảnh và bề mặt:** ảnh có sắc thái ấm, bề mặt sạch, thẻ bo góc và bóng nhẹ.
-- **Bố cục:** phân cấp rõ, ít chi tiết thừa, ưu tiên nội dung ký ức và hành động chính.
-- **Tương tác:** thiết kế mobile-first, thao tác dễ hiểu, phù hợp việc xem ảnh và khám phá bản đồ trên điện thoại.
+| Đoàn Phạm Thanh Tú | Trần Đức Trung | Trần Chí Trung |
+| :---: | :---: | :---: |
+| <a href="https://github.com/tudptse17520"><img src="https://github.com/tudptse17520.png?size=96" width="48" height="48" alt="GitHub của Đoàn Phạm Thanh Tú"></a> | <a href="https://github.com/DucTrung1211"><img src="https://github.com/DucTrung1211.png?size=96" width="48" height="48" alt="GitHub của Trần Đức Trung"></a> | <a href="https://github.com/ChiTrung293"><img src="https://github.com/ChiTrung293.png?size=96" width="48" height="48" alt="GitHub của Trần Chí Trung"></a> |
+| Nhóm trưởng | Thành viên | Thành viên |
 
-<details>
-<summary><strong>Xem các màn hình đã thiết kế</strong></summary>
+## Quyền riêng tư và bảo mật
 
-| Nhóm màn hình | Màn hình chính |
-|---|---|
-| Onboarding & Authentication | Splash, Onboarding, Login, Register, Forgot Password, Permissions |
-| Map & Camera | Memory Map, Selected Marker, Map Filter, Camera, Memory Mode, Photo Preview |
-| Memories | Create Memory, Import Photos, Suggested Memory, Memory Detail, Memory Gallery, Photo Viewer, Memory Route, Memory Timeline |
-| Discovery | Main Timeline, Search, Search Results, On This Day, You Are Here Again |
-| Friends | Friends, Friend Profile, Our Map, Shared Memory, Invite Friends |
-| Reflection | Life Statistics, Yearly Recap |
-| Account | Profile, Settings, Privacy, Permission Settings |
-
-</details>
-
-### Figma Prototype
-
-[Figma Prototype](https://www.figma.com/design/TgTBKmnQhyOccTuHJ6qtlF/Memory-Map-%E2%80%93-Mobile-App-UI-UX?node-id=0-1&t=hwf2gocraUSDgFM6-1)
-
-## 9. Công nghệ dự kiến
-
-Các lựa chọn dưới đây phục vụ kế hoạch phát triển Android và **chưa được triển khai**.
-
-| Công nghệ | Mục đích | Trạng thái |
-|---|---|---|
-| Kotlin | Ngôn ngữ lập trình Android | Dự kiến |
-| Android Studio | Môi trường phát triển | Dự kiến |
-| Jetpack Compose | Xây dựng giao diện | Dự kiến |
-| Material 3 | Design System | Dự kiến |
-| Git & GitHub | Quản lý phiên bản, cộng tác | Dự kiến |
-| Google Maps SDK | Bản đồ | Đang cân nhắc |
-| CameraX | Tích hợp camera | Đang cân nhắc |
-| Firebase | Xác thực, cloud và đồng bộ | Đang cân nhắc |
-| Room | Cơ sở dữ liệu cục bộ | Đang cân nhắc |
-
-## 10. Trạng thái dự án
-
-> **Current Stage:** `UI/UX Design & Project Planning`
-
-| Hạng mục | Trạng thái |
-|---|---|
-| Xác định ý tưởng | ✅ Hoàn thành |
-| Phân tích vấn đề | ✅ Hoàn thành |
-| Xác định người dùng | ✅ Hoàn thành |
-| Xác định tính năng | ✅ Hoàn thành |
-| User Flow | ✅ Hoàn thành |
-| UI/UX Design | ✅ Hoàn thành |
-| Figma Prototype | ✅ Hoàn thành |
-| Android Project Setup | ⏳ Chưa bắt đầu |
-| Core Development | ⏳ Chưa bắt đầu |
-| Database / Backend | ⏳ Chưa bắt đầu |
-| Testing | ⏳ Chưa bắt đầu |
-| Final Demo | ⏳ Chưa bắt đầu |
+- Ký ức mặc định ở chế độ **Chỉ mình tôi**. Khi chia sẻ, quyền đọc phụ thuộc vào người nhận và quan hệ bạn bè. Vị trí trực tiếp cần sự đồng ý của cả hai và có thể dừng trong ứng dụng.
+- Firebase Security Rules kiểm tra phiên và quyền truy cập dữ liệu, kể cả quyền quản trị. Cài đặt có các mục quản lý quyền, đồng bộ, xuất dữ liệu và xóa tài khoản.
 
-## 11. Roadmap
+Xem [chính sách quyền riêng tư](docs/store/privacy-policy.md), [an toàn dữ liệu](docs/store/data-safety.md), [xóa tài khoản](docs/store/account-deletion.md) và [cách báo vấn đề bảo mật](SECURITY.md).
 
-Giai đoạn nghiên cứu và thiết kế đã hoàn thành. Các giai đoạn phát triển, mở rộng tính năng và kiểm thử thuộc kế hoạch tiếp theo; chưa bắt đầu thực hiện.
+## Đóng góp và ghi nhận
 
-<details>
-<summary><strong>Xem kế hoạch theo 4 giai đoạn</strong></summary>
+Đọc [hướng dẫn đóng góp](CONTRIBUTING.md) trước khi mở pull request. Quyền tác giả của mã và tài sản thuộc về những người đóng góp thực tế.
 
-### Giai đoạn 1 — Nghiên cứu & thiết kế sản phẩm
+`DucTrung1211` tích hợp bản nhập từ cây mã đã rà `97d2b0203441c945896963f17c7a61b6ae1b96ec`, với commit cha `c61f27f330146338b1c317483e4121fe4756b1c4`. [Commit nhập](https://github.com/tudptse17520/mori-memory-map/commit/bbaf4355d5a517d9ff1fee857a519e6f29314ef2).
 
-- [x] Khám phá vấn đề thực tế
-- [x] Phân tích vấn đề
-- [x] Xác định người dùng mục tiêu
-- [x] Xác định ý tưởng cốt lõi
-- [x] Lập kế hoạch tính năng
-- [x] User Flow
-- [x] UI/UX Design
-- [x] Figma Prototype
-
-### Giai đoạn 2 — Phát triển Android
-
-- [ ] Thiết lập dự án
-- [ ] Điều hướng
-- [ ] Xác thực người dùng
-- [ ] Memory Map
-- [ ] Camera
-- [ ] Gallery Import
-- [ ] Quản lý Memory
-
-### Giai đoạn 3 — Tính năng xã hội & nhìn lại hành trình
-
-- [ ] Shared Memory
-- [ ] Friends
-- [ ] Our Map
-- [ ] On This Day
-- [ ] Search
-- [ ] Life Statistics
-- [ ] Yearly Recap
-
-### Giai đoạn 4 — Chất lượng & demo cuối kỳ
-
-- [ ] Kiểm thử chức năng
-- [ ] Kiểm thử giao diện
-- [ ] Tối ưu hiệu năng
-- [ ] Rà soát quyền riêng tư
-- [ ] Hoàn thiện UI
-- [ ] Chuẩn bị báo cáo và thuyết trình cuối kỳ
-
-</details>
-
-## 12. Thành viên nhóm
-
-| STT | MSSV | Họ và tên | Vai trò |
-|:---:|---|---|---|
-| 1 | `074203003699` | **Đoàn Phạm Thanh Tú** | **Nhóm trưởng** |
-| 2 | `087206011726` | **Trần Chí Trung** | Thành viên |
-| 3 | `001206004489` | **Trần Đức Trung** | Thành viên |
-
-Các thành viên cùng tham gia nghiên cứu sản phẩm, thiết kế giải pháp và phát triển ứng dụng theo kế hoạch của nhóm.
-
-## 13. Thông tin môn học
-
-| Thông tin | Nội dung |
-|---|---|
-| Môn học | **Lập trình thiết bị di động** |
-| Đề tài | **Mori - Memory Map** |
-| Loại dự án | Mobile Application |
-| Nhóm trưởng | Đoàn Phạm Thanh Tú |
-| Số thành viên | 3 |
-| Giảng viên | Trương Quang Tuấn |
-| Mã học phần | 012012103402 |
-| Học kỳ | Học kỳ 1 - 2026-2027 |
-
-## 14. Hướng phát triển
-
-**Ý tưởng tương lai, ngoài phạm vi MVP và chưa phải cam kết triển khai:**
-
-- **Kể chuyện:** AI-generated Memory Story, Video Recap, Physical Photo Book.
-- **Khám phá thông minh:** Smart Memory Detection, Activity Recognition, Smart Recommendations.
-- **Ký ức chung:** Advanced Shared Memories, Couple Map, Friend Map.
-- **Trải nghiệm mở rộng:** AR Memories, Memory Passport, Memory Badges và thống kê cá nhân nâng cao.
-
-## 15. Quyền riêng tư
-
-Mori liên quan đến ảnh, vị trí, con người và trải nghiệm cá nhân. Các nguyên tắc sản phẩm cần được giữ xuyên suốt thiết kế và phát triển:
-
-- Memory **riêng tư mặc định**.
-- Vị trí lịch sử không tự động được công khai.
-- Shared Memory chỉ được chia sẻ khi người dùng chủ động lựa chọn.
-- Chỉ yêu cầu quyền vị trí khi cần cho trải nghiệm liên quan.
-- Giải thích rõ mục đích sử dụng quyền camera, ảnh và vị trí.
-
-Đây là định hướng sản phẩm; các cơ chế kỹ thuật bảo vệ dữ liệu chưa được triển khai.
-
-## 16. Project Philosophy
-
-> ### “This isn't where my photos are stored.
-> ### This is where my life happened.”
-
-<div align="center">
-
-**Mori - Memory Map**
-
-*Your life, mapped.*
-
-</div>
+Xem [ghi nhận thành phần bên thứ ba](docs/THIRD_PARTY.md) và thông báo giấy phép của [Lucide](docs/licenses/lucide-0.460.0.LICENSE.txt) và [Feather](docs/licenses/feather.LICENSE.txt).
 
 ---
 
-<div align="center">
-
-📚 Dự án được thực hiện phục vụ mục đích học tập  
-trong môn **Lập trình thiết bị di động**.
-
-**Mori - Memory Map Team · 2026**
-
-</div>
+<p align="center">
+  <em>Your life, mapped.</em><br>
+  Mori - Memory Map Team · 2026
+</p>
