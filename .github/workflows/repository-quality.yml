@@ -1,0 +1,34 @@
+name: Mori repository quality
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Repository quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check commits, paths and secret patterns
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # Use the scanner already on the PR base once the migration has merged.
+          if git cat-file -e "$BASE_SHA:scripts/validation/git_quality.py" 2>/dev/null; then
+            scanner=$(mktemp -d)
+            git show "$BASE_SHA:scripts/validation/git_quality.py" > "$scanner/git_quality.py"
+          else
+            scanner=scripts/validation
+          fi
+          python3 "$scanner/git_quality.py" range --base "$BASE_SHA" --head "$HEAD_SHA"
