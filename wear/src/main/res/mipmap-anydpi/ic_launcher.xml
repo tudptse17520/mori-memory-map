@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mori Admin on the watch: the owner's M and heart artwork in its Mori+ gold edition (the phone app's
+     ic_launcher_plus_art, scaled for the watch). Wear OS shows it as a circle. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_plus_art" />
+    <foreground android:drawable="@android:color/transparent" />
+</adaptive-icon>

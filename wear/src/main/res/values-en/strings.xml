@@ -1,0 +1,127 @@
+<resources>
+    <string name="tile_description">People active today and open reports</string>
+    <string name="complication_label">Open reports</string>
+    <string name="complication_title">Review</string>
+    <string name="sample_data">Sample data</string>
+
+    <string name="setup_title">Connect the laptop</string>
+    <string name="setup_hint">Open Mori Admin on the laptop, on the same Wi-Fi as the watch</string>
+    <string name="setup_address">Address</string>
+    <string name="setup_address_none">Tap to type</string>
+    <string name="setup_code">Access code</string>
+    <string name="setup_code_none">6 digits on the laptop</string>
+    <string name="setup_connect">Connect</string>
+
+    <string name="error_code">Wrong code</string>
+    <string name="error_locked">Too many tries, wait a minute</string>
+    <string name="error_network">Can\'t reach the laptop. Check the Wi-Fi and address</string>
+    <string name="error_session">The laptop restarted: enter the new code</string>
+    <string name="error_server">The laptop returned an error, try again</string>
+
+    <string name="home_active_today">Active today</string>
+    <string name="home_goal">%1$d%% of the monthly goal</string>
+    <string name="home_trend">14 days</string>
+    <string name="home_reports">Open reports</string>
+    <string name="home_reports_none">No open reports</string>
+    <string name="home_signups">Sign-ups today</string>
+    <string name="home_plus">Mori+</string>
+    <string name="home_plus_value">%1$s people · %2$s/month</string>
+    <string name="home_crash_free">Crash-free</string>
+    <string name="home_services">Services</string>
+    <string name="home_maintenance">Maintenance mode</string>
+    <string name="home_maintenance_on">People see the maintenance notice</string>
+    <string name="home_maintenance_off">The app opens normally</string>
+    <string name="home_refresh">Refresh</string>
+    <string name="home_settings">Connection</string>
+    <string name="home_updated">Updated %1$s</string>
+
+    <string name="maintenance_on_title">Turn on maintenance?</string>
+    <string name="maintenance_off_title">Turn off maintenance?</string>
+    <string name="maintenance_on_text">Everyone will see the maintenance notice when they open Mori.</string>
+    <string name="maintenance_off_text">Mori will open normally for everyone again.</string>
+
+    <string name="reports_title">Open reports</string>
+    <string name="report_severity_high">Serious</string>
+    <string name="report_severity_medium">Medium</string>
+    <string name="report_severity_low">Minor</string>
+    <string name="report_resolve">Resolved</string>
+    <string name="report_dismiss">Dismiss</string>
+    <string name="report_done_resolved">Marked resolved</string>
+    <string name="report_done_dismissed">Dismissed</string>
+    <string name="report_private">Private content is never opened on the watch</string>
+
+    <string name="settings_title">Connection</string>
+    <string name="settings_signout">Disconnect</string>
+    <string name="settings_note">The watch only talks to your laptop on the home Wi-Fi. No real data.</string>
+
+    <string name="ago_now">Just now</string>
+    <string name="ago_minutes">%1$d min ago</string>
+    <string name="ago_hours">%1$d h ago</string>
+    <string name="ago_days">%1$d d ago</string>
+
+    <string name="service_ok">Stable</string>
+    <string name="service_warn">Near limit</string>
+    <string name="service_down">Down</string>
+
+    <string name="tile_offline">Open the app to connect the laptop</string>
+    <string name="live_data">Real data</string>
+    <string name="link_title">Link this watch</string>
+    <string name="link_steps">On the Mori Admin page (signed in with Google): Team → Link a watch, type this code.</string>
+    <string name="link_waiting">Waiting for the link… the code changes after 9 minutes</string>
+    <string name="link_done">Watch linked</string>
+    <string name="home_goal_live">%1$d%% of monthly users opened it today</string>
+    <string name="home_plus_badge">%1$s people show the badge</string>
+    <string name="error_network_live">No connection. The watch needs Wi-Fi or its phone link</string>
+    <string name="reason_spam">Spam</string>
+    <string name="reason_harassment">Harassment</string>
+    <string name="reason_inappropriate">Inappropriate content</string>
+    <string name="reason_other">Other reason</string>
+    <string name="kind_share">Shared memory</string>
+    <string name="kind_profile">Profile</string>
+    <string name="settings_source_live">Real data · Firebase</string>
+    <string name="settings_live_note">The watch reads the real data anywhere. Memories, photos, places and messages are never read.</string>
+    <string name="settings_unlink">Unlink</string>
+    <string name="live_streaming">Live</string>
+    <string name="home_live_now">Live: changes show at once</string>
+    <string name="home_changes">Just changed</string>
+    <string name="home_changes_none">Nothing new yet. Every change in the Mori app shows here the moment it happens.</string>
+    <string name="home_changes_all">See all · %1$d</string>
+    <string name="changes_title">Just changed</string>
+    <string name="change_opened">%1$s opened Mori</string>
+    <string name="change_new_profile">New profile: %1$s</string>
+    <string name="change_plus_on">%1$s turned on the Mori+ badge</string>
+    <string name="change_new_report">New report: %1$s</string>
+    <string name="change_resolved">Report resolved: %1$s</string>
+    <string name="change_dismissed">Report dismissed: %1$s</string>
+    <string name="change_maintenance_on">Maintenance turned on</string>
+    <string name="change_maintenance_off">Maintenance turned off</string>
+    <string name="change_update_required">Update required to %1$s</string>
+    <string name="change_update_cleared">Update no longer required</string>
+    <string name="change_feature_paused">Paused: %1$s</string>
+    <string name="change_feature_resumed">Back on: %1$s</string>
+    <string name="change_announcement_on">New notice: %1$s</string>
+    <string name="change_announcement_off">Notice removed: %1$s</string>
+    <string name="control_title">App control</string>
+    <string name="control_update">Forced update</string>
+    <string name="control_update_min">From %1$s</string>
+    <string name="control_paused">Paused features</string>
+    <string name="control_notice">In-app notice</string>
+    <string name="control_none">None</string>
+    <string name="version_code">Code %1$d</string>
+    <string name="feature_world3d">3D memory world</string>
+    <string name="feature_droneFlight">Fly over memories</string>
+    <string name="feature_trips">Automatic trips</string>
+    <string name="feature_artMap">Art map</string>
+    <string name="feature_passport">Passport</string>
+    <string name="feature_constellation">Memory constellation</string>
+    <string name="feature_capsules">Time capsules</string>
+    <string name="feature_jar">Firefly jar</string>
+    <string name="feature_postcard">Memory postcard</string>
+    <string name="feature_liveLocation">Live location</string>
+    <string name="feature_drops">Place notes</string>
+    <string name="feature_crossings">Crossed paths</string>
+    <string name="feature_duo">Duo map</string>
+    <string name="feature_flames">Streak flames</string>
+    <string name="feature_games">Memory games</string>
+    <string name="error_link_denied">Can\'t make a code yet: the new Firestore rules aren\'t published. Run publish-admin on the laptop again; the watch retries by itself.</string>
+</resources>
