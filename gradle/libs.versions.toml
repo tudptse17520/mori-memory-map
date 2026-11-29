@@ -1,0 +1,89 @@
+[versions]
+zxing = "3.5.4"
+agp = "9.4.0"
+kotlin = "2.2.10"
+compose-bom = "2026.02.01"
+activity-compose = "1.13.0"
+camerax = "1.6.2"
+window-manager = "1.5.0"
+media3 = "1.10.1"
+junit = "4.13.2"
+# UI06 (owner-approved): Firebase Auth + Credential Manager for Google Sign-In.
+google-services = "4.5.0"
+# Crashlytics (owner decision 2026-11-15): crash reports in the Firebase console; published 2026-08-19.
+firebase-crashlytics-gradle = "3.0.8"
+# Newest BoM / googleid whose Kotlin metadata (≤ 2.3) the project's Kotlin 2.2.10 can read: BoM 35.x
+# (firebase-auth 25.0.0) and googleid 1.2.1 are compiled with Kotlin 2.4 metadata (UI06 C1).
+firebase-bom = "34.19.0"
+credentials = "1.6.0"
+googleid = "1.2.0"
+coroutines-play-services = "1.9.0"
+# UI09 (owner-approved map library, chosen in UI09 C): MapLibre Native Android, OpenGL ES backend (the plain
+# android-sdk artifact is the Vulkan backend since 13.x), drawing the Vietmap raster style.
+maplibre = "13.7.1"
+# 2026-11-04 (owner request, UI/UX libraries): drag-and-drop reordering in Compose lists; Apache-2.0, 3.1.0
+# (2026-04), depends on Compose >= 1.7 (resolves to the BoM's 1.10.4). Used for the C.4 photo order (cover first).
+reorderable = "3.1.0"
+# UI20 S5: transitive Guava (Firestore/gRPC) raised to the release that fixes GHSA-xxph-c9ww-hj94 (2026-09-29).
+guava = "33.7.2-android"
+profileinstaller = "1.4.1"
+# 2026-11-13 (owner-approved 3D renderer for the Mori+ 3D world and people): Google Filament + gltfio, Apache-2.0.
+# 1.75.1 (2026-08-24) is the newest release with no Kotlin stdlib dependency; 1.76+ pull kotlin-stdlib 2.4, whose
+# metadata the project's Kotlin 2.2.10 cannot read.
+filament = "1.75.1"
+# 2026-11-14 (owner request: Mori Admin on the Galaxy Watch): Wear OS libraries for the :wear module only, Apache-2.0,
+# all built with Kotlin stdlib <= 2.1.20 so Kotlin 2.2.10 reads them. Compose for Wear 1.7.1 matches the BoM's Compose 1.10.
+wear-compose = "1.7.1"
+wear-input = "1.2.0"
+wear-tiles = "1.6.2"
+wear-protolayout = "1.4.2"
+wear-complications = "1.3.0"
+concurrent-futures = "1.3.0"
+
+[libraries]
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
+reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui" }
+androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+androidx-camera-video = { module = "androidx.camera:camera-video", version.ref = "camerax" }
+androidx-window = { module = "androidx.window:window", version.ref = "window-manager" }
+androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
+androidx-media3-ui-compose = { module = "androidx.media3:media3-ui-compose", version.ref = "media3" }
+junit = { module = "junit:junit", version.ref = "junit" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
+firebase-auth = { module = "com.google.firebase:firebase-auth" }
+# UI16 (owner-approved): Cloud Firestore for opt-in memory sync and Friends; version from the BoM above (26.6.0).
+firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
+firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
+kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines-play-services" }
+maplibre-android = { module = "org.maplibre.gl:android-sdk-opengl", version.ref = "maplibre" }
+filament-android = { module = "com.google.android.filament:filament-android", version.ref = "filament" }
+filament-gltfio = { module = "com.google.android.filament:gltfio-android", version.ref = "filament" }
+# Already pulled in by Wear Compose Material 3 (runtime scope); declared so the :wear code may use its core icons.
+androidx-compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
+wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wear-compose" }
+wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "wear-compose" }
+wear-input = { module = "androidx.wear:wear-input", version.ref = "wear-input" }
+wear-tiles = { module = "androidx.wear.tiles:tiles", version.ref = "wear-tiles" }
+wear-protolayout = { module = "androidx.wear.protolayout:protolayout", version.ref = "wear-protolayout" }
+wear-protolayout-expression = { module = "androidx.wear.protolayout:protolayout-expression", version.ref = "wear-protolayout" }
+wear-complications-data-source-ktx = { module = "androidx.wear.watchface:watchface-complications-data-source-ktx", version.ref = "wear-complications" }
+androidx-concurrent-futures-ktx = { module = "androidx.concurrent:concurrent-futures-ktx", version.ref = "concurrent-futures" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }
+firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics-gradle" }
