@@ -1,0 +1,34 @@
+<resources>
+    <plurals name="photos_count">
+        <item quantity="other">%1$d khoảnh khắc</item>
+    </plurals>
+    <string name="photos_position">%1$d / %2$d</string>
+    <string name="photos_all">Tất cả</string>
+    <string name="photos_mine">Của tôi</string>
+    <string name="photos_friends">Bạn bè</string>
+    <string name="photos_video">Video</string>
+    <string name="photos_open">Mở ảnh %1$d trên %2$d</string>
+    <string name="photos_not_found">Không mở được ký ức này trên điện thoại.</string>
+    <string name="photos_shared_unavailable">Ký ức này chưa có ảnh từ bạn bè.</string>
+    <string name="photos_video_unavailable">Không có video để xem trong mục này.</string>
+    <string name="photos_favorite">Yêu thích</string>
+    <string name="photos_unfavorite">Bỏ yêu thích</string>
+    <string name="photos_react">Thêm cảm xúc</string>
+    <string name="photos_operation_failed">Chưa lưu được thay đổi. Hãy thử lại.</string>
+    <string name="photos_information">Thông tin ảnh</string>
+    <string name="photos_no_note">Ký ức này chưa có ghi chú.</string>
+    <string name="photos_close">Đóng</string>
+    <string name="photos_gallery">Xem tất cả ảnh</string>
+    <string name="memory_reactions_mine">Cảm xúc của bạn</string>
+    <string name="memory_reactions_mine_note">Cảm xúc được lưu trên máy. Bạn bè đã nhận ký ức cũng có thể thấy cảm xúc của bạn.</string>
+    <string name="memory_reactions_friends">Bạn bè thả cảm xúc</string>
+    <string name="memory_reactions_loading">Đang tải…</string>
+    <string name="memory_reactions_failed">Chưa tải được cảm xúc của bạn bè. Kiểm tra mạng rồi mở lại.</string>
+    <string name="memory_reactions_not_shared">Chia sẻ ký ức này để bạn bè có thể thả cảm xúc.</string>
+    <string name="memory_reactions_signed_out">Đăng nhập để xem cảm xúc của bạn bè.</string>
+    <string name="memory_reactions_friend">Bạn bè</string>
+    <plurals name="memory_reactions_none">
+        <item quantity="one">Đã chia sẻ với %d người · chưa ai thả cảm xúc.</item>
+        <item quantity="other">Đã chia sẻ với %d người · chưa ai thả cảm xúc.</item>
+    </plurals>
+</resources>

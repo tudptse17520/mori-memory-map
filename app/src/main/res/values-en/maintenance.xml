@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="control_upgrade_title">Mori is being upgraded</string>
+    <string name="control_countdown_title">TIME REMAINING</string>
+    <string name="control_ends_at">Expected to reopen at %1$s</string>
+    <string name="control_hours">Hours</string>
+    <string name="control_minutes">Minutes</string>
+    <string name="control_seconds">Seconds</string>
+    <string name="control_countdown_note">Mori reopens when the timer ends. Your memories stay on this device.</string>
+    <plurals name="control_countdown_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+</resources>

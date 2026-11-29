@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_ratio">Tỉ lệ ảnh</string>
+    <string name="capture_focus_centre">Lấy nét ở giữa khung</string>
+    <string name="capture_focus_locked">Đã khóa lấy nét và độ sáng</string>
+    <string name="capture_brighter">Sáng hơn</string>
+    <string name="capture_darker">Tối hơn</string>
+    <string name="capture_timer">Hẹn giờ chụp</string>
+    <string name="capture_timer_off">Tắt hẹn giờ</string>
+    <string name="capture_timer_seconds">Hẹn giờ %1$d giây</string>
+    <string name="capture_timer_mark">%1$ds</string>
+    <string name="capture_timer_cancel">Đang đếm ngược. Chạm để hủy.</string>
+    <string name="capture_flash_chip">Đèn flash: %1$s</string>
+    <string name="capture_zoom_control">Thu phóng</string>
+    <string name="capture_video_failed">Không quay được video. Hãy thử lại.</string>
+    <string name="capture_video_short">Giữ nút chụp lâu hơn để quay video.</string>
+    <string name="capture_mic_needed">Cho phép Mori dùng micrô để bắt đầu quay video có tiếng.</string>
+    <string name="capture_mic_blocked">Mở cài đặt điện thoại và cho phép Mori dùng micrô để quay video có tiếng.</string>
+    <string name="capture_record">Quay video</string>
+    <string name="capture_record_stop">Dừng quay</string>
+    <string name="capture_recording">Đang quay %1$s</string>
+    <string name="capture_shutter_hint">Chạm để chụp, giữ để quay video</string>
+    <string name="capture_video_play">Phát video</string>
+    <string name="capture_video_pause">Tạm dừng video</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_panel_body">When you both agree, you see each other move right on this map. Choose how long for each friend; turn it off any time.</string>
+    <string name="live_panel_empty">No friends yet. Add friends in the Friends tab to share your location.</string>
+    <string name="live_panel_show">Show %1$s on the map</string>
+    <string name="privacy_show_place">Where it was taken, for friends</string>
+    <string name="privacy_show_place_on">Include the location in new shares</string>
+    <string name="privacy_show_place_off">Only include the place name in new shares</string>
+    <string name="live_share_failed">Could not save: live location did not change. Check the connection and try again.</string>
+</resources>

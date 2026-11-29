@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI12 G: the only folder the share FileProvider exposes: the temporary copy of one shared photo (SharedPhotos). -->
+<paths>
+    <cache-path name="shared" path="shared/" />
+    <cache-path name="chat_camera" path="chat-camera/" />
+    <cache-path name="invite_qr" path="invite-qr/" />
+</paths>

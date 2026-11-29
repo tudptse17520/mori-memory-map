@@ -1,0 +1,2 @@
+man.glb, woman.glb: "Man Base Mesh" and "Woman Base Mesh" (rigged) by Grab3D (grab3d.com), CC0 1.0 Universal
+(public domain dedication). Reduced for Mori (fewer triangles, 1024 px textures, quantized) with glTF-Transform.

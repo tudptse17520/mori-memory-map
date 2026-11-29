@@ -1,0 +1,9 @@
+<resources>
+    <string name="apk_update_allow_body">Mori has downloaded an update. Allow Mori to install updates in Android settings.</string>
+    <string name="apk_update_ready">Your update is ready to install.</string>
+    <string name="apk_update_retry_body">Mori couldn’t install the update. Try again when you’re ready.</string>
+    <string name="apk_update_settings">Open settings</string>
+    <string name="apk_update_install">Update</string>
+    <string name="apk_update_retry">Try again</string>
+    <string name="apk_update_later">Later</string>
+</resources>

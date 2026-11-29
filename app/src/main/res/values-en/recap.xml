@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recap_entry">Look back at your year</string>
+    <string name="recap_title">%1$d in review</string>
+    <string name="recap_close">Close</string>
+    <string name="recap_page">Page %1$d of %2$d</string>
+    <string name="recap_stats_nav">My year</string>
+    <string name="recap_stats_months">Memories by month</string>
+    <string name="recap_previous">Previous page</string>
+    <string name="recap_next">Next page</string>
+    <string name="recap_pause">Pause autoplay</string>
+    <string name="recap_resume">Resume autoplay</string>
+    <string name="filter_toolbar_active">Filters active</string>
+    <plurals name="filter_matches">
+        <item quantity="one">%1$d matching memory</item>
+        <item quantity="other">%1$d matching memories</item>
+    </plurals>
+    <string name="recap_cover_heading">Your %1$d</string>
+    <string name="recap_cover_line">%1$s · %2$s</string>
+    <string name="recap_months_heading">Your brightest month</string>
+    <string name="recap_months_line">Month %1$d held the most: %2$d moments.</string>
+    <string name="recap_places_heading">The places you went</string>
+    <string name="recap_places_line">%1$s here · %2$s this year</string>
+    <plurals name="recap_places_unnamed">
+        <item quantity="one">You saved memories in %1$d place this year.</item>
+        <item quantity="other">You saved memories in %1$d places this year.</item>
+    </plurals>
+    <string name="recap_favorites_heading">Moments to remember</string>
+    <plurals name="recap_favorites_line">
+        <item quantity="one">%1$d memory you loved</item>
+        <item quantity="other">%1$d memories you loved</item>
+    </plurals>
+    <string name="recap_highlights_line">The newest memories of the year</string>
+    <string name="recap_closing_heading">Thank you for a year to remember</string>
+    <string name="recap_closing_line">From %1$s to %2$s, Mori kept %3$d of your moments.</string>
+    <string name="recap_closing_empty">No memories in %1$d yet. Start with a photo.</string>
+</resources>

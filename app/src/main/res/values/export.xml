@@ -1,0 +1,18 @@
+<resources>
+    <string name="export_title">Xuất dữ liệu</string>
+    <string name="export_heading">Lưu bản sao ký ức</string>
+    <string name="export_data">Dữ liệu của bạn</string>
+    <string name="export_data_body">Bản ZIP gồm thông tin và ảnh ký ức đang lưu trên thiết bị này. Không tải dữ liệu từ đám mây.</string>
+    <string name="export_protect">Chọn nơi lưu an toàn</string>
+    <string name="export_protect_body">Tệp có thể chứa nội dung và vị trí riêng tư. Chỉ lưu và chia sẻ ở nơi bạn tin cậy.</string>
+    <string name="export_prepare">Tạo tệp ZIP</string>
+    <string name="export_processing">Đang tạo tệp…</string>
+    <string name="export_choose_destination">Chọn nơi lưu bản ZIP</string>
+    <string name="export_saved">Đã lưu tệp ZIP</string>
+    <string name="export_counts">%1$s · %2$s</string>
+    <plurals name="export_missing">
+        <item quantity="other">%1$d ảnh không còn trên máy nên không có trong bản xuất.</item>
+    </plurals>
+    <string name="export_failed">Chưa lưu được tệp. Kiểm tra dung lượng và quyền lưu tệp rồi thử lại.</string>
+    <string name="export_back">Về quyền riêng tư</string>
+</resources>

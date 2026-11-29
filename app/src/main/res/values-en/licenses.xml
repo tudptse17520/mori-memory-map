@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="licenses_title">Open-source licences</string>
+    <string name="licenses_heading">Mori is built on these projects</string>
+    <string name="licenses_body">The components Mori uses directly and their licences. Map © Vietmap.</string>
+</resources>

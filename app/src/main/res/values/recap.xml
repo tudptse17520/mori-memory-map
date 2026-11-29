@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recap_entry">Xem lại năm của bạn</string>
+    <string name="recap_title">Nhìn lại năm %1$d</string>
+    <string name="recap_close">Đóng</string>
+    <string name="recap_page">Trang %1$d trên %2$d</string>
+    <string name="recap_stats_nav">Năm của tôi</string>
+    <string name="recap_stats_months">Ký ức theo tháng</string>
+    <string name="recap_previous">Trang trước</string>
+    <string name="recap_next">Trang sau</string>
+    <string name="recap_pause">Tạm dừng tự lật trang</string>
+    <string name="recap_resume">Tiếp tục tự lật trang</string>
+    <string name="filter_toolbar_active">Đang lọc</string>
+    <plurals name="filter_matches">
+        <item quantity="other">%1$d ký ức phù hợp</item>
+    </plurals>
+    <string name="recap_cover_heading">Năm %1$d của bạn</string>
+    <string name="recap_cover_line">%1$s · %2$s</string>
+    <string name="recap_months_heading">Tháng có nhiều ký ức nhất</string>
+    <string name="recap_months_line">Tháng %1$d có nhiều ký ức nhất (%2$d ký ức).</string>
+    <string name="recap_places_heading">Những nơi bạn đã đến</string>
+    <string name="recap_places_line">%1$s ở đây · %2$s trong năm</string>
+    <plurals name="recap_places_unnamed">
+        <item quantity="other">Bạn đã lưu ký ức ở %1$d nơi trong năm.</item>
+    </plurals>
+    <string name="recap_favorites_heading">Ký ức yêu thích</string>
+    <plurals name="recap_favorites_line">
+        <item quantity="other">%1$d ký ức bạn yêu thích</item>
+    </plurals>
+    <string name="recap_highlights_line">Những ký ức mới nhất của năm</string>
+    <string name="recap_closing_heading">Ký ức trong năm</string>
+    <string name="recap_closing_line">Bạn đã lưu %3$d ký ức từ %1$s đến %2$s.</string>
+    <string name="recap_closing_empty">Bạn chưa lưu ký ức nào trong năm %1$d.</string>
+</resources>

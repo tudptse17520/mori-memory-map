@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_familiar_title">You were here before</string>
+    <string name="memory_familiar_line">About %1$d m away</string>
+    <string name="memory_familiar_line_many">About %1$d m away · %2$d memories nearby</string>
+</resources>
