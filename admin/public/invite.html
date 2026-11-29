@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fff5e8">
+  <title>Lời mời kết bạn · Mori</title>
+  <link id="favicon" rel="icon" href="/invite-mori.png">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 20px;
+      font: 1rem/1.55 system-ui, sans-serif; color: #392b26;
+      background: radial-gradient(ellipse at 15% 8%, #ffdfb6, transparent 55%), linear-gradient(145deg,#fffaf4,#fbe6e1) }
+    main { max-width: 26rem; width: 100%; padding: clamp(24px,7vw,40px); background: #fffaf4;
+      border: 1px solid white; border-radius: 28px; box-shadow: 0 16px 54px #70402516 }
+    img { border-radius: 14px; width: 52px; height: 52px }
+    h1 { line-height: 1.14; letter-spacing: -.04em; font-size: clamp(1.8rem,7vw,2.4rem); margin: 20px 0 12px }
+    p { margin: 0 0 16px }
+    output { display: block; font-size: clamp(1.15rem,5vw,1.6rem); font-weight: 650; letter-spacing: .06em;
+      background: #f7ecdf; border-radius: 12px; padding: 12px; text-align: center; user-select: all }
+    a { display: block; margin: 16px 0; border-radius: 99px; padding: 13px; background: #8b4029; color: white;
+      text-align: center; text-decoration: none; font-weight: 650 }
+    a:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; outline-color: #58392e }
+    small { display: block; color: #67574e }
+    @media (prefers-reduced-motion:no-preference) {
+      main { animation: arrive .28s cubic-bezier(.2,.7,.2,1) both }
+      a { transition: transform .12s ease-out }
+      a:active { transform: scale(.97) }
+      @keyframes arrive { from { opacity: 0; transform: translateY(8px) } }
+    }
+  </style>
+  <script src="/invite.js" defer></script>
+</head>
+<body>
+  <main>
+    <img id="brand" src="/invite-mori.png" alt="Mori">
+    <h1>Lời mời kết bạn</h1>
+    <p id="intro">Mở liên kết đầy đủ mà bạn bè đã gửi để xem mã mời.</p>
+    <section id="invitation" hidden>
+      <output id="code" aria-label="Mã mời"></output>
+      <a id="open">Mở Mori</a>
+      <small>Nếu Mori chưa mở, hãy sao chép mã trên. Trên điện thoại đã cài Mori, vào Bạn bè → Mời bạn bè và nhập mã.</small>
+    </section>
+  </main>
+</body>
+</html>
