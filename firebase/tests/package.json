@@ -1,0 +1,15 @@
+{
+  "name": "mori-firestore-rules-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test social-safety.test.mjs admin.test.mjs anonymous.test.mjs chat-rules.test.mjs live-rules.test.mjs social-rules.test.mjs account-cleanup.test.mjs profile-rules.test.mjs chat-style.test.mjs profile-admin.test.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "3.0.4",
+    "firebase": "10.14.1"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.6",
+    "undici": "6.29.1"
+  }
+}

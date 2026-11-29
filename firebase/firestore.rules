@@ -1,0 +1,757 @@
+rules_version = '2';
+
+// Mori — Firestore Security Rules, UI16 (replaces the UI06 draft); UI17 C adds shares.memoryId; 2026-11-04 adds conversations (chat). Needs publishing again.
+// NOT PUBLISHED: the owner reviews these rules and
+// evidence/ui16/B/design.md, then publishes them in Firebase Console → Firestore Database → Rules. Tested only on the
+// Firebase Emulator Suite (project demo-mori). Until they are published, a production database denies everything.
+//
+// Model (design.md):
+//   users/{uid}                    minimal profile (displayName) for accepted friends; owner writes.
+//   users/{uid}/memories/{id}      the owner's memory metadata (no photo, location rounded to 2 decimals).
+//   invites/{code}                 one-time, expiring invite code; readable only by exact code.
+//   friendships/{pairId}           two uids, 'pending' → 'accepted'; created by redeeming an invite.
+//   shares/{shareId}               one memory shared on purpose with one accepted friend; embedded thumbnail ≤ 90 KB.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Any Firebase account, anonymous included: only the Mori Admin watch signs in anonymously.
+    function authed() {
+      return request.auth != null;
+    }
+
+    // A Mori user (UI21 H1): Anonymous sign-in is on for the watch, so an anonymous account made with the public web key
+    // must not count as a person. Every user rule below uses this; only watch linking uses authed().
+    function signedIn() {
+      return authed() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    // Mori Admin (owner decision 2026-11-14, NEEDS PUBLISHING): an admin is a signed-in uid that has a document
+    // admins/{uid}, which only the owner creates (Firebase Console); no app or console can write it. Admins read
+    // profiles (name, dates, active days, badge) and moderation reports, and decide reports. Never memories, shares,
+    // messages, friendships or locations.
+    // A person admin (Google account the owner listed in admins/), or a watch one of them linked (watchAdmins/).
+    function isPersonAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isPersonAdmin() || (authed() && exists(/databases/$(database)/documents/watchAdmins/$(request.auth.uid)));
+    }
+
+    match /admins/{uid} {
+      allow get: if signedIn() && me() == uid;
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // Linking the Mori Admin watch app (2026-11-14, NEEDS PUBLISHING; Anonymous sign-in on). The watch signs in
+    // anonymously and offers a short code; a person admin types it on the web page, which links that watch.
+    function watchLink(code) {
+      return get(/databases/$(database)/documents/watchLinks/$(code)).data;
+    }
+
+    match /watchLinks/{code} {
+      allow get: if authed() && (resource.data.watchUid == me() || isPersonAdmin());
+      allow list: if false;
+      allow create: if authed() && code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['watchUid', 'model', 'createdAt', 'expiresAt'])
+        && request.resource.data.keys().hasAll(['watchUid', 'model', 'createdAt', 'expiresAt'])
+        && request.resource.data.watchUid == me()
+        && request.resource.data.model is string && request.resource.data.model.size() <= 40
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt <= request.time + duration.value(10, 'm');
+      allow update: if false;
+      allow delete: if authed() && (resource.data.watchUid == me() || isPersonAdmin());
+    }
+
+    match /watchAdmins/{watchUid} {
+      allow get: if authed() && (me() == watchUid || isAdmin());
+      allow list: if isAdmin();
+      // Only a person admin links, only a watch that asked with a live code, signed as themself.
+      allow create: if isPersonAdmin()
+        && request.resource.data.keys().hasOnly(['linkedBy', 'linkedAt', 'code', 'model'])
+        && request.resource.data.keys().hasAll(['linkedBy', 'linkedAt', 'code', 'model'])
+        && request.resource.data.linkedBy == me()
+        && request.resource.data.linkedAt == request.time
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && watchLink(request.resource.data.code).watchUid == watchUid
+        && watchLink(request.resource.data.code).expiresAt > request.time
+        && request.resource.data.model == watchLink(request.resource.data.code).model;
+      allow update: if false;
+      // Unlinked by a person admin, or by the watch itself (disconnect).
+      allow delete: if isPersonAdmin() || (authed() && me() == watchUid);
+    }
+
+    // What Mori Admin tells every copy of the app (2026-11-14, NEEDS PUBLISHING): maintenance, the minimum version,
+    // Mori+ feature switches, one announcement. Anyone may read it (it holds nothing personal; signed-out phones need
+    // the maintenance notice too); only an admin writes it, in this exact shape.
+    function validAnnouncement(a) {
+      return a == null || (a is map
+        && a.keys().hasOnly(['id', 'title', 'body', 'audience', 'active'])
+        && a.keys().hasAll(['id', 'title', 'body', 'audience', 'active'])
+        && a.id is string && a.id.size() >= 1 && a.id.size() <= 40
+        && a.title is string && a.title.size() <= 80
+        && a.body is string && a.body.size() <= 300
+        && a.audience in ['all', 'plus']
+        && a.active is bool);
+    }
+
+    function validMaintenanceWindow(w) {
+      return w == null || (w is map
+        && w.keys().hasOnly(['startsAt', 'endsAt', 'kind'])
+        && w.keys().hasAll(['startsAt', 'endsAt', 'kind'])
+        && w.startsAt is int && w.endsAt is int
+        && w.startsAt >= 0 && w.endsAt > w.startsAt && w.endsAt <= 253402300799999
+        && w.kind in ['maintenance', 'upgrade']);
+    }
+
+    function validControl(d) {
+      return d.keys().hasOnly(['maintenance', 'maintenanceMessage', 'minVersionCode', 'flags', 'announcement', 'updatedAt', 'updatedBy', 'maintenanceWindow'])
+        && d.keys().hasAll(['maintenance', 'maintenanceMessage', 'minVersionCode', 'flags', 'announcement', 'updatedAt', 'updatedBy'])
+        && d.maintenance is bool
+        && validMaintenanceWindow(d.get('maintenanceWindow', null))
+        && d.maintenanceMessage is string && d.maintenanceMessage.size() <= 300
+        && d.minVersionCode is int && d.minVersionCode >= 0 && d.minVersionCode <= 1000000
+        && d.flags is map && d.flags.size() <= 40
+        && validAnnouncement(d.announcement)
+        && d.updatedAt == request.time
+        && d.updatedBy == me();
+    }
+
+    match /config/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && id == 'app' && validControl(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Every change an admin makes, kept for the audit page; nobody can change or remove an entry.
+    match /adminLog/{entryId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['at', 'by', 'what', 'area', 'target'])
+        && request.resource.data.keys().hasAll(['at', 'by', 'what', 'area', 'target'])
+        && request.resource.data.at == request.time
+        && request.resource.data.by == me()
+        && request.resource.data.what is string && request.resource.data.what.size() <= 200
+        && request.resource.data.area is string && request.resource.data.area.size() <= 40
+        && request.resource.data.target is string && request.resource.data.target.size() <= 200;
+      allow update, delete: if false;
+    }
+
+    // Document id of the friendship of two uids: sorted, joined by '_'.
+    function pairOf(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+
+    function friendship(pairId) {
+      return /databases/$(database)/documents/friendships/$(pairId);
+    }
+
+    function chatHistoryPair(pairId) {
+      return exists(friendship(pairId)) && get(friendship(pairId)).data.status == 'accepted'
+        && me() in get(friendship(pairId)).data.uids;
+    }
+
+    function acceptedPair(pairId) {
+      return chatHistoryPair(pairId)
+        && unblocked(get(friendship(pairId)).data.uids[0], get(friendship(pairId)).data.uids[1]);
+    }
+
+    function blocked(owner, other) {
+      return exists(/databases/$(database)/documents/users/$(owner)/blocks/$(other));
+    }
+
+    function unblocked(a, b) { return !blocked(a, b) && !blocked(b, a); }
+
+    // Private lists (UI20, owner-authorized UI17 draft). Name is only a private snapshot for identifying an entry.
+    match /users/{uid}/blocks/{other} {
+      allow read, delete: if signedIn() && me() == uid;
+      // The named participant may check this one relationship. The list stays private.
+      allow get: if signedIn() && me() == other && chatHistoryPair(pairOf(uid, other));
+      allow create: if signedIn() && me() == uid && other != uid && other.matches('^[A-Za-z0-9]{1,128}$')
+        && request.resource.data.keys().hasOnly(['createdAt', 'displayName'])
+        && request.resource.data.keys().hasAll(['createdAt'])
+        && (!('displayName' in request.resource.data) || nullableString(request.resource.data.displayName, 60))
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+
+    match /users/{uid}/closeFriends/{other} {
+      allow read, delete: if signedIn() && me() == uid;
+      allow create: if signedIn() && me() == uid && other != uid && acceptedPair(pairOf(uid, other))
+        && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.keys().hasAll(['createdAt'])
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+    }
+
+    // ---------- signals/{uid} (2026-11-15, see app ProfileSignals.kt) ----------
+    // For Mori Admin, kept apart from the profile friends can read: phone model and versions, memory counts only (no
+    // content), per day + version how often Mori opened, crashed or froze, and the optional province and source the
+    // person chose. Only the person writes it; only the person and admins read it; account deletion removes it.
+    match /signals/{uid} {
+      function countOk(n) { return n is int && n >= 0 && n <= 100000000; }
+      function validDevice(x) {
+        return x is map && x.keys().hasOnly(['model', 'android', 'appVersion', 'appCode', 'lang'])
+          && x.model is string && x.model.size() <= 60 && x.android is int && x.appVersion is string && x.appVersion.size() <= 20
+          && x.appCode is int && x.lang is string && x.lang.size() <= 10;
+      }
+      function validStats(x) {
+        return x is map && x.keys().hasOnly(['memories', 'photos', 'videos', 'voice', 'notes', 'places', 'capsules', 'storageKb'])
+          && countOk(x.memories) && countOk(x.photos) && countOk(x.videos) && countOk(x.voice) && countOk(x.notes)
+          && countOk(x.places) && countOk(x.capsules) && countOk(x.storageKb);
+      }
+      function validSignals(d) {
+        return d.keys().hasOnly(['device', 'stats', 'health', 'province', 'source', 'updatedAt'])
+          && (!('device' in d) || validDevice(d.device))
+          && (!('stats' in d) || validStats(d.stats))
+          && (!('health' in d) || (d.health is map && d.health.size() <= 60))
+          && (!('province' in d) || (d.province is string && d.province.size() >= 1 && d.province.size() <= 40))
+          && (!('source' in d) || d.source in ['friend', 'play', 'tiktok', 'facebook', 'instagram', 'youtube', 'search', 'other'])
+          && d.updatedAt == request.time;
+      }
+      allow get: if isAdmin() || (signedIn() && me() == uid);
+      allow list: if isAdmin();
+      allow create, update: if signedIn() && me() == uid && validSignals(request.resource.data);
+      allow delete: if signedIn() && me() == uid;
+    }
+
+    // ---------- tickets/{id} (2026-11-15): "Góp ý & hỗ trợ" in the app ----------
+    // A person writes to Mori about a problem, an idea, a copy of their data or deleting it; admins answer. The person
+    // reads and writes only their own; admins read all and answer. Account deletion removes them.
+    match /tickets/{ticketId} {
+      function validTicket(d) {
+        return d.keys().hasOnly(['uid', 'name', 'kind', 'category', 'subject', 'status', 'createdAt', 'updatedAt', 'lastFrom', 'appVersion'])
+          && d.uid is string && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+          && d.kind in ['support', 'export', 'delete']
+          && d.category in ['account', 'sync', 'map', 'friends', 'plus', 'bug', 'idea', 'other']
+          && d.subject is string && d.subject.size() >= 1 && d.subject.size() <= 120
+          && d.status in ['open', 'pending', 'solved'] && d.lastFrom in ['user', 'admin']
+          && d.appVersion is string && d.appVersion.size() <= 20
+          && d.updatedAt == request.time;
+      }
+      allow get: if isAdmin() || (signedIn() && resource.data.uid == me());
+      allow list: if isAdmin() || (signedIn() && resource.data.uid == me());
+      allow create: if signedIn() && ticketId.matches('^[A-Za-z0-9_-]{8,64}$') && validTicket(request.resource.data)
+        && request.resource.data.uid == me() && request.resource.data.status == 'open' && request.resource.data.lastFrom == 'user'
+        && request.resource.data.createdAt == request.time;
+      allow update: if validTicket(request.resource.data)
+        && request.resource.data.uid == resource.data.uid && request.resource.data.kind == resource.data.kind
+        && request.resource.data.createdAt == resource.data.createdAt
+        && ((signedIn() && resource.data.uid == me() && request.resource.data.lastFrom == 'user') || isAdmin());
+      allow delete: if signedIn() && resource.data.uid == me();
+
+      match /messages/{messageId} {
+        function owner() { return get(/databases/$(database)/documents/tickets/$(ticketId)).data.uid; }
+        allow read: if isAdmin() || (signedIn() && owner() == me());
+        allow create: if authed() && messageId.matches('^[A-Za-z0-9_-]{8,64}$')
+          && request.resource.data.keys().hasOnly(['from', 'text', 'at', 'by'])
+          && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 2000
+          && request.resource.data.at == request.time && request.resource.data.by == me()
+          && ((request.resource.data.from == 'user' && signedIn() && owner() == me()) || (request.resource.data.from == 'admin' && isAdmin()));
+        allow delete: if signedIn() && owner() == me();
+      }
+    }
+
+    // ---------- adminTasks/{id}, announcements/{id} (2026-11-15): Mori Admin's own records ----------
+    match /adminTasks/{taskId} {
+      function validTask(d) {
+        return d.keys().hasOnly(['title', 'tag', 'due', 'done', 'createdAt', 'createdBy', 'doneAt'])
+          && d.title is string && d.title.size() >= 1 && d.title.size() <= 200
+          && d.tag in ['moderation', 'support', 'privacy', 'release', 'control', 'other']
+          && (d.due == null || d.due is timestamp) && d.done is bool
+          && d.createdBy is string && (d.doneAt == null || d.doneAt is timestamp);
+      }
+      allow read: if isAdmin();
+      allow create: if isAdmin() && validTask(request.resource.data) && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == me();
+      allow update: if isAdmin() && validTask(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if isAdmin();
+    }
+
+    // Every in-app notice posted from the page (the live one sits in config/app.announcement); kept, never deleted.
+    match /announcements/{noticeId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['title', 'body', 'audience', 'kind', 'postedAt', 'postedBy', 'removedAt'])
+        && (!('kind' in request.resource.data) || request.resource.data.kind in ['inapp', 'push'])
+        && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 80
+        && request.resource.data.body is string && request.resource.data.body.size() >= 1 && request.resource.data.body.size() <= 300
+        && request.resource.data.audience in ['all', 'plus'] && request.resource.data.postedAt == request.time
+        && request.resource.data.postedBy == me() && request.resource.data.removedAt == null;
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['removedAt'])
+        && request.resource.data.removedAt == request.time;
+    }
+
+    match /reports/{reportId} {
+      allow read: if isAdmin();
+      // An admin decides a report: only its status, when and by whom; the report itself never changes.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'handledAt', 'handledBy'])
+        && request.resource.data.status in ['open', 'resolved', 'dismissed']
+        && request.resource.data.handledAt == request.time
+        && request.resource.data.handledBy == me();
+      allow delete: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['reporterUid', 'targetUid', 'shareId', 'reason', 'createdAt'])
+        && request.resource.data.keys().hasAll(['reporterUid', 'targetUid', 'shareId', 'reason', 'createdAt'])
+        && request.resource.data.reporterUid == me()
+        && request.resource.data.targetUid is string && request.resource.data.targetUid != me()
+        && request.resource.data.targetUid.matches('^[A-Za-z0-9]{1,128}$')
+        && reportId == me() + '_' + request.resource.data.targetUid
+        && (request.resource.data.shareId == null || (request.resource.data.shareId is string
+            && request.resource.data.shareId.matches('^[A-Za-z0-9_-]{1,64}$')))
+        && request.resource.data.reason in ['spam', 'harassment', 'inappropriate', 'other']
+        && request.resource.data.createdAt == request.time;
+    }
+
+    function invite(code) {
+      return /databases/$(database)/documents/invites/$(code);
+    }
+
+    function nameOk(v) {
+      return v is string && v.size() >= 1 && v.size() <= 60;
+    }
+
+    function nullableString(v, max) {
+      return v == null || (v is string && v.size() <= max);
+    }
+
+    // Rounded to 2 decimals (about 1.1 km), as the app sends a synced location.
+    function rounded2(x) {
+      return math.abs(x * 100 - math.round(x * 100)) < 0.000001;
+    }
+
+    function coordinates(loc) {
+      return loc is map && loc.keys().hasOnly(['lat', 'lon']) && loc.keys().hasAll(['lat', 'lon'])
+        && loc.lat is number && loc.lat >= -90 && loc.lat <= 90
+        && loc.lon is number && loc.lon >= -180 && loc.lon <= 180;
+    }
+
+    // ---------- users/{uid} ----------
+    match /users/{uid} {
+      function validUser(d) {
+        // plusBadge (2026-11-13): the owner's choice to show the Mori+ badge to friends; a boolean, nothing else. It is
+        // the client's claim until Mori+ purchases are verified on a server (see docs/MORI_REPORT.md).
+        // activeDays (2026-11-14): calendar dates the person opened Mori, newest last, at most 35 (see ActiveDays.kt).
+        // avatar (2026-11-16, owner: friends see each other's photo, live): a small JPEG (≤ 40 KB) and when it changed.
+        // birthday (2026-11-16): "MM-dd" only, never the year, present only while the person shows it to friends.
+        return d.keys().hasOnly(['displayName', 'createdAt', 'updatedAt', 'plusBadge', 'activeDays', 'avatar', 'avatarAt', 'birthday'])
+          && d.keys().hasAll(['displayName', 'createdAt', 'updatedAt'])
+          && nameOk(d.displayName)
+          && (!('plusBadge' in d) || d.plusBadge is bool)
+          && (!('activeDays' in d) || (d.activeDays is list && d.activeDays.size() <= 35))
+          && (!('avatar' in d) || (d.avatar is bytes && d.avatar.size() <= 40960 && 'avatarAt' in d))
+          && (!('avatarAt' in d) || d.avatarAt is timestamp)
+          && (!('birthday' in d) || (d.birthday is string && d.birthday.matches('^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')))
+          && d.updatedAt == request.time;
+      }
+
+      allow get: if isAdmin() || (signedIn() && (me() == uid || acceptedPair(pairOf(me(), uid))));
+      allow list: if isAdmin();
+      allow create: if signedIn() && me() == uid && validUser(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && me() == uid && validUser(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if signedIn() && me() == uid;
+
+      // ---------- users/{uid}/memories/{memoryId} ----------
+      match /memories/{memoryId} {
+        function validMemory(d) {
+          return d.keys().hasOnly(['title', 'note', 'capturedAt', 'location', 'placeName', 'photoCount',
+              'coverPhotoId', 'version', 'localUpdatedAt', 'updatedAt'])
+            && d.keys().hasAll(['title', 'note', 'capturedAt', 'placeName', 'photoCount', 'coverPhotoId', 'version',
+              'localUpdatedAt', 'updatedAt'])
+            && nullableString(d.title, 200)
+            && nullableString(d.note, 5000)
+            && nullableString(d.placeName, 200)
+            && d.capturedAt is int
+            && d.localUpdatedAt is int
+            && d.photoCount is int && d.photoCount >= 1 && d.photoCount <= 50
+            && d.coverPhotoId is string && d.coverPhotoId.size() >= 1 && d.coverPhotoId.size() <= 100
+            && d.version == 1
+            && d.updatedAt == request.time
+            && (!('location' in d)
+                || (coordinates(d.location) && rounded2(d.location.lat) && rounded2(d.location.lon)));
+        }
+
+        allow read, delete: if signedIn() && me() == uid;
+        allow create, update: if signedIn() && me() == uid
+          && memoryId.matches('^[A-Za-z0-9_-]{1,64}$')
+          && validMemory(request.resource.data);
+      }
+    }
+
+    // ---------- invites/{code} ----------
+    match /invites/{code} {
+      function validInvite(d) {
+        return d.keys().hasOnly(['inviterUid', 'inviterName', 'createdAt', 'expiresAt', 'used', 'usedBy'])
+          && d.keys().hasAll(['inviterUid', 'inviterName', 'createdAt', 'expiresAt', 'used', 'usedBy'])
+          && d.inviterUid == me()
+          && nameOk(d.inviterName)
+          && d.createdAt == request.time
+          && d.expiresAt is timestamp
+          && d.expiresAt > request.time
+          && d.expiresAt <= request.time + duration.value(7, 'd')
+          && d.used == false
+          && d.usedBy == null;
+      }
+
+      // Exact code only: nobody can browse invites; an inviter may list their own (account deletion).
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.inviterUid == me();
+      allow create: if signedIn() && code.matches('^[A-HJ-NP-Z2-9]{12}$') && validInvite(request.resource.data);
+      // Redeemed once, by someone else, before it expires, together with the friendship it creates.
+      allow update: if signedIn()
+        && resource.data.inviterUid != me()
+        && resource.data.used == false
+        && request.time < resource.data.expiresAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy'])
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == me()
+        && existsAfter(friendship(pairOf(resource.data.inviterUid, me())));
+      allow delete: if signedIn() && resource.data.inviterUid == me();
+    }
+
+    // Public invitation artwork. The invitation and sender's profile stay private.
+    match /invites/{code}/appearance/plus {
+      function showsPlus() {
+        let invitation = get(invite(code)).data;
+        let sender = /databases/$(database)/documents/users/$(invitation.inviterUid);
+        return invitation.used == false && invitation.expiresAt > request.time
+          && get(sender).data.get('plusBadge', false) == true;
+      }
+      allow get: if code.matches('^[A-HJ-NP-Z2-9]{12}$') && showsPlus();
+      allow create: if signedIn() && getAfter(invite(code)).data.inviterUid == me()
+        && request.resource.data == {'edition': 'plus'};
+      allow delete: if signedIn() && get(invite(code)).data.inviterUid == me();
+    }
+
+    // ---------- friendships/{pairId} ----------
+    match /friendships/{pairId} {
+      function validRequest(d) {
+        return d.keys().hasOnly(['uids', 'inviterUid', 'inviteeUid', 'inviterName', 'inviteeName', 'inviteCode',
+            'status', 'createdAt', 'updatedAt'])
+          && d.keys().hasAll(['uids', 'inviterUid', 'inviteeUid', 'inviterName', 'inviteeName', 'inviteCode',
+            'status', 'createdAt', 'updatedAt'])
+          && d.inviteeUid == me()
+          && d.inviterUid is string
+          && d.inviterUid != me()
+          && unblocked(d.inviterUid, d.inviteeUid)
+          && pairId == pairOf(d.inviterUid, d.inviteeUid)
+          && d.uids == (d.inviterUid < d.inviteeUid ? [d.inviterUid, d.inviteeUid] : [d.inviteeUid, d.inviterUid])
+          && nameOk(d.inviteeName)
+          && d.status == 'pending'
+          && d.createdAt == request.time
+          && d.updatedAt == request.time
+          && d.inviteCode is string
+          && get(invite(d.inviteCode)).data.inviterUid == d.inviterUid
+          && get(invite(d.inviteCode)).data.inviterName == d.inviterName
+          && get(invite(d.inviteCode)).data.used == false
+          && request.time < get(invite(d.inviteCode)).data.expiresAt
+          && getAfter(invite(d.inviteCode)).data.used == true
+          && getAfter(invite(d.inviteCode)).data.usedBy == me();
+      }
+
+      allow read: if signedIn() && me() in resource.data.uids;
+      allow create: if signedIn() && validRequest(request.resource.data);
+      // Only the inviter accepts; nobody can change who is in the pair or when it was made.
+      allow update: if signedIn()
+        && resource.data.inviterUid == me()
+        && unblocked(resource.data.inviterUid, resource.data.inviteeUid)
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.updatedAt == request.time;
+      // Decline (pending) or remove (accepted): either side; both lose access at once.
+      allow delete: if signedIn() && me() in resource.data.uids;
+    }
+
+    // ---------- shares/{shareId} ----------
+    // Per-memory map visibility. Chat shares live in a different collection.
+    match /mapAlbums/{owner}/{circle}/{memory} {
+      function supported() { return circle in ['friendsPins', 'closePins']; }
+      function ownerAccess() { return signedIn() && me() == owner && supported(); }
+      function viewerAccess() {
+        return signedIn() && supported() && me() in resource.data.viewers
+          && acceptedPair(pairOf(owner, me()))
+          && (circle == 'friendsPins' || exists(/databases/$(database)/documents/users/$(owner)/closeFriends/$(me())));
+      }
+      function validPin(d) {
+        return memory.matches('^[A-Za-z0-9_-]{1,64}$')
+          && d.keys().hasAll(['viewers','location','capturedAt','name','title','place'])
+          && d.keys().hasOnly(['viewers','location','capturedAt','name','title','place','photo'])
+          && d.viewers is list && d.viewers.size() > 0
+          && coordinates(d.location) && d.capturedAt is int && nameOk(d.name)
+          && nullableString(d.title,200) && nullableString(d.place,200)
+          && (!('photo' in d) || (d.photo is bytes && d.photo.size() <= 92160));
+      }
+      allow read: if ownerAccess() || viewerAccess();
+      allow create, update: if ownerAccess() && validPin(request.resource.data);
+      allow delete: if ownerAccess();
+    }
+
+    match /mapMemoryReactions/{reaction} {
+      function participant(d) {
+        return signedIn() && (d.ownerUid == me() || d.fromUid == me());
+      }
+      function canReact(d) {
+        let pin = /databases/$(database)/documents/mapAlbums/$(d.ownerUid)/$(d.circle)/$(d.memoryId);
+        return signedIn() && d.keys().hasOnly(['ownerUid', 'memoryId', 'fromUid', 'circle', 'emoji', 'createdAt'])
+          && d.fromUid == me() && d.ownerUid is string && d.ownerUid != me()
+          && d.ownerUid.matches('^[A-Za-z0-9_-]{1,128}$')
+          && d.memoryId is string && d.memoryId.matches('^[A-Za-z0-9_-]{1,64}$')
+          && reaction == d.ownerUid + ':' + d.memoryId + ':' + me()
+          && d.emoji is string && d.emoji.size() > 0 && d.emoji.size() <= 32
+          && d.createdAt == request.time && d.circle in ['friendsPins', 'closePins']
+          && acceptedPair(pairOf(d.ownerUid, me())) && me() in get(pin).data.viewers
+          && (d.circle == 'friendsPins' || exists(/databases/$(database)/documents/users/$(d.ownerUid)/closeFriends/$(me())));
+      }
+      allow read, delete: if participant(resource.data);
+      allow create, update: if canReact(request.resource.data);
+    }
+
+    match /shares/{shareId} {
+      function validShare(d) {
+        return d.keys().hasOnly(['fromUid', 'toUid', 'pairId', 'fromName', 'title', 'note', 'capturedAt',
+            'placeName', 'location', 'thumbnail', 'hidden', 'createdAt', 'memoryId', 'placeLock'])
+          && d.keys().hasAll(['fromUid', 'toUid', 'pairId', 'fromName', 'title', 'note', 'capturedAt', 'placeName',
+            'hidden', 'createdAt'])
+          && d.fromUid == me()
+          && d.toUid is string
+          && d.toUid != me()
+          && d.pairId == pairOf(me(), d.toUid)
+          && acceptedPair(d.pairId)
+          && nameOk(d.fromName)
+          && nullableString(d.title, 200)
+          && nullableString(d.note, 2000)
+          && nullableString(d.placeName, 200)
+          && d.capturedAt is int
+          && (!('location' in d) || coordinates(d.location))
+          && (!('thumbnail' in d) || (d.thumbnail is bytes && d.thumbnail.size() <= 92160))
+          // UI17 C: the sender's memory id, so deleting the memory revokes its shares (optional: older shares lack it).
+          && (!('memoryId' in d) || (d.memoryId is string && d.memoryId.matches('^[A-Za-z0-9_-]{1,64}$')))
+          && d.hidden == false
+          // 2026-11-12 "Lời nhắn địa điểm" (Mori+, NEEDS PUBLISHING): a place lock always carries the exact point. The
+          // lock is kept by the recipient's app (the rules cannot know where a phone is).
+          && (!('placeLock' in d) || (d.placeLock == true && 'location' in d))
+          && d.createdAt == request.time;
+      }
+
+      // The recipient reads only while the friendship is accepted (queries filter by pairId and toUid).
+      allow read: if signedIn()
+        && (resource.data.fromUid == me() || (resource.data.toUid == me() && acceptedPair(resource.data.pairId)));
+      allow create: if signedIn() && shareId.matches('^[A-Za-z0-9_-]{1,64}$') && validShare(request.resource.data);
+      allow update: if signedIn()
+        && resource.data.toUid == me()
+        && acceptedPair(resource.data.pairId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden'])
+        && request.resource.data.hidden is bool;
+      allow delete: if signedIn() && resource.data.fromUid == me();
+
+      // ---------- reactions (2026-11-12, owner request: react to a shared photo/video; NEEDS PUBLISHING) ----------
+      // One reaction per person and share, readable by its sender and its recipient. The sender may clear them all
+      // before revoking; anyone removes their own (also on account deletion).
+      match /reactions/{reactor} {
+        function share() {
+          return get(/databases/$(database)/documents/shares/$(shareId)).data;
+        }
+        function party() {
+          return share().fromUid == me() || (share().toUid == me() && acceptedPair(share().pairId));
+        }
+        allow read: if signedIn() && party();
+        allow create, update: if signedIn() && reactor == me() && party()
+          && request.resource.data.keys().hasOnly(['fromUid', 'emoji', 'createdAt'])
+          && request.resource.data.keys().hasAll(['fromUid', 'emoji', 'createdAt'])
+          && request.resource.data.fromUid == me()
+          && request.resource.data.emoji is string
+          && request.resource.data.emoji.size() >= 1 && request.resource.data.emoji.size() <= 32
+          && request.resource.data.createdAt == request.time;
+        allow delete: if signedIn() && (reactor == me() || share().fromUid == me());
+      }
+    }
+
+    // ---------- conversations/{pairId}/messages/{messageId} (2026-11-04, owner request: chat; NEEDS PUBLISHING) ----------
+    // Text messages between the two accepted friends of pairId. No edits; the sender deletes their own (also on account
+    // deletion, before the friendship goes). Design and emulator tests: evidence/ui17/L (conversations draft).
+    // ---------- conversations/{pairId}: the chat's look, shared by the two (owner 2026-11-16; NEEDS PUBLISHING) ----------
+    // theme: an id from the app's catalogue; quick: up to 8 quick reactions; effects: up to 20 word effects
+    // ({word, emoji} or {word, icon: a small image of one's own}). Only the two accepted friends read or change it.
+    match /conversations/{pairId} {
+      function member() {
+        return pairId.split('_').hasAny([me()]);
+      }
+      function validStyle(d) {
+        return d.keys().hasOnly(['theme', 'quick', 'effects', 'recovered', 'updatedAt', 'updatedBy'])
+          && d.keys().hasAll(['updatedAt', 'updatedBy'])
+          && d.updatedBy == me()
+          && d.updatedAt == request.time
+          && (!('theme' in d) || (d.theme is string && d.theme.matches('^[a-z0-9_]{1,40}$')))
+          && (!('quick' in d) || (d.quick is list && d.quick.size() <= 8))
+          && (!('effects' in d) || (d.effects is list && d.effects.size() <= 20))
+          // recovered (2026-11-16): chat-streak days either of the two restored ("yyyy-MM-dd").
+          && (!('recovered' in d) || (d.recovered is list && d.recovered.size() <= 400));
+      }
+      allow read: if signedIn() && member() && chatHistoryPair(pairId);
+      allow create, update: if signedIn() && member() && acceptedPair(pairId) && validStyle(request.resource.data);
+      allow delete: if signedIn() && member();
+    }
+
+    match /users/{uid}/chatDevices/{device} {
+      allow read, delete: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid && device.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['token', 'updatedAt'])
+        && request.resource.data.token is string && request.resource.data.token.size() >= 20
+        && request.resource.data.token.size() <= 4096 && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{owner}/chatVoiceParts/{partId} {
+      function parent(d) {
+        return /databases/$(database)/documents/conversations/$(d.pairId)/messages/$(d.messageId);
+      }
+      function canPlay(d) {
+        let message = get(parent(d)).data;
+        return chatHistoryPair(d.pairId) && message.fromUid == owner && message.voiceParts > d.index
+          && !exists(/databases/$(database)/documents/users/$(me())/hiddenMessages/$(d.pairId + ':' + d.messageId));
+      }
+      allow get: if signedIn() && (owner == me() || canPlay(resource.data));
+      allow list, delete: if signedIn() && owner == me();
+      allow create, update: if signedIn() && owner == me()
+        && request.resource.data.keys().hasOnly(['messageId','pairId','index','audio'])
+        && request.resource.data.messageId.matches('^[a-zA-Z0-9_-]{1,64}$')
+        && request.resource.data.index is int && request.resource.data.index >= 0
+        && partId == request.resource.data.messageId + '_' + string(request.resource.data.index)
+        && request.resource.data.audio is bytes && request.resource.data.audio.size() > 0
+        && request.resource.data.audio.size() <= 262144 && acceptedPair(request.resource.data.pairId)
+        && !exists(parent(request.resource.data))
+        && (resource == null || resource.data == request.resource.data);
+    }
+
+    match /users/{uid}/hiddenMessages/{maskId} {
+      allow read, delete: if signedIn() && uid == me();
+      allow create, update: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['pairId', 'messageId'])
+        && request.resource.data.messageId.matches('^[A-Za-z0-9_-]{1,64}$')
+        && maskId == request.resource.data.pairId + ':' + request.resource.data.messageId
+        && request.resource.data.pairId.split('_').hasAny([me()])
+        && chatHistoryPair(request.resource.data.pairId)
+        && exists(/databases/$(database)/documents/conversations/$(request.resource.data.pairId)/messages/$(request.resource.data.messageId));
+    }
+
+    match /conversations/{pairId}/messages/{messageId} {
+      function member() {
+        return pairId.split('_').hasAny([me()]);
+      }
+      allow read: if signedIn() && member() && chatHistoryPair(pairId);
+      allow create: if signedIn() && member() && acceptedPair(pairId)
+        && messageId.matches('^[A-Za-z0-9_-]{1,64}$')
+        // 2026-11-12 (NEEDS PUBLISHING): a reply names the share it answers; a photo is a small JPEG (owner decision
+        // 2026-11-09: thumbnails through Firestore, ≤ 90 KB); with a photo the text may be empty.
+        && request.resource.data.keys().hasOnly(['fromUid', 'text', 'createdAt', 'shareId', 'shareTitle', 'photo', 'replyTo', 'voice', 'voiceMillis', 'voiceParts'])
+        && request.resource.data.keys().hasAll(['fromUid', 'text', 'createdAt'])
+        && request.resource.data.fromUid == me()
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 2000
+        && (request.resource.data.text.size() >= 1 || 'photo' in request.resource.data || 'voice' in request.resource.data || 'voiceParts' in request.resource.data)
+        && (request.resource.data.keys().hasAny(['voice','voiceParts']) == ('voiceMillis' in request.resource.data))
+        && (!('voiceParts' in request.resource.data) || (
+            !request.resource.data.keys().hasAny(['voice','photo','shareId','shareTitle']) && request.resource.data.text == ''
+            && request.resource.data.voiceParts is int && request.resource.data.voiceParts > 0
+            && request.resource.data.voiceMillis is int && request.resource.data.voiceMillis > 0
+            && get(/databases/$(database)/documents/users/$(me())/chatVoiceParts/$(messageId + '_0')).data.pairId == pairId
+            && get(/databases/$(database)/documents/users/$(me())/chatVoiceParts/$(messageId + '_' + string(request.resource.data.voiceParts - 1))).data.pairId == pairId))
+        && (!('voice' in request.resource.data) || (request.resource.data.voice is bytes
+            && request.resource.data.voice.size() > 0 && request.resource.data.voice.size() <= 160000
+            && request.resource.data.voiceMillis is int && request.resource.data.voiceMillis > 0
+            && request.resource.data.voiceMillis <= 45000 && request.resource.data.text == ''
+            && !request.resource.data.keys().hasAny(['photo', 'shareId', 'shareTitle'])))
+        && (!('shareId' in request.resource.data) || (request.resource.data.shareId is string
+            && request.resource.data.shareId.matches('^[A-Za-z0-9_-]{1,64}$')))
+        && (!('replyTo' in request.resource.data) || (request.resource.data.replyTo is string
+            && request.resource.data.replyTo.matches('^[A-Za-z0-9_-]{1,64}$')
+            && get(/databases/$(database)/documents/conversations/$(pairId)/messages/$(request.resource.data.replyTo)).data.get('recalled', false) == false
+            && !exists(/databases/$(database)/documents/users/$(me())/hiddenMessages/$(pairId + ':' + request.resource.data.replyTo))))
+        && (!('shareTitle' in request.resource.data) || nullableString(request.resource.data.shareTitle, 200))
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is bytes
+            && request.resource.data.photo.size() <= 92160))
+        && request.resource.data.createdAt == request.time;
+      // Reactions to a message (2026-11-12, NEEDS PUBLISHING): each member changes only their own entry.
+      allow update: if signedIn() && member() && acceptedPair(pairId)
+        && resource.data.get('recalled', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+        && request.resource.data.reactions is map
+        && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([me()])
+        && (!(me() in request.resource.data.reactions) || (request.resource.data.reactions[me()] is string
+            && request.resource.data.reactions[me()].size() >= 1 && request.resource.data.reactions[me()].size() <= 32));
+      // Replace the original payload atomically. Only its sender can recall it.
+      allow update: if signedIn() && member() && acceptedPair(pairId)
+        && resource.data.fromUid == me() && request.resource.data.fromUid == me()
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data == {'fromUid': me(), 'createdAt': resource.data.createdAt, 'recalled': true};
+      allow delete: if signedIn() && resource.data.fromUid == me();
+    }
+
+    // ---------- liveShares/{pairId} (2026-11-12, owner request: live location in Mori+; NEEDS PUBLISHING) ----------
+    // Two accepted friends; each sets only their own consent ("until" a time, at most ~10 years ahead) and may withdraw
+    // it at any moment. A position is only the sender's latest, readable by the other while BOTH consents run.
+    match /liveShares/{pairId} {
+      function member() {
+        return pairId.split('_').hasAny([me()]);
+      }
+      function untilOk(d) {
+        return d.keys().hasOnly(['uids', 'until'])
+          && d.uids == pairId.split('_')
+          && d.until is map
+          && d.until.keys().hasOnly(pairId.split('_'))
+          && (!(me() in d.until) || (d.until[me()] is timestamp
+              && d.until[me()] < request.time + duration.value(3660, 'd')));
+      }
+      allow read: if signedIn() && member() && acceptedPair(pairId);
+      allow create: if signedIn() && member() && acceptedPair(pairId) && untilOk(request.resource.data)
+        && request.resource.data.until.keys().hasOnly([me()]);
+      allow update: if signedIn() && member() && acceptedPair(pairId) && untilOk(request.resource.data)
+        && request.resource.data.uids == resource.data.uids
+        && request.resource.data.until.diff(resource.data.until).affectedKeys().hasOnly([me()]);
+      allow delete: if signedIn() && member();
+
+      match /positions/{who} {
+        function share() {
+          return get(/databases/$(database)/documents/liveShares/$(pairId)).data;
+        }
+        function runs(u) {
+          return u in share().until && share().until[u] > request.time;
+        }
+        allow read: if signedIn() && member() && who != me() && acceptedPair(pairId) && runs(me()) && runs(who);
+        allow create, update: if signedIn() && who == me() && member() && acceptedPair(pairId) && runs(me())
+          && request.resource.data.keys().hasOnly(['lat', 'lon', 'accuracy', 'speed', 'heading', 'at'])
+          && request.resource.data.keys().hasAll(['lat', 'lon', 'accuracy', 'at'])
+          && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+          && request.resource.data.lon is number && request.resource.data.lon >= -180 && request.resource.data.lon <= 180
+          && request.resource.data.accuracy is number && request.resource.data.accuracy >= 0
+          && (!('speed' in request.resource.data) || request.resource.data.speed is number)
+          && (!('heading' in request.resource.data) || request.resource.data.heading is number)
+          && request.resource.data.at == request.time;
+        allow delete: if signedIn() && who == me();
+      }
+    }
+
+    // Everything else stays closed.
+    // Account cleanup can discover only messages authored by the caller, including removed friendships.
+    // This list rule does not permit reading another author's message or reopening a former friend's thread.
+    match /{path=**}/messages/{messageId} {
+      allow list, delete: if signedIn() && resource.data.fromUid == me();
+    }
+    // Account cleanup: one's own reactions on shares, wherever they are.
+    match /{path=**}/reactions/{reactor} {
+      allow list, delete: if signedIn() && resource.data.fromUid == me();
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
