@@ -1,0 +1,36 @@
+{
+  "name": "mori-admin",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Mori admin console (sample data; runs on the laptop, opened from phone and watch over Wi-Fi).",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "start": "node server/index.mjs",
+    "admin": "vite build && node server/index.mjs",
+    "dev": "vite",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "build:hosted": "vite build --mode hosted --outDir dist-hosted",
+    "test": "node --test src/backend/liveMetrics.test.ts src/backend/liveDerive.test.ts src/csv.test.ts src/privacy.test.ts",
+    "build:emulator": "vite build --mode emulator --outDir dist-emulator"
+  },
+  "dependencies": {
+    "firebase": "13.1.0",
+    "lucide-react": "1.65.0",
+    "motion": "14.9.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "3.10.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "playwright-core": "1.64.1",
+    "typescript": "6.0.3",
+    "vite": "8.3.5"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.6"
+  }
+}
