@@ -1,0 +1,67 @@
+name: Mori platform checks
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android and Wear tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Supply the non-production, shareable Firebase client configuration
+        env:
+          CLIENT_CONFIG: ${{ vars.MORI_CI_CLIENT_CONFIG_B64 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLIENT_CONFIG" ]]; then
+            echo 'Missing shareable Mori development client configuration.' >&2
+            exit 1
+          fi
+          printf '%s' "$CLIENT_CONFIG" | base64 --decode > app/google-services.json
+      - name: Build and test the project modules
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="${JAVA_HOME_21_X64:?Runner requires JDK 21}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || {
+            echo 'The Ubuntu runner is missing Android SDK Platform 37.0.' >&2
+            exit 1
+          }
+          sh ./gradlew :app:testDebugUnitTest :app:assembleDebug :wear:testDebugUnitTest :wear:assembleDebug
+  firebase:
+    name: Firebase Functions and Rules tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.22.0'
+      - name: Run Functions on the declared Node 22 runtime
+        run: |
+          npm --prefix firebase/functions ci --no-audit --no-fund
+          node --test firebase/functions/notify.test.js
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.12.0'
+      - name: Run Firestore rules in the isolated demo Emulator
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="${JAVA_HOME_21_X64:?Runner requires JDK 21}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          npm --prefix firebase/cli ci --no-audit --no-fund
+          npm --prefix firebase/tests ci --no-audit --no-fund
+          node firebase/cli/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only firestore --project demo-mori 'npm --prefix firebase/tests test'
