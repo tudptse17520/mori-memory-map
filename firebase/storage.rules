@@ -1,0 +1,24 @@
+rules_version = '2';
+
+// Mori — DRAFT Cloud Storage Security Rules (UI06 D). NOT deployed, and Storage is not enabled in the owner's project
+// (it needs the Blaze plan). Memory photos live at users/{uid}/memories/{memoryId}.jpg.
+//
+// NOTE for sharing: reads are owner-only. A memory shared with audience 'selected' (firestore.rules) is readable in
+// Firestore by the listed users, but its photo is NOT readable here. Before sharing ships, either serve photos through
+// a backend-signed URL or check the Firestore document from these rules (firestore.get(...), cross-service rules).
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /users/{uid}/memories/{fileName} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && fileName.matches('[A-Za-z0-9_-]+[.]jpg')
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
