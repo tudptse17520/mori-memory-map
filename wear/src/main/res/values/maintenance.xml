@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="maintenance_schedule">Lịch bảo trì</string>
+    <string name="maintenance_manual">Bảo trì đến khi tắt</string>
+    <string name="maintenance_upgrading">Đang nâng cấp</string>
+    <string name="maintenance_scheduled">Đã lên lịch</string>
+    <string name="maintenance_extend">Gia hạn 15 phút</string>
+    <string name="maintenance_end">Kết thúc bảo trì</string>
+    <string name="maintenance_cancel">Hủy lịch</string>
+    <string name="maintenance_remaining">Mở lại sau</string>
+    <string name="maintenance_starts_in">Bắt đầu sau</string>
+    <string name="maintenance_begin_now">Bắt đầu ngay</string>
+    <string name="maintenance_duration">Thời lượng %1$d phút</string>
+    <string name="maintenance_mode_upgrade">Nâng cấp</string>
+    <string name="maintenance_mode_standard">Bảo trì</string>
+    <string name="maintenance_apply">Xác nhận lịch</string>
+    <string name="maintenance_start_label">Bắt đầu</string>
+    <string name="maintenance_end_label">Kết thúc</string>
+    <string name="maintenance_reset_times">Dùng giờ mặc định</string>
+    <string name="maintenance_invalid">Chọn giờ còn hiệu lực. Giờ kết thúc phải sau giờ bắt đầu.</string>
+    <string name="maintenance_confirm">%1$s → %2$s</string>
+    <string name="maintenance_confirm_change">Thay đổi lịch đang áp dụng cho mọi người?</string>
+    <string name="maintenance_saved">Đã cập nhật lịch</string>
+</resources>
