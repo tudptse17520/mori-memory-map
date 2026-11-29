@@ -1,0 +1,19 @@
+    // ---------- UI22 option "tách" — NOT APPLIED (the owner has not chosen it; see docs/MORI_REPORT.md UI22) ----------
+    // The profile photo and the shown birthday move out of users/{uid} (which Mori Admin reads) into a document that
+    // only the person and their accepted friends read: no admin, no list. To apply: insert this block above
+    // `match /users/{uid}` in firebase/firestore.rules, remove 'avatar', 'avatarAt', 'birthday' (and their three checks)
+    // from validUser, move the app's ProfileCloudSync / FriendsRepository.profiles to this path, migrate existing
+    // fields, and publish. firebase/tests/profile-admin.test.mjs builds exactly that and tests it.
+    match /friendProfiles/{uid} {
+      function validFriendProfile(d) {
+        return d.keys().hasOnly(['avatar', 'avatarAt', 'birthday', 'updatedAt'])
+          && (!('avatar' in d) || (d.avatar is bytes && d.avatar.size() <= 40960 && 'avatarAt' in d))
+          && (!('avatarAt' in d) || d.avatarAt is timestamp)
+          && (!('birthday' in d) || (d.birthday is string && d.birthday.matches('^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')))
+          && d.updatedAt == request.time;
+      }
+      allow get: if signedIn() && (me() == uid || acceptedPair(pairOf(me(), uid)));
+      allow list: if false;
+      allow create, update: if signedIn() && me() == uid && validFriendProfile(request.resource.data);
+      allow delete: if signedIn() && me() == uid;
+    }
