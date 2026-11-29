@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bản debug (chủ sở hữu 18/11): tên khác bản chính để biết máy đang cài bản nào. -->
+<resources>
+    <string name="app_name">Mori debug</string>
+</resources>
