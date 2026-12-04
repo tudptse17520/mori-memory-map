@@ -220,8 +220,8 @@ private fun ChatHistory(state: ChatStreakUiState, summary: ChatStreakSummary, fr
 internal fun ChatStreakBadge(vm: ChatStreakViewModel, onClick: () -> Unit) {
     val state by vm.state.collectAsState()
     val summary = state.summary ?: return
-    StreakPill(StreakPillModel(stringResource(R.string.chat_streak_badge, chatBadgeWords(summary)), pluralStringResource(R.plurals.chat_streak_badge_label, summary.current, summary.current)),
-        chatFlameMode(summary), ignite = false, onClick = onClick, palette = flamePalette(summary.current))
+    StreakPill(StreakPillModel(chatBadgeWords(summary), pluralStringResource(R.plurals.chat_streak_badge_label, summary.current, summary.current)),
+        chatFlameMode(summary), ignite = false, onClick = onClick, palette = flamePalette(summary.current), compact = true)
     if (state.celebrate) StreakCelebration(summary.current, chatCelebrationWords(state.friend, summary.current), vm::celebrated) {
         vm.celebrated()
         onClick()
