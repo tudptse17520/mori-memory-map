@@ -1,4 +1,8 @@
 <resources>
+    <string name="calendar_all_years">All years</string>
+    <string name="calendar_browse_months">Months with memories</string>
+    <string name="calendar_browse_empty">No months with memories yet.</string>
+    <string name="timeline_month_year">MONTH %1$d · %2$d</string>
     <string name="calendar_title">Memory calendar</string>
     <string name="calendar_heading">Days to remember</string>
     <string name="calendar_body">Each day is a part of your story.</string>
