@@ -105,4 +105,27 @@
     <string name="booth_prop_cowpoke">Cowboy hat</string>
     <string name="booth_more">See %1$d more</string>
     <string name="booth_less">Show fewer</string>
+    <string name="look_vintage">Vintage</string>
+    <string name="look_golden">Golden</string>
+    <string name="look_fuji">Fuji</string>
+    <string name="look_lomo">Lomo</string>
+    <string name="look_faded">Faded</string>
+    <string name="look_bright">Bright</string>
+    <string name="look_y2k">Y2K</string>
+    <string name="look_cinema">Cinema</string>
+    <string name="look_peach">Peach</string>
+    <string name="look_ocean">Ocean</string>
+    <string name="booth_cuts4">4-cut strip</string>
+    <string name="booth_duo">2-cut strip</string>
+    <string name="booth_six">6-cut grid</string>
+    <string name="booth_paper_pink_check">Pink check</string>
+    <string name="booth_paper_lemon_check">Lemon check</string>
+    <string name="booth_paper_cherry">Cherry</string>
+    <string name="booth_paper_love_letter">Love letter</string>
+    <string name="booth_paper_chrome">Y2K chrome</string>
+    <string name="booth_paper_holo">Holo</string>
+    <string name="booth_paper_bubblegum">Bubblegum</string>
+    <string name="booth_paper_mint">Mint</string>
+    <string name="booth_paper_midnight">Midnight</string>
+    <string name="booth_paper_kraft">Kraft</string>
 </resources>
