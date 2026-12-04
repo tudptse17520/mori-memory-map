@@ -105,4 +105,27 @@
     <string name="booth_prop_cowpoke">Mũ cao bồi</string>
     <string name="booth_more">Xem thêm %1$d mẫu</string>
     <string name="booth_less">Thu gọn</string>
+    <string name="look_vintage">Cổ điển</string>
+    <string name="look_golden">Nắng vàng</string>
+    <string name="look_fuji">Phim Fuji</string>
+    <string name="look_lomo">Lomo</string>
+    <string name="look_faded">Phai màu</string>
+    <string name="look_bright">Sáng trong</string>
+    <string name="look_y2k">Y2K</string>
+    <string name="look_cinema">Điện ảnh</string>
+    <string name="look_peach">Đào</string>
+    <string name="look_ocean">Đại dương</string>
+    <string name="booth_cuts4">Dải 4 ảnh</string>
+    <string name="booth_duo">Dải 2 ảnh</string>
+    <string name="booth_six">Khung 6 ảnh</string>
+    <string name="booth_paper_pink_check">Caro hồng</string>
+    <string name="booth_paper_lemon_check">Caro chanh</string>
+    <string name="booth_paper_cherry">Anh đào</string>
+    <string name="booth_paper_love_letter">Thư tình</string>
+    <string name="booth_paper_chrome">Chrome Y2K</string>
+    <string name="booth_paper_holo">Ánh holo</string>
+    <string name="booth_paper_bubblegum">Kẹo cao su</string>
+    <string name="booth_paper_mint">Bạc hà</string>
+    <string name="booth_paper_midnight">Nửa đêm</string>
+    <string name="booth_paper_kraft">Giấy kraft</string>
 </resources>
