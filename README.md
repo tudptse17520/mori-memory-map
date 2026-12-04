@@ -16,6 +16,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ductrung1211.github.io/mori/"><strong>Tải ứng dụng Mori cho Android</strong></a>
+</p>
+
+<p align="center">
   <a href="#giao-diện">Giao diện</a> ·
   <a href="#tính-năng">Tính năng</a> ·
   <a href="#kiến-trúc">Kiến trúc</a> ·
@@ -30,6 +34,44 @@ Một chuyến đi có thể nằm rải rác trong thư viện ảnh. Với Mor
 Mori Mobile là ứng dụng Android chính, với nhóm tính năng mở rộng Mori+ trong cùng ứng dụng. Mori Admin và Mori Watch phục vụ quản trị trên web và Wear OS.
 
 ## Giao diện
+
+Ảnh chụp từ ứng dụng thật trên điện thoại Android. Địa chỉ và mã QR cá nhân đã được làm mờ.
+
+### Lưu và xem lại ký ức
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="assets/showcase/phone/map.webp" alt="Bản đồ ký ức với dấu ghim ảnh và sợi chỉ nối các nơi đã đến" width="200"></td>
+    <td align="center" width="25%"><img src="assets/showcase/phone/camera.webp" alt="Camera chụp ký ức, chọn bạn bè được xem ngay trên màn hình" width="200"></td>
+    <td align="center" width="25%"><img src="assets/showcase/phone/timeline.webp" alt="Dòng thời gian ký ức theo tháng" width="200"></td>
+    <td align="center" width="25%"><img src="assets/showcase/phone/calendar.webp" alt="Lịch ký ức với ảnh trong từng ngày" width="200"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Bản đồ ký ức</b><br><sub>Ảnh ghim đúng nơi chụp, nối bằng sợi chỉ theo thời gian.</sub></td>
+    <td align="center"><b>Camera</b><br><sub>Chụp nhanh và chọn ai được xem ngay khi chụp.</sub></td>
+    <td align="center"><b>Dòng thời gian</b><br><sub>Xem lại ký ức theo tháng, lọc theo năm.</sub></td>
+    <td align="center"><b>Lịch ký ức</b><br><sub>Mỗi ngày có ảnh hiện ngay trên lịch.</sub></td>
+  </tr>
+</table>
+
+### Chia sẻ và kết nối
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="assets/showcase/phone/detail.webp" alt="Chi tiết một ký ức với người được xem và vị trí" width="200"></td>
+    <td align="center" width="25%"><img src="assets/showcase/phone/streak.webp" alt="Chuỗi ảnh theo ngày" width="200"></td>
+    <td align="center" width="25%"><img src="assets/showcase/phone/invite.webp" alt="Các cách mời bạn bè" width="200"></td>
+    <td align="center" width="25%"><img src="assets/showcase/phone/tap.webp" alt="Mori Tap, chạm hai điện thoại để kết bạn" width="200"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Chi tiết ký ức</b><br><sub>Thời gian, nơi chụp và người được xem.</sub></td>
+    <td align="center"><b>Chuỗi ảnh</b><br><sub>Mỗi ngày lưu một ký ức để giữ chuỗi.</sub></td>
+    <td align="center"><b>Mời bạn bè</b><br><sub>Mori Tap, mã QR, mã mời hoặc liên kết.</sub></td>
+    <td align="center"><b>Mori Tap</b><br><sub>Chạm hai điện thoại để kết bạn qua NFC hoặc Bluetooth.</sub></td>
+  </tr>
+</table>
+
+### Mori Admin
 
 <p align="center">
   <img src="assets/showcase/mori-admin.webp" alt="Bảng tổng quan Mori Admin ở chế độ demo" width="850">
