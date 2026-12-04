@@ -43,7 +43,8 @@ class MoriPlusStatus private constructor(context: Context, val canPreview: Boole
         if (uidFlow.value == uid) return
         val preview = uid != null && canPreview && prefs.getBoolean(accountPreference(uid, KEY_PREVIEW), false)
         showFlow.value = uid == null || prefs.getBoolean(accountPreference(uid, KEY_SHOW_FRIENDS), true)
-        welcomedFlow.value = uid != null && prefs.getBoolean(accountPreference(uid, KEY_WELCOMED), false)
+        welcomedFlow.value = uid != null && (!prefs.getBoolean(accountPreference(uid, KEY_WELCOME_PENDING), false) ||
+            prefs.getBoolean(accountPreference(uid, KEY_WELCOMED), false))
         activeFlow.value = preview
         uidFlow.value = uid
     }
@@ -60,8 +61,14 @@ class MoriPlusStatus private constructor(context: Context, val canPreview: Boole
     fun markWelcomed() {
         val uid = uidFlow.value ?: return
         if (!activeFlow.value) return
-        prefs.edit().putBoolean(accountPreference(uid, KEY_WELCOMED), true).apply()
-        welcomedFlow.value = true
+        skipRestoredWelcome(uid)
+    }
+
+    /** A restored entitlement is not a new upgrade. */
+    internal fun skipRestoredWelcome(uid: String) {
+        prefs.edit().remove(accountPreference(uid, KEY_WELCOME_PENDING))
+            .putBoolean(accountPreference(uid, KEY_WELCOMED), true).apply()
+        if (uidFlow.value == uid) welcomedFlow.value = true
     }
 
     /** What the person's profile should tell friends: the badge only with Mori+ and their consent. */
@@ -71,10 +78,12 @@ class MoriPlusStatus private constructor(context: Context, val canPreview: Boole
     fun setPreview(on: Boolean) {
         if (!canPreview) return
         val uid = uidFlow.value ?: return
+        if (activeFlow.value == on) return
         // Turning Mori+ off resets the welcome, so the next upgrade is celebrated again.
         prefs.edit().putBoolean(accountPreference(uid, KEY_PREVIEW), on)
-            .apply { if (!on) putBoolean(accountPreference(uid, KEY_WELCOMED), false) }.apply()
-        if (!on) welcomedFlow.value = false
+            .putBoolean(accountPreference(uid, KEY_WELCOME_PENDING), on)
+            .putBoolean(accountPreference(uid, KEY_WELCOMED), false).apply()
+        welcomedFlow.value = false
         activeFlow.value = on
     }
 
@@ -99,6 +108,7 @@ class MoriPlusStatus private constructor(context: Context, val canPreview: Boole
         private const val KEY_SHOW_FRIENDS = "showToFriends"
         private const val KEY_SYNCED = "syncedBadge"
         private const val KEY_WELCOMED = "welcomed"
+        private const val KEY_WELCOME_PENDING = "welcomePending"
         @Volatile private var instance: MoriPlusStatus? = null
         internal fun signedInUid(context: Context): String? = if (SignOutLock.of(context).locked) null else runCatching {
             FirebaseAuth.getInstance().currentUser?.takeUnless { it.isAnonymous }?.uid
