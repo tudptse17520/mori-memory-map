@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_paused_title">Tính năng này đang tạm dừng</string>
+    <string name="feature_paused_body">Mori đang bảo trì tính năng này. Dữ liệu của bạn vẫn được giữ nguyên; tính năng sẽ mở lại sớm.</string>
+    <string name="place_address_turn_on">Tên địa điểm đang tắt · Chạm để bật</string>
+</resources>
