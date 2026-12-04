@@ -77,6 +77,7 @@ import com.mori.memorymap.designsystem.coreBackdropOverscan
 import com.mori.memorymap.designsystem.coreBackdropSource
 import com.mori.memorymap.designsystem.rememberCoreBackdrop
 import com.mori.memorymap.designsystem.glyphTint
+import com.mori.memorymap.designsystem.moriIconPress
 import com.mori.memorymap.feature.auth.PrivacyBadge
 import com.mori.memorymap.feature.capture.rememberThumbnail
 import com.mori.memorymap.feature.memory.Memory
@@ -128,7 +129,7 @@ internal fun MemoryDetailScreen(
     var shareFailed by remember { mutableIntStateOf(0) }
     val backdrop = rememberCoreBackdrop()
     val memory = (state as? MemoryDetailState.Ready)?.memory
-    if (memory != null && recipients != null) MemoryRecipientSheet(recipients, memory, memory.location != null) {}
+    if (memory != null && recipients != null) MemoryRecipientSheet(recipients, memory, memory.location != null)
     val file by viewModel.photo.collectAsState()
     // Back in the foreground (another app, the photo restored…): look the file up again (UI08 D).
     LifecycleResumeEffect(viewModel) {
@@ -208,7 +209,11 @@ internal fun MemoryDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     when (val current = state) {
                         is MemoryDetailState.Ready -> {
-                            Story(current.memory, backdrop) { group -> recipients?.open(group, current.memory) }
+                            Story(current.memory, backdrop, recipients?.let { picker -> { group ->
+                                picker.open(group, current.memory)
+                            } })
+                            if (current.memory.audience != com.mori.memorymap.feature.memory.Audience.Private)
+                                com.mori.memorymap.feature.memory.PublishedMemoryViewsButton(current.memory.id)
                             // "Nhật ký giọng nói" (Mori+): the memory told in one's own voice; without Mori+, its introduction.
                             if (plusOn) com.mori.memorymap.feature.plus.voice.VoiceNoteCard(current.memory, viewModel::voiceFile,
                                 onSave = { file, millis, wave, done -> viewModel.setVoice(file, millis, wave, done) },
@@ -291,19 +296,27 @@ internal fun MemoryDetailScreen(
 }
 
 @Composable
-private fun Story(memory: Memory, backdrop: CoreBackdropHandle, onAudience: (com.mori.memorymap.feature.memory.Audience) -> Unit) {
+private fun Story(memory: Memory, backdrop: CoreBackdropHandle, onAudience: ((com.mori.memorymap.feature.memory.Audience) -> Unit)?) {
     PrivacyBadge(backdrop, memory.audience, onChange = onAudience)
     Text(memory.title ?: stringResource(R.string.timeline_untitled), Modifier.fillMaxWidth().semantics { heading() },
         color = MoriColorPrimitives.globalText, style = MoriTypography.h1)
     val day = formatCaptureDay(memory.createdAtMillis, full = true)
     val lines = listOfNotNull(stringResource(R.string.detail_when, day, formatCaptureTime(memory.createdAtMillis)),
         memory.location?.let {
-            // The exact address when known, else the area name (UI10 D), else the rounded coordinates as before.
-            stringResource(R.string.detail_location, memory.placeDetail?.let { d -> stringResource(R.string.place_near, d) }
-                ?: memory.placeName ?: formatRoundedLocation(it))
+            stringResource(R.string.detail_location,
+                com.mori.memorymap.feature.memory.placeLabel(memory.placeDetail, memory.placeName))
         })
     Text(lines.joinToString("\n"), Modifier.fillMaxWidth(), color = MoriColorPrimitives.globalSecondaryText,
         style = MoriTypography.secondary)
+    // A located memory without an address because place names are off: a tap asks again (owner 2026-12-03).
+    val placeControl = com.mori.memorymap.feature.memory.LocalPlaceNameControl.current
+    if (memory.location != null && memory.placeDetail == null && memory.placeName == null &&
+        com.mori.memorymap.feature.memory.placeNamesOff()) {
+        Text(stringResource(R.string.place_address_turn_on),
+            Modifier.fillMaxWidth().then(if (placeControl != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                placeControl.ask() } else Modifier),
+            color = MoriColorPrimitives.warm, style = MoriTypography.secondary)
+    }
     memory.note?.takeIf { it.isNotBlank() }?.let { note ->
         Text(stringResource(R.string.detail_story_title), Modifier.fillMaxWidth().semantics { heading() },
             color = MoriColorPrimitives.globalText, style = MoriTypography.h2)
@@ -321,10 +334,13 @@ private fun Message(@StringRes text: Int) {
 @Composable
 private fun RoundAction(@DrawableRes icon: Int, @StringRes label: Int, backdrop: CoreBackdropHandle, onClick: () -> Unit) {
     val description = stringResource(label)
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val content: @Composable BoxScope.() -> Unit = {
-        Image(painterResource(icon), null, Modifier.align(Alignment.Center).size(24.dp), colorFilter = glyphTint(icon))
+        Image(painterResource(icon), null, Modifier.align(Alignment.Center).size(24.dp).moriIconPress(interaction),
+            colorFilter = glyphTint(icon))
     }
     MoriCoreGlassPanel(CoreSurface.Soft, backdrop, MoriShapes.radius999, unavailable = { content() },
-        Modifier.size(ActionSize).guideAnchor(label).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+        Modifier.size(ActionSize).guideAnchor(label)
+            .clickable(interaction, indication = null, role = Role.Button, onClick = onClick).semantics { contentDescription = description },
         content = content)
 }
