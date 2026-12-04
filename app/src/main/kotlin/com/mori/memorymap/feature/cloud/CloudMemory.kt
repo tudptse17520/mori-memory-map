@@ -70,7 +70,7 @@ fun CloudMemory.toLocal(existing: Memory?): Memory {
         updatedAtMillis = localUpdatedAt,
         groups = existing?.groups.orEmpty(),
         favorite = existing?.favorite ?: false,
-        placeDetail = existing?.placeDetail,
+        placeDetail = existing?.placeDetail?.takeIf { keepExact },
         // The clip never leaves the device: a newer cloud version keeps it.
         videoFile = existing?.videoFile,
         videoMillis = existing?.videoMillis,
