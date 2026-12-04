@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_paused_title">This feature is paused</string>
+    <string name="feature_paused_body">Mori is working on this feature. Your data is kept; it will be back soon.</string>
+    <string name="place_address_turn_on">Place names are off · Tap to turn on</string>
+</resources>
