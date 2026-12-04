@@ -2,6 +2,12 @@ package com.mori.memorymap.feature.memory
 
 import java.io.File
 import java.nio.file.Files
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import com.mori.memorymap.feature.timeline.TimelineContent
+import com.mori.memorymap.feature.timeline.datedMemories
+import com.mori.memorymap.feature.timeline.timelineOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -49,6 +55,25 @@ class LocalMemoryRepositoryTest {
         repository.save(MemoryDraft(pending(), 1_000))
         repository.save(MemoryDraft(pending(), 3_000))
         assertEquals(listOf(3_000L, 1_000L), repository.memories.value!!.map { it.createdAtMillis })
+    }
+
+    @Test
+    fun savingAcrossMonthAndYearChangesKeepsOlderMemoriesAndPhotosReachable() = runBlocking {
+        val zone = ZoneId.of("Asia/Ho_Chi_Minh")
+        val dates = listOf(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 1), LocalDate.of(2027, 1, 1))
+        val original = repository().also { it.load() }
+        dates.forEach { date ->
+            val timestamp = date.atStartOfDay(zone).toInstant().toEpochMilli()
+            assertTrue(original.save(MemoryDraft(pending(date.toString()), timestamp)) is MemorySaveResult.Saved)
+        }
+        val restarted = repository().also { it.load() }
+        val records = checkNotNull(restarted.memories.value)
+        val timeline = timelineOf(records, requestedYear = null, zone) as TimelineContent.Ready
+        assertEquals(listOf(2027 to 1, 2026 to 12, 2026 to 11), timeline.months.map { it.year to it.month })
+        dates.forEach { date ->
+            val memory = datedMemories(records, YearMonth.from(date), zone).getValue(date).single()
+            assertEquals(date.toString(), restarted.photo(memory)?.readText())
+        }
     }
 
     @Test
