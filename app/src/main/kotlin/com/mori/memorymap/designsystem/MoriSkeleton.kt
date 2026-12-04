@@ -1,5 +1,9 @@
 package com.mori.memorymap.designsystem
 
+import android.content.ContentResolver
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -9,10 +13,13 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -38,17 +45,37 @@ fun skeletonAnimates(animatorScale: Float): Boolean = animatorScale > 0f
 fun skeletonBandCentre(progress: Float, width: Float, band: Float): Float =
     -band + (width + 2 * band) * progress.coerceIn(0f, 1f)
 
-/** The system animator duration scale (Settings > Developer options; 0 when animations are off). */
+private val LocalMoriAnimatorScale = compositionLocalOf<State<Float>?> { null }
+
+private fun ContentResolver.moriAnimatorScale(): Float = runCatching {
+    Settings.Global.getFloat(this, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+}.getOrDefault(1f)
+
+/** Observe the setting once for the theme, instead of querying it for each item created while scrolling. */
+@Composable
+internal fun ProvideMoriAnimatorScale(content: @Composable () -> Unit) {
+    val resolver = LocalContext.current.contentResolver
+    val scale = remember(resolver) { mutableFloatStateOf(resolver.moriAnimatorScale()) }
+    DisposableEffect(resolver) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                scale.floatValue = resolver.moriAnimatorScale()
+            }
+        }
+        val listening = runCatching {
+            resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, observer)
+        }.isSuccess
+        onDispose { if (listening) resolver.unregisterContentObserver(observer) }
+    }
+    CompositionLocalProvider(LocalMoriAnimatorScale provides scale, content = content)
+}
+
 @Composable
 fun animatorScale(): Float {
-    val context = LocalContext.current
-    return remember(context) {
-        try {
-            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        } catch (_: Exception) {
-            1f
-        }
-    }
+    val scale = LocalMoriAnimatorScale.current
+    if (scale != null) return scale.value
+    val resolver = LocalContext.current.contentResolver
+    return remember(resolver) { resolver.moriAnimatorScale() }
 }
 
 /**
@@ -59,19 +86,21 @@ fun animatorScale(): Float {
  */
 @Composable
 fun Modifier.moriSkeleton(shape: Shape = RectangleShape): Modifier {
-    val moving = skeletonAnimates(animatorScale())
+    val moving = MoriGlassQuality.tier == GlassTier.Full && skeletonAnimates(animatorScale())
     val progress: State<Float> = if (moving) {
         rememberInfiniteTransition(label = "skeleton").animateFloat(0f, 1f,
             infiniteRepeatable(tween(SKELETON_SWEEP_MILLIS, easing = LinearEasing), RepeatMode.Restart), label = "sweep")
     } else remember { mutableFloatStateOf(0.5f) }
-    return drawBehind {
+    return drawWithCache {
+        val base = SkeletonBase
+        val colors = listOf(base, SkeletonHighlight, base)
         val band = size.width * 0.35f
-        val brush = if (moving) {
-            val centre = skeletonBandCentre(progress.value, size.width, band)
-            Brush.linearGradient(listOf(SkeletonBase, SkeletonHighlight, SkeletonBase),
-                start = Offset(centre - band, 0f), end = Offset(centre + band, 0f))
-        } else null
         val outline = shape.createOutline(size, layoutDirection, this)
-        if (brush != null) drawOutline(outline, brush) else drawOutline(outline, SkeletonBase)
+        onDrawBehind {
+            if (moving) {
+                val centre = skeletonBandCentre(progress.value, size.width, band)
+                drawOutline(outline, Brush.linearGradient(colors, start = Offset(centre - band, 0f), end = Offset(centre + band, 0f)))
+            } else drawOutline(outline, base)
+        }
     }
 }
