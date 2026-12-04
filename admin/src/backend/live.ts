@@ -251,6 +251,7 @@ export async function saveControl(changes: ControlPatch, what: string, target: s
     const c = { ...current, ...changes }
     tx.set(ref, { maintenance: c.maintenance, maintenanceMessage: c.maintenanceMessage.slice(0, 300),
       ...(c.maintenanceWindow || latest.data()?.maintenanceWindow !== undefined ? { maintenanceWindow: c.maintenanceWindow } : {}),
+      ...(latest.data()?.calendarOccasions !== undefined ? { calendarOccasions: latest.data()?.calendarOccasions } : {}),
       minVersionCode: Math.max(0, Math.min(1_000_000, Math.round(c.minVersionCode))), flags: { ...current.flags, ...changes.flags },
       announcement: c.announcement, updatedAt: serverTimestamp(), updatedBy: u.uid })
     tx.set(entry, { at: serverTimestamp(), by: u.uid, what: what.slice(0, 200), area: 'control', target: target.slice(0, 200) })
