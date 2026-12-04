@@ -135,3 +135,18 @@ exports.friendshipActivity = onDocumentWritten(trigger('friendships/{pairId}'), 
   const key = event.params.pairId;
   await sendActivity(db, recipient, {kind, key, eventId: `${kind}/${key}/${at}`, actor: clean(row.get(senderRole + 'Name'), 80)});
 });
+
+// Journey map matching (owner decision 2026-12-03): the recorded road snapped to the streets by Vietmap, server side,
+// with the services key in Secret Manager (VIETMAP_SERVICES_KEY). See journey-match.js.
+const {defineSecret} = require('firebase-functions/params');
+const {matchJourney} = require('./journey-match');
+const vietmapKey = defineSecret('VIETMAP_SERVICES_KEY');
+
+exports.journeyWritten = onDocumentWritten({document: 'users/{uid}/journeys/{day}', retry: false, maxInstances: 3,
+  secrets: [vietmapKey], timeoutSeconds: 120}, async event => {
+  const {uid, day} = event.params;
+  if (!validUid(uid) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+  const data = snapshot => snapshot?.exists ? snapshot.data() : null;
+  await matchJourney({db: getFirestore(), uid, day, before: data(event.data?.before), after: data(event.data?.after),
+    key: vietmapKey.value()});
+});
