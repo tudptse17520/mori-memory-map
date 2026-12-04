@@ -40,8 +40,10 @@ fun MoriFoundationTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (MoriPalette.dark) FoundationDarkColors else FoundationColors) {
         // The owner wants clear glass without the default grey press/hover layer. Custom control motion,
         // selection colours, focus rings and interaction events remain owned by each control.
-        CompositionLocalProvider(LocalIndication provides MoriClearIndication, LocalRippleConfiguration provides null,
-            content = content)
+        ProvideMoriAnimatorScale {
+            CompositionLocalProvider(LocalIndication provides MoriClearIndication, LocalRippleConfiguration provides null,
+                content = content)
+        }
     }
 }
 
