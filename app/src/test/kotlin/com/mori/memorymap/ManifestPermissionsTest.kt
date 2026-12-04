@@ -29,6 +29,14 @@ class ManifestPermissionsTest {
             "android.permission.ACCESS_FINE_LOCATION",
             "android.permission.ACCESS_COARSE_LOCATION",
             "android.permission.CAMERA",
+            "android.permission.NFC", // Mori Tap, optional NFC and HCE hardware
+            // Mori Tap without NFC (owner request 2026-12-03 "thêm 2 cách mới"): Bluetooth LE between two phones that
+            // nearly touch; scan never derives location; the two legacy ones stop at API 30.
+            "android.permission.BLUETOOTH",
+            "android.permission.BLUETOOTH_ADMIN",
+            "android.permission.BLUETOOTH_SCAN",
+            "android.permission.BLUETOOTH_ADVERTISE",
+            "android.permission.BLUETOOTH_CONNECT", // Android's "turn on Bluetooth?" dialog from Mori Tap (owner 2026-12-03)
             "android.permission.RECORD_AUDIO", // video memories: owner approval 2026-11-09, request 2026-11-11
             "android.permission.ACCESS_MEDIA_LOCATION",
             "android.permission.POST_NOTIFICATIONS",
@@ -37,8 +45,10 @@ class ManifestPermissionsTest {
             // open and five minutes after; no background location.
             "android.permission.FOREGROUND_SERVICE",
             "android.permission.FOREGROUND_SERVICE_LOCATION",
+            // Journey recording all the time (owner decision 2026-12-03, "Tự ghi mọi lúc"): asked only after the in-app
+            // explanation, and only so recording comes back after a reboot.
+            "android.permission.ACCESS_BACKGROUND_LOCATION",
         ), declared("main"))
-        assertEquals(false, File(module, "src/main/AndroidManifest.xml").readText().contains("ACCESS_BACKGROUND_LOCATION"))
         assertEquals(emptySet<String>(), declared("release") + declared("profile"))
     }
 
