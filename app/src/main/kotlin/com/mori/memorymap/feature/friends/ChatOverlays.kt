@@ -2,7 +2,6 @@ package com.mori.memorymap.feature.friends
 
 import com.mori.memorymap.feature.onboarding.GuidedPanel
 import com.mori.memorymap.feature.onboarding.guideAnchor
-import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -27,7 +26,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -40,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mori.memorymap.R
+import com.mori.memorymap.feature.memory.rememberSharedPhoto
 import com.mori.memorymap.designsystem.MoriTypography
 import com.mori.memorymap.designsystem.moriPress
 import kotlin.math.min
@@ -109,7 +108,7 @@ internal fun ChatRemovalSheet(canRecall: Boolean, canHide: Boolean, memory: Bool
 
 @Composable
 internal fun ChatPhotoViewer(bytes: ByteArray, dismiss: () -> Unit) {
-    val image = remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
+    val image = rememberSharedPhoto(bytes)
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xff090c14))) {
             var zoom by remember { mutableFloatStateOf(1f) }
