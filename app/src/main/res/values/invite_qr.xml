@@ -11,6 +11,13 @@
     <string name="invite_qr_failed">Không xử lý được mã QR. Hãy thử lại.</string>
     <string name="invite_qr_read">Đọc QR từ ảnh</string>
     <string name="invite_qr_bad_image">Không tìm thấy mã mời Mori trong ảnh này.</string>
+    <string name="friends_invite_hub_heading">Kết nối với bạn bè</string>
+    <string name="friends_invite_hub_note">Chọn cách mời phù hợp, dù đang ở cạnh nhau hay ở xa.</string>
+    <string name="friends_invite_tap_note">Đưa hai điện thoại Android lại gần.</string>
+    <string name="friends_invite_qr_note">Hiện QR để bạn quét hoặc đọc mã từ ảnh.</string>
+    <string name="friends_invite_code_method">Mã mời</string>
+    <string name="friends_invite_code_note">Tạo mã của bạn hoặc nhập mã của bạn bè.</string>
+    <string name="friends_invite_link_note">Gửi lời mời qua một ứng dụng chia sẻ.</string>
     <string name="nav_unread_activity">%1$d tin nhắn hoặc lời mời mới</string>
     <string name="nav_new_history">%1$d ký ức chưa xem</string>
     <string name="nav_new_pins">Có ghim mới của bạn bè</string>
