@@ -8,8 +8,8 @@ class FoundationConfigurationTest {
     @Test
     fun debugArtifactUsesTheProvisionalMoriIdentity() {
         assertEquals("com.mori.memorymap", BuildConfig.APPLICATION_ID)
-        assertEquals("0.19.27-debug", BuildConfig.VERSION_NAME)
-        assertEquals(46, BuildConfig.VERSION_CODE)
+        assertEquals("0.19.67-debug", BuildConfig.VERSION_NAME)
+        assertEquals(86, BuildConfig.VERSION_CODE)
     }
 
     @Test
