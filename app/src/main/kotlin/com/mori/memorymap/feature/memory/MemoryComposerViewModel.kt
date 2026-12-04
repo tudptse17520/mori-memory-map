@@ -10,8 +10,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -57,18 +60,35 @@ class MemoryComposerViewModel(
     private val clipLength: (java.io.File) -> Long? = { null },
     defaultAudience: Audience = Audience.Private,
     private val capturePlace: suspend (Long) -> MemoryLocation? = { null },
+    placeNames: PlaceNamer? = null,
+    /**
+     * Where the photo was taken, sharpened over a few seconds (owner 2026-12-03: the exact house and street); each
+     * clearly better fix replaces the automatic one. Null: the single answer of [capturePlace].
+     */
+    private val capturePlaceUpdates: ((Long) -> kotlinx.coroutines.flow.Flow<MemoryLocation>)? = null,
 ) : ViewModel(scope) {
     val title = TextFieldState(drafts[TITLE].orEmpty())
     val note = TextFieldState(drafts[NOTE].orEmpty())
     private val mutable = MutableStateFlow(MemoryComposerUiState(captures.existing(captureFile)?.lastModified(),
         audience = defaultAudience))
     val state: StateFlow<MemoryComposerUiState> = mutable.asStateFlow()
+    internal val placeLookup = placeNames?.preview(state.map { it.location })
+        ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), PlaceLookup.Unavailable)
+        ?: MutableStateFlow<PlaceLookup>(PlaceLookup.Unavailable).asStateFlow()
 
     private var useCapturePlace = drafts["omitCapturePlace"] != "true"
     private val placeJob = viewModelScope.launch {
         val at = mutable.value.capturedAtMillis ?: return@launch
-        if (useCapturePlace) capturePlace(at)?.let { location ->
-            if (useCapturePlace && mutable.value.location == null) locationResult(location, null)
+        if (!useCapturePlace) return@launch
+        val updates = capturePlaceUpdates?.invoke(at) ?: kotlinx.coroutines.flow.flow { capturePlace(at)?.let { emit(it) } }
+        var automatic: MemoryLocation? = null
+        updates.collect { location ->
+            // Only the automatic place is sharpened: a place the person fetched or removed is theirs.
+            val current = mutable.value.location
+            if (useCapturePlace && (current == null || current == automatic)) {
+                automatic = location
+                locationResult(location, null)
+            }
         }
     }
 
