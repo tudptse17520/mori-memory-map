@@ -154,15 +154,10 @@ internal fun MoriPlusScreen(onBack: () -> Unit, onOpen: (PlusDestination) -> Uni
     }
 }
 
-/** "Nâng cấp ngay": the gold-to-rose button of plain Mori, with a light passing over it. */
 @Composable
 private fun UpgradeButton(modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.fillMaxWidth().heightIn(min = 56.dp).moriGlint(MoriShapes.radius999)
-        .background(Brush.horizontalGradient(listOf(Color(0xFFFFE08A), Color(0xFFE9B54A), Color(0xFFC98A24))), CircleShape)
-        .clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(stringResource(R.string.plus_upgrade), color = Color(0xFF4A2C00), style = MoriTypography.button,
-            fontWeight = FontWeight.Bold)
-    }
+    com.mori.memorymap.designsystem.MoriPrimaryAction(stringResource(R.string.plus_upgrade), onClick,
+        modifier.fillMaxWidth().heightIn(min = 56.dp), icon = R.drawable.line_icon_crown, premium = true)
 }
 
 /**
