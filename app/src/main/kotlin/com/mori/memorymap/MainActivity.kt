@@ -33,6 +33,7 @@ import com.mori.memorymap.feature.auth.HostActivity
 import com.mori.memorymap.feature.cloud.CloudServices
 import com.mori.memorymap.feature.memory.MemoryStores
 import com.mori.memorymap.feature.onboarding.SharedPreferencesOnboardingProgress
+import com.mori.memorymap.feature.onboarding.OnboardingStart
 import com.mori.memorymap.feature.onboarding.OnboardingViewModel
 import com.mori.memorymap.feature.settings.AppearanceStore
 import com.mori.memorymap.feature.settings.AppearanceWindow
@@ -45,7 +46,7 @@ import com.mori.memorymap.navigation.AccountTraces
 import com.mori.memorymap.navigation.MoriAppHost
 import com.mori.memorymap.navigation.SignOutLock
 import com.mori.memorymap.navigation.applyAccountAppearance
-import com.mori.memorymap.navigation.signedOutToOnboarding
+import com.mori.memorymap.navigation.signedOutToLogin
 
 class MainActivity : ComponentActivity() {
     private lateinit var appearance: AppearanceWindow
@@ -75,7 +76,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) SharedPhotos.clear(cacheDir)
         val progress = SharedPreferencesOnboardingProgress(
             getSharedPreferences(SharedPreferencesOnboardingProgress.FILE, MODE_PRIVATE))
-        val onboarding = ViewModelProvider(this, OnboardingViewModel.factory(progress) { repository.hasActiveSession() && !com.mori.memorymap.navigation.SignOutLock.of(this).locked })[OnboardingViewModel::class.java]
+        val onboardingStart = if (navigation.state.value.top.route == com.mori.memorymap.navigation.AppRoute.NewAccountIntroduction) {
+            OnboardingStart.NewAccount
+        } else OnboardingStart.SplashOnly
+        val onboarding = ViewModelProvider(this, OnboardingViewModel.factory(progress, onboardingStart))[OnboardingViewModel::class.java]
         val holidays = HolidayThemeScheduler()
         val launcherIcons = AndroidHolidayLauncherIcons(this)
         val plus = com.mori.memorymap.feature.plus.MoriPlusStatus.of(this)
@@ -105,7 +109,7 @@ class MainActivity : ComponentActivity() {
                         if (uid != repository.sessionUid()) return@collectLatest
                         applyAccountAppearance(applicationContext, uid.takeUnless { signOutLock.locked })
                         if (uid == null && navigation.state.value.stack.any { it.route.requiresSession }) {
-                            signedOutToOnboarding(navigation, navigation.state.value.top.route, onboarding,
+                            signedOutToLogin(navigation, navigation.state.value.top.route,
                                 signOutLock, AccountTraces.of(applicationContext))
                         }
                         com.mori.memorymap.feature.control.ActivityNotifications.schedule(applicationContext, uid.takeUnless { signOutLock.locked })
@@ -248,6 +252,8 @@ class MainActivity : ComponentActivity() {
             updates.check(applicationContext)
         }
         com.mori.memorymap.feature.live.LiveLocationService.onAppVisible(this)
+        // Journey recording (owner 2026-12-03): opening the app (re)starts it when it is on; nothing otherwise.
+        com.mori.memorymap.feature.journey.JourneyService.ensure(this)
     }
 
     override fun onStop() {
