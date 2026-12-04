@@ -75,6 +75,26 @@ class MemoryMapViewModelTest {
     }
 
     @Test
+    fun theSavedToastFollowsTheStoredAudienceOnceAShareIsAcknowledged() = runBlocking {
+        // A capture sent to friends is saved private first and becomes Friends only after the share succeeds:
+        // the toast must not keep saying "only you can see it" (owner 2026-12-05).
+        val private = Memory("a", at(2026), "a.jpg")
+        val repository = FakeRepository(listOf(private))
+        val viewModel = MemoryMapViewModel(repository, 2026, scope())
+        until { repository.saved.subscriptionCount.value > 0 }
+        repository.saved.emit(private)
+        until { viewModel.state.value.savedFeedback != 0 }
+        assertEquals(com.mori.memorymap.feature.memory.Audience.Private, viewModel.state.value.savedAudience)
+        repository.memories.value = listOf(private.copy(audience = com.mori.memorymap.feature.memory.Audience.Friends))
+        until { viewModel.state.value.savedAudience == com.mori.memorymap.feature.memory.Audience.Friends }
+        // Another memory changing does not touch the toast of this one.
+        repository.memories.value = listOf(private.copy(audience = com.mori.memorymap.feature.memory.Audience.Friends),
+            Memory("b", at(2026), "b.jpg", audience = com.mori.memorymap.feature.memory.Audience.CloseFriends))
+        delay(50)
+        assertEquals(com.mori.memorymap.feature.memory.Audience.Friends, viewModel.state.value.savedAudience)
+    }
+
+    @Test
     fun locateGivesANoticeEachTimeAndAStaleAcknowledgementKeepsTheNewerOne() {
         val viewModel = MemoryMapViewModel(UnconfiguredMemoryRepository, 2026, scope())
         assertEquals(0, viewModel.state.value.locateNotice)
