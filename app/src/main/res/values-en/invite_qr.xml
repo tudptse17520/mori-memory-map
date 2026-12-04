@@ -11,6 +11,13 @@
     <string name="invite_qr_failed">Couldn’t process the QR code. Try again.</string>
     <string name="invite_qr_read">Scan QR from a photo</string>
     <string name="invite_qr_bad_image">This image does not contain a Mori invitation.</string>
+    <string name="friends_invite_hub_heading">Connect with friends</string>
+    <string name="friends_invite_hub_note">Choose how to invite, whether you are together or far apart.</string>
+    <string name="friends_invite_tap_note">Bring two Android phones close together.</string>
+    <string name="friends_invite_qr_note">Show a QR code to scan or read one from a photo.</string>
+    <string name="friends_invite_code_method">Invite code</string>
+    <string name="friends_invite_code_note">Create your own code or enter a friend’s code.</string>
+    <string name="friends_invite_link_note">Send your invite through a sharing app.</string>
     <string name="nav_unread_activity">%1$d new messages or requests</string>
     <string name="nav_new_history">%1$d unseen memories</string>
     <string name="nav_new_pins">New pins from friends</string>
