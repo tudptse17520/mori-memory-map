@@ -16,6 +16,8 @@ interface FriendsRepository {
 
     suspend fun overview(): FriendsResult<FriendsOverview>
 
+    fun cachedProfile(pairId: String): FriendProfile? = null
+
     fun chatAccess(pairId: String): kotlinx.coroutines.flow.Flow<ChatAccess> =
         kotlinx.coroutines.flow.flowOf(ChatAccess.Open)
 
