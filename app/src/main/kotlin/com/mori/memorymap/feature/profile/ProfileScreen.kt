@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,7 +67,7 @@ import com.mori.memorymap.designsystem.rememberCoreBackdrop
 import com.mori.memorymap.designsystem.glyphTint
 import com.mori.memorymap.feature.map.MainBottomNav
 import com.mori.memorymap.feature.map.MainTab
-import com.mori.memorymap.feature.map.mainBottomNavHeight
+import com.mori.memorymap.feature.map.reserveBottomNavSpace
 import com.mori.memorymap.feature.onboarding.calmBackground
 import java.time.Year
 
@@ -98,9 +97,6 @@ internal fun ProfileScreen(
     val shown = com.mori.memorymap.designsystem.tabShown()
     LaunchedEffect(state, shown) { if (shown && state == ProfileState.SignedOut) onSignedOut() }
     val backdrop = rememberCoreBackdrop()
-    val density = LocalDensity.current
-    val minNav = mainBottomNavHeight()
-    var navHeight by remember { mutableStateOf(minNav) }
     var qrOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val profile = (state as? ProfileState.Ready)?.header
     if (shown && qrOpen && qr != null && profile != null) {
@@ -113,8 +109,7 @@ internal fun ProfileScreen(
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.matchParentSize().coreBackdropOverscan().coreBackdropSource(backdrop, 0).calmBackground())
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
-            .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = navHeight + 20.dp),
+            .reserveBottomNavSpace().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)) {
             when (val current = state) {
                 is ProfileState.Ready -> ProfileContent(current.header, extras, backdrop, onNavigate, { askSignOut = true },
@@ -123,10 +118,8 @@ internal fun ProfileScreen(
                     style = MoriTypography.secondary)
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter).onSizeChanged {
-            navHeight = maxOf(minNav, with(density) { it.height.toDp() })
-        }) {
-            MainBottomNav(MainTab.Profile, backdrop, onSelect)
+        Box(Modifier.align(Alignment.BottomCenter)) {
+            MainBottomNav(MainTab.Profile, onSelect)
         }
     }
     }
