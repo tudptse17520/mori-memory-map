@@ -2,7 +2,7 @@ import { BadgeCheck, CreditCard, Crown, PauseCircle, Wallet } from 'lucide-react
 import type { PageProps } from '../../App'
 import { useLiveState } from '../../backend/liveStore'
 import { Card, CardHead, Empty, Kpi, Loading, PageHead } from '../../ui/kit'
-import { FLAGS } from './LiveControl'
+import { PLUS_FLAGS } from './LiveControl'
 
 // Mori+, Doanh thu, Giá & khuyến mãi with the real data: Mori+ is not sold through Google Play Billing yet, so there are
 // no payments to count. These pages show what is real now and say plainly what fills in once billing is connected.
@@ -20,20 +20,20 @@ export function LivePlus({ go }: PageProps) {
   const live = useLiveState()
   if (!live.ready) return <Loading />
   const badge = live.users.filter((u) => u.plusBadge).length
-  const paused = FLAGS.filter((f) => live.control.flags[f.key] === false)
+  const paused = PLUS_FLAGS.filter((f) => live.control.flags[f.key] === false)
   return (
     <div className="page">
       <PageHead title="Mori+" sub="Người dùng Mori+ và các tính năng đang mở" />
       <div className="grid">
         <Kpi index={0} icon={<BadgeCheck size={18} />} label="Hiện nhãn Mori+" gold value={badge} hint="người bật nhãn cho bạn bè thấy" onClick={() => go('users')} />
-        <Kpi index={1} icon={<Crown size={18} />} label="Tính năng Mori+" value={FLAGS.length - paused.length} hint={`đang mở trên ${FLAGS.length}`} onClick={() => go('features')} />
+        <Kpi index={1} icon={<Crown size={18} />} label="Tính năng Mori+" value={PLUS_FLAGS.length - paused.length} hint={`đang mở trên ${PLUS_FLAGS.length}`} onClick={() => go('features')} />
         <Kpi index={2} icon={<PauseCircle size={18} />} label="Đang tạm dừng" value={paused.length} hint={paused.length ? paused.map((p) => p.name).join(', ') : 'không có'} onClick={() => go('features')} />
         <Kpi index={3} icon={<Wallet size={18} />} label="Gói đang trả tiền" value={null} hint="chờ Google Play Billing" />
       </div>
       <Card className="span-12">
         <CardHead title="Tính năng Mori+" sub="Bật tắt ở Điều khiển app" />
         <div className="grid" style={{ gap: 10 }}>
-          {FLAGS.map((f) => {
+          {PLUS_FLAGS.map((f) => {
             const on = live.control.flags[f.key] !== false
             return <div key={f.key} className="span-4 between" style={{ padding: '10px 14px', borderRadius: 14, background: 'var(--glass-soft)', border: '1px solid var(--line)' }}>
               <span><b style={{ fontSize: 13.5 }}>{f.name}</b><div className="tiny">{f.group}</div></span><span className={`badge ${on ? 'ok' : 'warn'}`}>{on ? 'Đang mở' : 'Tạm dừng'}</span></div>
