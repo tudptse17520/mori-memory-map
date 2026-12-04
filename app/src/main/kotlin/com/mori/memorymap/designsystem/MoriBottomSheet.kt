@@ -73,7 +73,11 @@ internal fun MoriBottomSheet(
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false,
         dismissOnClickOutside = false, dismissOnBackPress = dismissEnabled, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(0f); window?.setWindowAnimations(0) }
+        DisposableEffect(window) {
+            window?.setDimAmount(0f)
+            window?.setWindowAnimations(0)
+            onDispose { }
+        }
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.matchParentSize().drawBehind {
                 drawRect(Color.Black.copy(alpha = .42f * visibility.value))
@@ -120,7 +124,7 @@ internal enum class SheetGlyph { Close, Plus, Left, Right, Check, Home }
 @Composable
 internal fun MoriSheetGlyph(glyph: SheetGlyph, color: Color, modifier: Modifier = Modifier.size(19.dp)) {
     Canvas(modifier) {
-        val stroke = 1.8.dp.toPx()
+        val stroke = 2.2.dp.toPx()
         fun line(x: Float, y: Float, xx: Float, yy: Float) =
             drawLine(color, Offset(size.width * x, size.height * y), Offset(size.width * xx, size.height * yy),
                 stroke, StrokeCap.Round)
@@ -147,7 +151,7 @@ internal fun MoriSheetIcon(label: String, glyph: SheetGlyph, onClick: () -> Unit
     Box(modifier.size(44.dp).moriPress(interaction).clip(CircleShape).background(fill)
         .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        MoriSheetGlyph(glyph, if (enabled) ink else ink.copy(alpha = .34f))
+        MoriSheetGlyph(glyph, if (enabled) ink else ink.copy(alpha = .34f), Modifier.size(19.dp).moriIconPress(interaction))
     }
 }
 
