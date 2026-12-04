@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.tan
@@ -26,42 +27,51 @@ data class PinCluster(val pins: List<MemoryPin>) {
     val key: String get() = if (isSingle) lead.memoryId else "${lead.memoryId}+${pins.size}"
 }
 
-/** Clustering stops here: from this zoom every pin is drawn on its own (pins on one exact spot stay stacked). */
-const val CLUSTER_MAX_ZOOM = 16.0
-
-/** Two markers closer than this (dp, centre to centre) merge: the 64 dp Marker/Photo frame, so they never overlap. */
-const val CLUSTER_RADIUS_DP = 64.0
+// The largest bitmap includes an author label and a count. Both styles share a bottom-centre anchor.
+private const val markerWidthDp = 86.0
+private const val markerHeightDp = 102.0
 
 /**
- * Greedy, order-independent clustering in Web Mercator dp at [zoom] (MapLibre: 512 dp world at zoom 0). Pins are taken
- * newest first (ties by id); each unassigned pin starts a cluster and takes every unassigned pin within [radiusDp] of
- * it. Same pins and zoom → same clusters, whatever the input order. At or above [CLUSTER_MAX_ZOOM]: one per pin.
+ * The newest photo becomes the lead. Older photos whose marker would touch an existing lead join its cluster.
+ * Only leads enter the spatial grid. The same screen-space bounds apply at every zoom, including identical locations.
  */
-fun clusterPins(pins: List<MemoryPin>, zoom: Double, radiusDp: Double = CLUSTER_RADIUS_DP): List<PinCluster> {
+fun clusterPins(pins: List<MemoryPin>, zoom: Double): List<PinCluster> {
     val ordered = pins.sortedWith(compareByDescending<MemoryPin> { it.createdAtMillis }.thenBy { it.memoryId })
-    if (zoom >= CLUSTER_MAX_ZOOM) return ordered.map { PinCluster(listOf(it)) }
     val world = 512.0 * 2.0.pow(zoom)
-    val points = ordered.map { projectDp(it, world) }
-    val taken = BooleanArray(ordered.size)
-    val radius2 = radiusDp * radiusDp
-    val clusters = mutableListOf<PinCluster>()
-    for (i in ordered.indices) {
-        if (taken[i]) continue
-        taken[i] = true
-        val members = mutableListOf(ordered[i])
-        for (j in i + 1 until ordered.size) {
-            if (taken[j]) continue
-            val dx = wrappedDx(points[i].first, points[j].first, world)
-            val dy = points[i].second - points[j].second
-            if (dx * dx + dy * dy <= radius2) {
-                taken[j] = true
-                members += ordered[j]
+    val columns = floor(world / markerWidthDp).toInt().coerceAtLeast(1)
+    val cellWidth = world / columns
+    val cells = hashMapOf<Pair<Int, Int>, MutableList<Int>>()
+    val leads = mutableListOf<Pair<Double, Double>>()
+    val groups = mutableListOf<MutableList<MemoryPin>>()
+    for (pin in ordered) {
+        val (x, y) = projectDp(pin, world)
+        val column = (x / cellWidth).toInt().coerceAtMost(columns - 1)
+        val row = (y / markerHeightDp).toInt()
+        var first = Int.MAX_VALUE
+        for (dy in -1..1) for (dx in -1..1) {
+            val nearby = Math.floorMod(column + dx, columns) to (row + dy)
+            for (index in cells[nearby].orEmpty()) {
+                val (leadX, leadY) = leads[index]
+                if (index < first && wrappedDx(x, leadX, world) <= markerWidthDp && abs(y - leadY) <= markerHeightDp) {
+                    first = index
+                }
             }
         }
-        clusters += PinCluster(members)
+        if (first != Int.MAX_VALUE) groups[first].add(pin)
+        else {
+            cells.getOrPut(column to row) { mutableListOf() }.add(leads.size)
+            leads.add(x to y)
+            groups.add(mutableListOf(pin))
+        }
     }
-    return clusters
+    return groups.map(::PinCluster)
 }
+
+internal const val FRIEND_CLUSTER_PREFIX = "friend:"
+
+internal fun FriendMemoryPin.asClusterPin() = MemoryPin(
+    FRIEND_CLUSTER_PREFIX + shareId, latitude, longitude, capturedAt,
+)
 
 /** Text of Cluster count: the number of memories, capped so the 32 dp badge stays readable. */
 fun clusterCountLabel(count: Int): String = if (count > 99) "99+" else count.toString()
