@@ -15,6 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +69,7 @@ import com.mori.memorymap.designsystem.MoriShapes
 import com.mori.memorymap.designsystem.MoriTypography
 import com.mori.memorymap.designsystem.concentricRadius
 import com.mori.memorymap.designsystem.glyphTint
+import com.mori.memorymap.designsystem.moriIconPress
 import kotlinx.coroutines.delay
 
 internal val ShutterSize = 84.dp
@@ -76,10 +78,13 @@ internal val ShutterSize = 84.dp
 @Composable
 internal fun DarkIconButton(icon: Int, label: String, onClick: () -> Unit, enabled: Boolean = true,
                             iconModifier: Modifier = Modifier, iconTint: Color? = null, guideBody: String? = null) {
-    Box(Modifier.size(48.dp).guideAnchor(label, body = guideBody, enabled = enabled).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+    val interaction = remember { MutableInteractionSource() }
+    Box(Modifier.size(48.dp).guideAnchor(label, body = guideBody, enabled = enabled)
+        .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         CameraSurfaceBox(CameraSurface.Dark, CircleShape, Modifier.size(44.dp).alpha(if (enabled) 1f else 0.55f)) {
-            Image(painterResource(icon), null, iconModifier.size(24.dp), colorFilter = iconTint?.let { ColorFilter.tint(it) })
+            Image(painterResource(icon), null, iconModifier.size(24.dp).moriIconPress(interaction),
+                colorFilter = iconTint?.let { ColorFilter.tint(it) })
         }
     }
 }
@@ -224,25 +229,24 @@ internal fun GalleryButton(photo: java.io.File?, onClick: () -> Unit) {
     }
 }
 
-/** "Lịch sử ▾" with a badge: memories saved in the last 7 days → Dòng thời gian. */
+/** Go from the Camera to the vertical viewer of photos published by friends. */
 @Composable
 internal fun HistoryButton(recent: Int, onClick: () -> Unit, modifier: Modifier, height: Dp) {
     val badge = historyBadge(recent)
     val label = if (badge != null) pluralStringResource(R.plurals.capture_history_recent, recent, recent)
-        else stringResource(R.string.capture_history)
-    CameraSurfaceBox(CameraSurface.Cream, CircleShape, modifier.height(height).guideAnchor(R.string.capture_history)
+        else stringResource(R.string.published_friends)
+    CameraSurfaceBox(CameraSurface.Cream, CircleShape, modifier.height(height).guideAnchor(R.string.published_friends, R.string.published_swipe)
         .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label }) {
         Row(Modifier.clearAndSetSemantics { }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.capture_history), color = MoriColorPrimitives.cameraText, style = MoriTypography.button)
+            Text(stringResource(R.string.published_friends), color = MoriColorPrimitives.cameraText, style = MoriTypography.button)
             if (badge != null) {
                 Box(Modifier.heightIn(min = 20.dp).widthIn(min = 20.dp)
                     .background(MoriColorPrimitives.warmFill, CircleShape).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
                     Text(badge, color = Color.White, style = MoriTypography.caption)
                 }
             }
-            // The glyph points right (Camera / Glyph / Chevron): turned to point down, "Lịch sử ▾".
-            Image(painterResource(R.drawable.camera_icon_chevron_up), null, Modifier.size(16.dp).rotate(90f),
+            Image(painterResource(R.drawable.camera_icon_chevron_up), null, Modifier.size(16.dp),
                 colorFilter = ColorFilter.tint(MoriColorPrimitives.cameraText))
         }
     }
