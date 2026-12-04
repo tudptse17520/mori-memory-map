@@ -121,11 +121,8 @@ private fun EmptyText(title: Int, body: Int) {
 @Composable
 internal fun SavedMemoriesScreen(repository: MemoryRepository, onBack: () -> Unit, onOpen: (Memory) -> Unit) {
     val list = repository.memories.collectAsState().value?.awake()
-    MoreScaffold(stringResource(R.string.saved_title), onBack) { backdrop ->
-        MemoryList(savedMemories(list), repository, backdrop, onOpen) {
-            EmptyText(R.string.saved_empty_title, R.string.saved_empty_body)
-        }
-    }
+    // Owner 2026-12-03: redesigned (SavedMemoriesLook.kt).
+    SavedMemoriesLook(remember(list) { savedMemories(list) }, repository, onBack, onOpen)
 }
 
 /** 22:193 Notifications, built as "Ngày này năm trước" from memories on this device (no server notifications yet). */
@@ -263,36 +260,6 @@ internal fun EditProfileScreen(viewModel: EditProfileViewModel, onBack: () -> Un
     extras: ProfileExtrasStore, onAvatar: () -> Unit, onBirthday: () -> Unit) {
     val state by viewModel.state.collectAsState()
     LaunchedEffect(state.step) { if (state.step == EditProfileStep.Saved) onSaved() }
-    MoreScaffold(stringResource(R.string.profile_edit), onBack) { backdrop ->
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.navigationBars).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            EditableAvatar(extras, onAvatar)
-            val error = when (state.problem) {
-                NameProblem.Empty -> stringResource(R.string.edit_profile_empty)
-                NameProblem.TooLong -> stringResource(R.string.edit_profile_too_long)
-                null -> null
-            }
-            AuthField(viewModel.name, R.string.edit_profile_placeholder, R.drawable.auth_icon_user, backdrop,
-                error = error, readOnly = state.step != EditProfileStep.Editing && state.step != EditProfileStep.Failed,
-                imeAction = ImeAction.Done, onImeAction = viewModel::save, label = R.string.edit_profile_name,
-                capitalization = KeyboardCapitalization.Words)
-            state.email?.let {
-                Text(stringResource(R.string.edit_profile_email, it), color = MoriColorPrimitives.globalSecondaryText,
-                    style = MoriTypography.secondary)
-            }
-            BirthdayRow(extras, backdrop, onBirthday)
-            com.mori.memorymap.feature.stats.OriginRows(backdrop)
-            if (state.step == EditProfileStep.Failed) {
-                Text(stringResource(R.string.edit_profile_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MoriColorPrimitives.warm, style = MoriTypography.caption)
-            }
-            Spacer(Modifier.height(8.dp))
-            val save = stringResource(if (state.step == EditProfileStep.Saving) R.string.edit_profile_saving
-                else R.string.edit_profile_save)
-            MoriCoreButton(save, viewModel::save, backdrop, unavailable = {
-                CoreUnavailableAction(save, MoriColorPrimitives.warm, viewModel::save)
-            }, Modifier.fillMaxWidth(), enabled = state.step == EditProfileStep.Editing || state.step == EditProfileStep.Failed)
-        }
-    }
+    // Owner 2026-12-03: redesigned (EditProfileLook.kt).
+    EditProfileLook(viewModel, state, extras, onBack, onAvatar, onBirthday)
 }
