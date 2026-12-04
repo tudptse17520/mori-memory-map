@@ -3,12 +3,12 @@
 <resources>
     <string name="audience_close">Close friends</string>
     <string name="audience_friends">Friends</string>
-    <string name="audience_private_line">Only you can see this pin on your map.</string>
+    <string name="audience_private_line">Only you can see this memory.</string>
     <string name="audience_close_line">Choose from your close friends.</string>
     <string name="audience_friends_line">Choose from your friends.</string>
-    <string name="audience_sheet_title">Who can see this pin?</string>
+    <string name="audience_sheet_title">Who can see this memory?</string>
     <string name="audience_default_title">Who sees new memories?</string>
-    <string name="audience_sheet_body">Choose who sees this memory on the map.</string>
+    <string name="audience_sheet_body">Keep the memory private or choose a group to select individual viewers.</string>
     <string name="audience_change_hint">Change who sees it</string>
     <plurals name="privacy_live_with">
         <item quantity="one">Sharing with %1$d person</item>
@@ -60,18 +60,34 @@
     <string name="settings_storage_reading_short">Measuring…</string>
     <string name="chat_reminder_waiting">You have messaged today. The day counts when both of you have sent a message.</string>
     <string name="chat_reminder_reply">Send a reply today to keep your streak.</string>
-    <string name="recipient_choose">Choose who can see this photo at its location.</string>
-    <string name="recipient_edit">Change who can see this map pin.</string>
-    <string name="recipient_revoke">Only you will see this pin on your map.</string>
-    <string name="recipient_make_private">Make pin private</string>
+    <string name="recipient_choose">Tap the name of each person you want to share this memory with.</string>
+    <string name="recipient_edit">Choose who can see this memory and save your changes.</string>
+    <string name="recipient_revoke">Only you will see this memory after you save.</string>
+    <string name="recipient_make_private">Switch to Only me</string>
     <string name="recipient_pin">Selected people can see this photo and location on the map.</string>
-    <string name="recipient_no_pin">This memory needs a location to appear on the map.</string>
+    <string name="recipient_no_pin">Selected people will see the photo in Friends’ memories. Its location stays private.</string>
     <string name="recipient_no_close">Your close friends list is empty.</string>
-    <string name="recipient_no_friends">Add a friend to share this memory.</string>
-    <string name="map_pin_apply">Save to map</string>
+    <string name="recipient_no_friends">Add a friend on Mori to choose who can see this memory.</string>
+    <string name="recipient_select_one">Select at least one person to continue.</string>
+    <plurals name="recipient_selected_count">
+        <item quantity="one">%1$d person selected</item>
+        <item quantity="other">%1$d people selected</item>
+    </plurals>
+    <string name="recipient_show_friends">See your friends</string>
+    <string name="recipient_apply_changes">Save changes</string>
+    <string name="recipient_saved_on_device">The memory is saved on this device. You can retry updating who can see it.</string>
+    <string name="recipient_return_to_map">Return to the map</string>
+    <string name="recipient_cancel">Cancel</string>
+    <string name="recipient_done">Done</string>
+    <string name="recipient_send">Send</string>
+    <plurals name="recipient_send_to">
+        <item quantity="one">Send to %1$d person</item>
+        <item quantity="other">Send to %1$d people</item>
+    </plurals>
+    <string name="map_pin_apply">Post memory</string>
     <string name="map_pin_saving">Saving…</string>
     <string name="map_pin_per_memory">Choose for each memory</string>
-    <string name="map_pin_privacy_help">Open a memory and tap its visibility to choose who sees its photo and location on the map.</string>
+    <string name="map_pin_privacy_help">Open a memory and tap its visibility to choose who sees it. You can turn on map sharing separately for each memory.</string>
     <string name="map_pin_me">Me</string>
     <string name="map_pin_open">Open memory</string>
     <string name="map_pin_memory">Map memory</string>
@@ -79,6 +95,8 @@
     <string name="map_pin_page">%1$d / %2$d</string>
     <string name="map_pin_previous">Previous</string>
     <string name="map_pin_next">Next</string>
+    <string name="map_cluster_browse">Browse photos · %1$d/%2$d</string>
+    <string name="map_cluster_latest">Newest</string>
     <string name="map_pin_all">Select all</string>
     <string name="map_pin_clear">Clear selection</string>
 </resources>
