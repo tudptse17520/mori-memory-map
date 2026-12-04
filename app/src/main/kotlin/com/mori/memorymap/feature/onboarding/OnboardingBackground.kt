@@ -6,7 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -27,10 +27,8 @@ import com.mori.memorymap.designsystem.MoriPalette
  * gradients. Figma radial paints are frame-relative: centre and radii are given in the 393×852 frame and stretch with
  * the frame, so they are scaled per axis to the actual size. Stops are the exported rgba values.
  */
-internal fun Modifier.onboardingBackground(): Modifier = drawBehind {
-    drawRect(OnboardingBackground.base)
-    OnboardingBackground.radials.forEach { drawRadial(it) }
-}
+internal fun Modifier.onboardingBackground(): Modifier =
+    paintMoriBackground(radials = { OnboardingBackground.radials })
 
 internal object OnboardingBackground {
     const val FRAME_WIDTH = 393f
@@ -129,13 +127,33 @@ internal object OnboardingBackground {
 internal fun Modifier.windowAnchoredOnboardingBackground(): Modifier = composed {
     val window = LocalWindowInfo.current.containerSize.toSize()
     var origin by remember { mutableStateOf(Offset.Zero) }
-    onGloballyPositioned { origin = it.positionInRoot() }.drawBehind {
-        val chosen = com.mori.memorymap.designsystem.MoriLookState.look.backdrop
-        if (chosen != null) { with(com.mori.memorymap.designsystem.MoriLookState) { drawMoriBackdropOf(chosen) }; return@drawBehind }
-        drawRect(OnboardingBackground.base)
-        val area = Rect(origin, size)
-        translate(-origin.x, -origin.y) {
-            OnboardingBackground.radials.forEach { drawRadial(it, window, area) }
+    onGloballyPositioned { origin = it.positionInRoot() }.paintMoriBackground(
+        radials = { OnboardingBackground.radials }, frame = window, offset = { origin }, custom = true,
+    )
+}
+
+private fun Modifier.paintMoriBackground(
+    radials: () -> List<OnboardingBackground.Radial>,
+    frame: Size? = null,
+    offset: () -> Offset = { Offset.Zero },
+    custom: Boolean = false,
+): Modifier = drawWithCache {
+    val chosen = if (custom) com.mori.memorymap.designsystem.MoriLookState.look.backdrop else null
+    val base = OnboardingBackground.base
+    val paints = if (chosen != null) emptyList() else radials().map { radial ->
+        radial to Brush.radialGradient(*radial.dense, center = Offset.Zero, radius = 1f)
+    }
+    val bounds = frame?.takeUnless { it.width <= 0f || it.height <= 0f } ?: size
+    onDrawBehind {
+        if (chosen != null) {
+            with(com.mori.memorymap.designsystem.MoriLookState) { drawMoriBackdropOf(chosen) }
+        } else {
+            drawRect(base)
+            val origin = offset()
+            val area = Rect(origin, size)
+            translate(-origin.x, -origin.y) {
+                paints.forEach { (radial, brush) -> drawRadial(radial, brush, bounds, area) }
+            }
         }
     }
 }
@@ -143,8 +161,9 @@ internal fun Modifier.windowAnchoredOnboardingBackground(): Modifier = composed 
 /** [frame]: the size the Figma frame is stretched to; [area]: the region to cover, in the frame's coordinates. */
 private fun DrawScope.drawRadial(
     radial: OnboardingBackground.Radial,
-    frame: Size = size,
-    area: Rect = Rect(Offset.Zero, size),
+    brush: Brush,
+    frame: Size,
+    area: Rect,
 ) {
     val sx = frame.width / OnboardingBackground.FRAME_WIDTH
     val sy = frame.height / OnboardingBackground.FRAME_HEIGHT
@@ -152,7 +171,6 @@ private fun DrawScope.drawRadial(
     val ry = radial.ry * sy
     val cx = radial.cx * sx
     val cy = radial.cy * sy
-    val brush = Brush.radialGradient(*radial.dense, center = Offset.Zero, radius = 1f)
     // Unit circle stretched to the ellipse; the rect covers [area] in that unit space.
     translate(cx, cy) {
         withTransform({ scale(rx, ry, pivot = Offset.Zero) }) {
@@ -192,25 +210,14 @@ internal object CalmBackground {
     private val plusDarkRadials = plusLightRadials.map { it.forDark() }
 }
 
-internal fun Modifier.calmBackground(): Modifier = drawBehind {
-    // Mori+ (owner 2026-11-16): the person's chosen background, else the approved calm one.
-    val chosen = com.mori.memorymap.designsystem.MoriLookState.look.backdrop
-    if (chosen != null) { with(com.mori.memorymap.designsystem.MoriLookState) { drawMoriBackdropOf(chosen) }; return@drawBehind }
-    drawRect(OnboardingBackground.base)
-    CalmBackground.radials.forEach { drawRadial(it) }
-}
+internal fun Modifier.calmBackground(): Modifier =
+    paintMoriBackground(radials = { CalmBackground.radials }, custom = true)
 
 /** [calmBackground] anchored to the window (scrolled backdrop sources; see [windowAnchoredOnboardingBackground]). */
 internal fun Modifier.windowAnchoredCalmBackground(): Modifier = composed {
     val window = LocalWindowInfo.current.containerSize.toSize()
     var origin by remember { mutableStateOf(Offset.Zero) }
-    onGloballyPositioned { origin = it.positionInRoot() }.drawBehind {
-        val chosen = com.mori.memorymap.designsystem.MoriLookState.look.backdrop
-        if (chosen != null) { with(com.mori.memorymap.designsystem.MoriLookState) { drawMoriBackdropOf(chosen) }; return@drawBehind }
-        drawRect(OnboardingBackground.base)
-        val area = Rect(origin, size)
-        translate(-origin.x, -origin.y) {
-            CalmBackground.radials.forEach { drawRadial(it, window, area) }
-        }
-    }
+    onGloballyPositioned { origin = it.positionInRoot() }.paintMoriBackground(
+        radials = { CalmBackground.radials }, frame = window, offset = { origin }, custom = true,
+    )
 }
