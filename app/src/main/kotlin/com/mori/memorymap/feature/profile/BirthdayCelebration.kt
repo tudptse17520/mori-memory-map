@@ -73,6 +73,7 @@ import com.mori.memorymap.R
 import com.mori.memorymap.designsystem.FlameMode
 import com.mori.memorymap.designsystem.MoriColorPrimitives
 import com.mori.memorymap.designsystem.MoriFlame
+import com.mori.memorymap.designsystem.MoriPrimaryAction
 import com.mori.memorymap.designsystem.MoriTypography
 import com.mori.memorymap.designsystem.animatorScale
 import com.mori.memorymap.feature.streak.confettiAt
@@ -239,12 +240,15 @@ private fun Cake(blown: Boolean, onBlow: () -> Unit, blownFor: Float, modifier: 
 
 @Composable
 private fun PartyButton(label: String, filled: Boolean, onClick: () -> Unit) {
+    if (filled) {
+        MoriPrimaryAction(label, onClick, Modifier.fillMaxWidth())
+        return
+    }
     val shape = CircleShape
     Box(Modifier.fillMaxWidth().heightIn(min = 52.dp)
-        .background(if (filled) Brush.horizontalGradient(listOf(MoriColorPrimitives.gold, MoriColorPrimitives.orange,
-            MoriColorPrimitives.pink)) else Brush.linearGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.08f))), shape)
+        .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.08f))), shape)
         .clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = if (filled) MoriColorPrimitives.onBrandGradient else Color.White, style = MoriTypography.button)
+        Text(label, color = Color.White, style = MoriTypography.button)
     }
 }
 
