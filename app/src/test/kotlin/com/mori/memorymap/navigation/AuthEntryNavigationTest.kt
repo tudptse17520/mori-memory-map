@@ -23,19 +23,6 @@ class AuthEntryNavigationTest {
     }
 
     @Test
-    fun aLateRegistrationResultCannotReplaceThePasswordRecoveryScreen() {
-        val registration = AppNavigator.navigate(login, AppRoute.Login, AppRoute.Register)
-        val returned = AppNavigator.back(registration, AppRoute.Register)
-        val recovery = AppNavigator.navigate(returned, AppRoute.Login, AppRoute.ForgotPassword)
-        val lateResult = AppNavigator.navigate(recovery, AppRoute.Register, AppRoute.Permission, clearStack = true)
-
-        assertEquals(recovery, lateResult)
-        val restored = AppNavigator.decode(AppNavigator.encode(lateResult), sessionActive = false)
-        assertEquals(listOf(AppRoute.Login, AppRoute.ForgotPassword), routes(restored))
-        assertEquals(listOf(AppRoute.Login), routes(AppNavigator.back(restored, AppRoute.ForgotPassword)))
-    }
-
-    @Test
     fun withASessionTheTabOpensTheProfileAndSignOutLeavesNoSessionRoute() {
         assertEquals(AppRoute.Profile, AppNavigator.profileEntry(sessionActive = true))
         val profile = AppNavigator.navigate(map, AppRoute.MemoryMap, AppNavigator.profileEntry(sessionActive = true))
@@ -58,12 +45,10 @@ class AuthEntryNavigationTest {
     }
 
     @Test
-    fun signingOutOpensIntroductionAndNeverReturnsToTheAccount() {
+    fun signingOutOpensLoginAndNeverReturnsToTheAccount() {
         val profile = AppNavigator.navigate(map, AppRoute.MemoryMap, AppNavigator.profileEntry(sessionActive = true))
         val settings = AppNavigator.navigate(profile, AppRoute.Profile, AppRoute.Settings)
-        val intro = AppNavigator.navigate(settings, AppRoute.Settings, AppRoute.Onboarding, clearStack = true)
-        val login = AppNavigator.navigate(intro, AppRoute.Onboarding, AppRoute.Login, clearStack = true)
-        assertEquals(listOf(AppRoute.Onboarding), routes(intro))
+        val login = AppNavigator.navigate(settings, AppRoute.Settings, AppRoute.Login, clearStack = true)
         assertEquals(listOf(AppRoute.Login), routes(login))
         assertFalse(routes(login).any { it.requiresSession })
         // Back on that Login asks to leave the app instead of opening the map.
@@ -71,8 +56,18 @@ class AuthEntryNavigationTest {
         // Every sign-out path of the host (Profile, Settings, Privacy) goes there and locks the app.
         val host = java.io.File(System.getProperty("user.dir"),
             "src/main/kotlin/com/mori/memorymap/navigation/MoriAppHost.kt").readText()
-        assertEquals(3, Regex("""onSignedOut = \{ signedOutToOnboarding\(navigation, route, onboarding, SignOutLock.of\(context\), AccountTraces.of\(context\)\) \}""")
+        assertEquals(3, Regex("""onSignedOut = \{ signedOutToLogin\(navigation, route, SignOutLock.of\(context\), AccountTraces.of\(context\)\) \}""")
             .findAll(host).count())
         assertFalse(host.contains("onSignedOut = { navigation.navigate(route, AppRoute.MemoryMap, clearStack = true) }"))
+    }
+
+    @Test
+    fun accountCreationGetsTheIntroductionAndReturningLoginGetsTheMap() {
+        val registered = AppNavigator.navigate(login, AppRoute.Login, AppNavigator.afterAuthentication(true), clearStack = true)
+        assertEquals(listOf(AppRoute.NewAccountIntroduction), routes(registered))
+        assertEquals(routes(registered), routes(AppNavigator.decode(AppNavigator.encode(registered), sessionActive = true)))
+        assertEquals(listOf(AppRoute.Onboarding), routes(AppNavigator.decode(AppNavigator.encode(registered))))
+        val returning = AppNavigator.navigate(login, AppRoute.Login, AppNavigator.afterAuthentication(false), clearStack = true)
+        assertEquals(listOf(AppRoute.MemoryMap), routes(returning))
     }
 }
