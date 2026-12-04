@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Journey recording (owner request 2026-12-03). -->
+<resources>
+    <string name="journey_title">Hành trình</string>
+    <string name="journey_open">Mở Hành trình</string>
+    <string name="journey_chip_on">Hôm nay · %1$s</string>
+    <string name="journey_chip_paused">Hành trình · tạm dừng</string>
+    <string name="journey_switch">Tự ghi hành trình</string>
+    <string name="journey_subtitle">Vẽ đúng con đường bạn đã đi</string>
+    <string name="journey_live">Đang ghi · cập nhật liên tục</string>
+    <string name="journey_idle">Đang tắt</string>
+    <string name="journey_today">đã đi hôm nay</string>
+    <string name="journey_friends_sharing">Bạn bè đang chia sẻ đường đi: %1$s</string>
+    <string name="journey_who">Ai xem được đường đi của bạn</string>
+    <string name="journey_who_me">Chỉ mình tôi</string>
+    <string name="journey_who_close">Bạn thân</string>
+    <string name="journey_who_friends">Bạn bè</string>
+    <string name="journey_pause">Tạm dừng 1 giờ</string>
+    <string name="journey_pause_body">Ngừng ghi trong 1 giờ rồi tự ghi lại.</string>
+    <string name="journey_resume">Ghi tiếp ngay</string>
+    <string name="journey_paused_body">Đang tạm dừng. Chạm để ghi lại ngay.</string>
+    <string name="journey_always">Cho phép vị trí \"Luôn luôn\"</string>
+    <string name="journey_always_body">Để Mori tự ghi lại sau khi khởi động lại máy. Không có quyền này, Mori vẫn ghi khi bạn đã mở app.</string>
+    <string name="journey_privacy">Đường đi lưu trên máy và trong tài khoản của bạn. Bạn bè chỉ thấy 3 ngày gần nhất khi bạn cho phép. Đường được làm mượt trên máy; khi máy chủ khớp bản đồ sẵn sàng, đường sẽ bám đúng tim đường.</string>
+    <string name="journey_delete">Xóa lịch sử hành trình</string>
+    <string name="journey_delete_body">%1$d ngày đã ghi, trên máy này và trong tài khoản.</string>
+    <string name="journey_deleting">Đang xóa…</string>
+    <string name="journey_deleted">Đã xóa lịch sử hành trình.</string>
+    <string name="journey_delete_title">Xóa toàn bộ hành trình?</string>
+    <string name="journey_delete_confirm">Mọi đường đi đã ghi sẽ bị xóa khỏi máy này, tài khoản và khỏi bạn bè. Ký ức của bạn giữ nguyên. Không thể hoàn tác.</string>
+    <string name="journey_disclosure_title">Mori ghi lại vị trí của bạn</string>
+    <string name="journey_disclosure_body">Để vẽ đúng con đường bạn đã đi, Mori thu thập vị trí của bạn liên tục, kể cả khi app đã đóng hoặc không dùng. Đường đi lưu trên máy và trong tài khoản của bạn; chỉ bạn bè bạn chọn mới thấy. Khi đang ghi luôn có thông báo, bạn có thể tạm dừng hoặc tắt bất cứ lúc nào. Ở bước tiếp theo, hãy chọn \"Luôn luôn cho phép\".</string>
+    <string name="journey_disclosure_ok">Đồng ý</string>
+    <string name="journey_disclosure_no">Để sau</string>
+    <string name="journey_channel">Hành trình</string>
+    <string name="journey_notice_title">Mori đang ghi hành trình</string>
+    <string name="journey_notice_body">Hôm nay %1$s · chạm để xem trên bản đồ</string>
+    <string name="journey_notice_pause">Tạm dừng 1 giờ</string>
+    <string name="journey_notice_off">Tắt</string>
+</resources>
