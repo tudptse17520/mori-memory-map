@@ -169,7 +169,9 @@
     <string name="settings_location_sub">Only while using the app</string>
     <string name="settings_place_names">Place names</string>
     <string name="settings_place_names_on">On: look up the address near where you took it with Geocoder</string>
-    <string name="place_near">Near %s</string>
+    <string name="place_address_unavailable">Address unavailable</string>
+    <string name="place_address_searching">Looking up the address…</string>
+    <string name="place_address_disabled">Place names are off</string>
     <string name="settings_place_names_off">Off</string>
     <string name="settings_place_names_unknown">Not chosen (Mori will ask)</string>
     <string name="place_consent_title">Show place names?</string>
@@ -221,6 +223,8 @@
     <string name="privacy_fact_map">The map loads map tiles from Vietmap.</string>
     <string name="privacy_fact_places">Place names are looked up only if you agree; the system Geocoder may send coordinates to its provider. Change it in Settings.</string>
     <string name="privacy_fact_account">Your account (name, email) is managed by Google\'s Firebase Authentication.</string>
+    <string name="privacy_background_always">All the time · Journey</string>
+    <string name="privacy_fact_journey">When you turn on Journey, Mori records your location continuously, even when the app is closed, to draw the road you took. It is kept on this phone and in your account; friends see it only if you allow it. Vietmap may receive the road to match it to the map.</string>
     <string name="privacy_delete_account">Delete account</string>
     <string name="privacy_delete_keeps">Memory files stay on this phone. You lose access to them in Mori when you delete the account.</string>
     <string name="friends_title">Friends</string>
@@ -355,6 +359,8 @@
     <string name="map_notifications">Notifications</string>
     <string name="map_import">Import photos</string>
     <string name="map_locate">My location</string>
+    <string name="map_tray_open">Open year, photo streak and journey</string>
+    <string name="map_tray_close">Close</string>
     <plurals name="map_summary_count">
         <item quantity="one">%1$d · %2$d memory</item>
         <item quantity="other">%1$d · %2$d memories</item>
@@ -408,8 +414,8 @@
     <string name="capture_flash_auto_mark">A</string>
     <string name="capture_history">History</string>
     <plurals name="capture_history_recent">
-        <item quantity="one">History, %1$d new memory not seen yet</item>
-        <item quantity="other">History, %1$d new memories not seen yet</item>
+        <item quantity="one">Friends’ memories, %1$d new memory not seen yet</item>
+        <item quantity="other">Friends’ memories, %1$d new memories not seen yet</item>
     </plurals>
     <string name="capture_friends_list">Friend list</string>
     <string name="capture_friends_none">You don\'t have any friends on Mori yet.</string>
@@ -421,10 +427,14 @@
     <string name="preview_more">More options</string>
     <string name="preview_retake">Retake</string>
     <string name="preview_save">Save</string>
+    <string name="preview_save_private">Save privately</string>
     <string name="preview_add_to_memory">Add to a memory</string>
     <string name="preview_create_memory">Create new memory</string>
     <string name="memory_back">Back</string>
     <string name="memory_create_title">Create memory</string>
+    <string name="memory_editor_story">Story</string>
+    <string name="memory_editor_location">Capture location</string>
+    <string name="memory_editor_privacy">Who can see it</string>
     <string name="memory_title_label">Memory name</string>
     <string name="memory_title_placeholder">Name this memory</string>
     <string name="memory_location_add">Add current location</string>
