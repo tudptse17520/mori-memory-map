@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.firebase.firestore.ListenerRegistration
 import com.mori.memorymap.feature.cloud.MoriFirestore
 import com.mori.memorymap.feature.plus.PlusDestination
+import com.mori.memorymap.feature.timeline.PublishedCalendarOccasion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +24,7 @@ data class AppControl(
     val flags: Map<String, Boolean> = emptyMap(),
     val announcement: Announcement? = null,
     val maintenanceWindow: MaintenanceWindow? = null,
+    val calendarOccasions: List<PublishedCalendarOccasion> = emptyList(),
 ) {
     fun enabled(key: String): Boolean = flags[key] ?: true
     fun enabled(destination: PlusDestination): Boolean = enabled(flagOf(destination))
@@ -68,6 +70,7 @@ data class AppControl(
                 flags = flags,
                 announcement = announcement,
                 maintenanceWindow = MaintenanceWindow.parse(fields["maintenanceWindow"]),
+                calendarOccasions = PublishedCalendarOccasion.parse(fields["calendarOccasions"]),
             )
         }
     }
