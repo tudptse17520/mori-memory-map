@@ -39,12 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.boundsInRoot
 import com.mori.memorymap.feature.onboarding.TourTarget
 import com.mori.memorymap.feature.onboarding.tourTarget
 import com.mori.memorymap.feature.onboarding.guideAnchor
-import com.mori.memorymap.designsystem.MoriSheetGlyph
-import com.mori.memorymap.designsystem.SheetGlyph
 import com.mori.memorymap.designsystem.moriPress
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.drawWithContent
@@ -73,6 +72,7 @@ import com.mori.memorymap.designsystem.*
 import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 /** The middle slot opens Camera and indicates the current screen while it is open. */
 enum class MainTab { Map, Timeline, Capture, Friends, Profile }
@@ -120,10 +120,28 @@ internal fun fullMainBottomNavHeight(): Dp {
 
 @Composable
 internal fun mainBottomNavHeight(): Dp {
+    return bottomNavHeightState().value
+}
+
+@Composable
+internal fun bottomNavHeightState(): State<Dp> {
     val full = fullMainBottomNavHeight()
-    val progress = LocalBottomNavProgress.current ?: return full
+    val progress = LocalBottomNavProgress.current
     val tucked = tuckedNavHeight()
-    return tucked + (full - tucked) * progress.value
+    return remember(full, tucked, progress) {
+        derivedStateOf { tucked + (full - tucked) * (progress?.value ?: 1f) }
+    }
+}
+
+/** Reserve the moving dock's space in layout, without rebuilding the screen on each animation frame. */
+@Composable
+internal fun Modifier.reserveBottomNavSpace(extra: Dp = 0.dp): Modifier {
+    val height = bottomNavHeightState()
+    return layout { measurable, constraints ->
+        val bottom = (height.value + extra).roundToPx().coerceIn(0, constraints.maxHeight)
+        val child = measurable.measure(constraints.offset(vertical = -bottom))
+        layout(child.width, child.height + bottom) { child.placeRelative(0, 0) }
+    }
 }
 
 @Composable
@@ -134,44 +152,43 @@ private fun tuckedNavHeight(): Dp {
 
 /** Owner-authorized redesign: one moving capsule, equal stable hit regions, floating existing Mori glass. */
 @Composable
-internal fun MainBottomNav(selected: MainTab, backdrop: CoreBackdropHandle, onSelect: (MainTab) -> Unit) {
+internal fun MainBottomNav(selected: MainTab, onSelect: (MainTab) -> Unit) {
     val nav = LocalBottomNavVisibility.current
     val progress = LocalBottomNavProgress.current
     if (nav == null || progress == null) {
-        BottomNavCapsule(selected, backdrop, onSelect)
+        BottomNavCapsule(selected, onSelect)
         return
     }
     val showBar by remember(progress) { derivedStateOf { progress.value > .08f } }
     val tucked = tuckedNavHeight()
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-        if (showBar) Box(Modifier.graphicsLayer {
+        Box(Modifier.graphicsLayer {
             val p = progress.value
             alpha = p
             translationY = (1f - p) * 60.dp.toPx()
-            scaleX = .95f + .05f * p
-        }) { BottomNavCapsule(selected, backdrop, onSelect) }
+        }) { BottomNavCapsule(selected, onSelect, interactive = showBar) }
 
-        if (!showBar) {
-            val label = stringResource(R.string.nav_reveal)
-            Box(Modifier.padding(bottom = tucked - 44.dp).size(width = 76.dp, height = 44.dp)
-                .clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button, onClick = nav::reveal)
-                .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-                Box(Modifier.size(width = 38.dp, height = 12.dp).background(MoriColorPrimitives.cream, RoundedCornerShape(6.dp)),
-                    contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(width = 24.dp, height = 3.dp).background(MoriColorPrimitives.globalSecondaryText, RoundedCornerShape(2.dp)))
-                }
+        val label = stringResource(R.string.nav_reveal)
+        val reveal = if (showBar) Modifier.clearAndSetSemantics {} else Modifier
+            .clickable(role = Role.Button, onClick = nav::reveal).semantics { contentDescription = label }
+        Box(Modifier.padding(bottom = tucked - 44.dp).size(width = 76.dp, height = 44.dp)
+            .graphicsLayer { alpha = (1f - progress.value * 4f).coerceAtLeast(0f) }
+            .clip(RoundedCornerShape(22.dp)).then(reveal), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(width = 38.dp, height = 12.dp).background(MoriColorPrimitives.cream, RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center) {
+                Box(Modifier.size(width = 24.dp, height = 3.dp).background(MoriColorPrimitives.globalSecondaryText, RoundedCornerShape(2.dp)))
             }
         }
     }
 }
 
 @Composable
-private fun BottomNavCapsule(selected: MainTab, backdrop: CoreBackdropHandle, onSelect: (MainTab) -> Unit) {
+private fun BottomNavCapsule(selected: MainTab, onSelect: (MainTab) -> Unit,
+    interactive: Boolean = true) {
     val badges = LocalNavBadges.current
     val navInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val localMotion = remember { BottomNavMotion() }
     val motion = LocalBottomNavMotion.current ?: localMotion
-    val glassResponse = animateFloatAsState(if (motion.slot.isRunning) 1f else 0f, tween(180), label = "navGlassResponse")
     // UI17 G: the camera now shows the bar too; its indicator sits under the camera slot.
     val slot = selected.ordinal
     // A kept tab shown again moves the shared indicator to its own slot (its bar stayed composed while hidden).
@@ -257,19 +274,19 @@ private fun BottomNavCapsule(selected: MainTab, backdrop: CoreBackdropHandle, on
                             }
                         }
                     }.navBounds("indicator", slot)
-                if (selected != MainTab.Capture) NavGlass(true, backdrop, indicator, capsule) { glassResponse.value }
+                if (selected != MainTab.Capture) NavGlass(true, indicator, capsule)
                 EqualNavSlots(Modifier.fillMaxWidth().selectableGroup()) {
                     NavItem(MoriIcons.MapPin, MoriIcons.MapPinFill, R.string.nav_map, selected == MainTab.Map, itemHeight, 0,
-                        { motion.emphasis[0].value }, badges.forTab(MainTab.Map)) { onSelect(MainTab.Map) }
+                        { motion.emphasis[0].value }, badges.forTab(MainTab.Map), interactive) { onSelect(MainTab.Map) }
                     NavItem(MoriIcons.Clock, MoriIcons.ClockFill, R.string.nav_timeline, selected == MainTab.Timeline, itemHeight, 1,
-                        { motion.emphasis[1].value }, badges.forTab(MainTab.Timeline)) { onSelect(MainTab.Timeline) }
+                        { motion.emphasis[1].value }, badges.forTab(MainTab.Timeline), interactive) { onSelect(MainTab.Timeline) }
                     Column(Modifier.height(itemHeight).navBounds("slot", 2).padding(vertical = NavContentPadding)) {
                         Box(Modifier.fillMaxWidth().height(NavIconRowHeight), contentAlignment = Alignment.Center) {
                             if (selected == MainTab.Capture) {
-                                CameraHome { onSelect(MainTab.Map) }
+                                CameraHome(interactive) { onSelect(MainTab.Map) }
                             } else {
                                 val badge = badges.forTab(MainTab.Capture)
-                                CameraItem(badge) { onSelect(MainTab.Capture) }
+                                CameraItem(badge, interactive) { onSelect(MainTab.Capture) }
                                 Box(Modifier.size(56.dp)) {
                                     NavBadgeView(badge, Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp))
                                 }
@@ -277,38 +294,51 @@ private fun BottomNavCapsule(selected: MainTab, backdrop: CoreBackdropHandle, on
                         }
                     }
                     NavItem(MoriIcons.Friends, MoriIcons.FriendsFill, R.string.nav_friends, selected == MainTab.Friends, itemHeight, 3,
-                        { motion.emphasis[3].value }, badges.forTab(MainTab.Friends)) { onSelect(MainTab.Friends) }
+                        { motion.emphasis[3].value }, badges.forTab(MainTab.Friends), interactive) { onSelect(MainTab.Friends) }
                     NavItem(MoriIcons.Profile, MoriIcons.ProfileFill, R.string.nav_profile, selected == MainTab.Profile, itemHeight, 4,
-                        { motion.emphasis[4].value }, badges.forTab(MainTab.Profile)) { onSelect(MainTab.Profile) }
+                        { motion.emphasis[4].value }, badges.forTab(MainTab.Profile), interactive) { onSelect(MainTab.Profile) }
                 }
             }
         }
-        NavGlass(false, backdrop, Modifier.fillMaxWidth(), content)
+        NavGlass(false, Modifier.fillMaxWidth(), content)
     }
 }
 
 @Composable
-private fun CameraHome(onClick: () -> Unit) {
+private fun CameraHome(interactive: Boolean, onClick: () -> Unit) {
     val studio = com.mori.memorymap.feature.capture.studioStyle()
     val label = stringResource(R.string.camera_home)
     val interaction = remember { MutableInteractionSource() }
     val view = LocalView.current
     val ink = studio?.let { Color(it.accent) } ?: MoriColorPrimitives.deepWarm
-    val shape = RoundedCornerShape(17.dp)
-    Box(Modifier.size(48.dp).guideAnchor(R.string.camera_home, R.string.guide_camera_home).moriPress(interaction)
-        .clip(shape).background(ink.copy(alpha = .10f)).border(1.dp, ink.copy(alpha = .26f), shape)
+    val shape = RoundedCornerShape(19.dp)
+    val pulse = remember { Animatable(0f) }
+    val motion = animatorScale() != 0f
+    LaunchedEffect(motion, interactive) {
+        if (motion && interactive) {
+            pulse.snapTo(1f)
+            pulse.animateTo(0f, MoriMotion.soft())
+        }
+    }
+    val input = if (!interactive) Modifier.clearAndSetSemantics {} else Modifier
         .clickable(interaction, indication = null, role = Role.Button) {
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             onClick()
-        }.clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick { onClick(); true } },
+        }.clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick { onClick(); true } }
+    Box(Modifier.size(48.dp).guideAnchor(R.string.camera_home, R.string.guide_camera_home).moriPress(interaction)
+        .clip(shape).background(ink.copy(alpha = .10f)).border(1.dp, ink.copy(alpha = .26f), shape).then(input),
         contentAlignment = Alignment.Center) {
-        MoriSheetGlyph(SheetGlyph.Home, ink, Modifier.size(29.dp))
+        Image(painterResource(R.drawable.mori_nav_home), null, Modifier.size(29.dp).graphicsLayer {
+            translationY = 3.dp.toPx() * pulse.value
+            scaleX = 1f - .12f * pulse.value
+            scaleY = scaleX
+        }, colorFilter = ColorFilter.tint(ink))
     }
 }
 
 @Composable
 private fun NavItem(icon: ImageVector, fill: ImageVector, @StringRes label: Int, selected: Boolean, height: Dp, index: Int,
-    emphasis: () -> Float, badge: NavBadge?, onClick: () -> Unit) {
+    emphasis: () -> Float, badge: NavBadge?, interactive: Boolean, onClick: () -> Unit) {
     val description = listOfNotNull(stringResource(label), badge?.description).joinToString(", ")
     val view = LocalView.current
     // The icon answers the finger at once (it sinks with a quick spring) and a light tick confirms a new tab.
@@ -329,7 +359,7 @@ private fun NavItem(icon: ImageVector, fill: ImageVector, @StringRes label: Int,
         3 -> TourTarget.Friends
         else -> TourTarget.Profile
     }
-    Box(Modifier.height(height).navBounds("slot", index).tourTarget(tourTarget)
+    val input = if (!interactive) Modifier.clearAndSetSemantics {} else Modifier
         .selectable(selected, interactionSource = interaction, indication = null, role = Role.Tab, onClick = choose)
         .clearAndSetSemantics {
             contentDescription = description
@@ -337,6 +367,7 @@ private fun NavItem(icon: ImageVector, fill: ImageVector, @StringRes label: Int,
             this.selected = selected
             onClick { choose(); true }
         }
+    Box(Modifier.height(height).navBounds("slot", index).tourTarget(tourTarget).then(input)
         .padding(vertical = NavContentPadding), contentAlignment = Alignment.Center) {
         // Owner request 2026-11-11: modern line icons (MoriIcons). The selected tab fills its shape softly in the warm
         // colour behind the outline; both follow the indicator's emphasis, drawn in the layer only.
@@ -365,21 +396,42 @@ private const val MAX_STRETCH = 0.28f
 private val CameraGlyph = Color(0xFFF6F0EC)
 
 @Composable
-private fun CameraItem(badge: NavBadge?, onClick: () -> Unit) {
+private fun CameraItem(badge: NavBadge?, interactive: Boolean, onClick: () -> Unit) {
     val studio = com.mori.memorymap.feature.capture.studioStyle()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = animateFloatAsState(if (pressed) .88f else 1f,
         spring(dampingRatio = .62f, stiffness = 740f), label = "cameraPress")
+    val glint = remember { Animatable(0f) }
+    val motion = animatorScale() != 0f
+    val visible = interactive && tabShown()
+    LaunchedEffect(pressed, motion, visible) {
+        glint.snapTo(0f)
+        if (!pressed && motion && visible) {
+            delay(1_900)
+            glint.animateTo(1f, tween(780, easing = MoriMotion.EmphasizedDecelerate))
+        }
+    }
+    val lensFx = Modifier.drawWithContent {
+        drawContent()
+        val time = glint.value
+        if (time > 0f && time < 1f) {
+            val glow = sin(time * PI).toFloat().coerceIn(0f, 1f)
+            val point = Offset(size.width * (.25f + time * .54f), size.height * (.46f - time * .22f))
+            drawCircle(Color.White.copy(alpha = glow * .22f), 4.dp.toPx() * glow, point)
+            drawCircle(Color.White.copy(alpha = glow * .89f), 1.7.dp.toPx() * glow, point)
+        }
+    }
     val description = listOfNotNull(stringResource(R.string.nav_capture), badge?.description).joinToString(", ")
     val shape = RoundedCornerShape(20.dp)
-    val button = Modifier.size(56.dp).navBounds("camera", 2).tourTarget(TourTarget.Camera)
+    val input = if (!interactive) Modifier.clearAndSetSemantics {} else Modifier
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = description
                 role = Role.Button
                 onClick { onClick(); true }
             }
+    val button = Modifier.size(56.dp).navBounds("camera", 2).tourTarget(TourTarget.Camera).then(input)
             .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .shadow(4.dp, shape, ambientColor = MoriColorPrimitives.shadow.copy(alpha = .12f),
                 spotColor = MoriColorPrimitives.shadow.copy(alpha = .12f))
@@ -388,13 +440,13 @@ private fun CameraItem(badge: NavBadge?, onClick: () -> Unit) {
         val low = lerp(MoriColorPrimitives.deepWarm, Color.Black, .25f)
         Box(button.clip(shape).background(Brush.linearGradient(listOf(high, low)))
             .border(1.dp, Color.White.copy(alpha = .38f), shape), contentAlignment = Alignment.Center) {
-            Image(rememberVectorPainter(MoriIcons.Camera), null, Modifier.size(28.dp), colorFilter = ColorFilter.tint(CameraGlyph))
+            Image(rememberVectorPainter(MoriIcons.Camera), null, Modifier.size(28.dp).then(lensFx), colorFilter = ColorFilter.tint(CameraGlyph))
         }
     } else {
         Box(button.clip(shape).background(Brush.linearGradient(listOf(
             lerp(Color.Black, Color(studio.top), .69f), lerp(Color.Black, Color(studio.bottom), .58f))))
             .border(1.dp, Color(studio.accent).copy(alpha = .76f), shape), contentAlignment = Alignment.Center) {
-            com.mori.memorymap.feature.capture.StudioIconArt(studio, Modifier.size(30.dp))
+            com.mori.memorymap.feature.capture.StudioIconArt(studio, Modifier.size(30.dp).then(lensFx))
         }
     }
 }
@@ -422,46 +474,21 @@ private fun Modifier.navBounds(kind: String, index: Int): Modifier {
     return onGloballyPositioned { observer(NavMeasuredBounds(kind, index, it.boundsInRoot())) }
 }
 
-/** Navigation-only paint over the existing real backdrop renderer; no renderer or global token changes. */
+/** Match the dock's frosted paint from first to last frame, including when the map is still rendering new tiles. */
 @Composable
-private fun NavGlass(selected: Boolean, backdrop: CoreBackdropHandle, modifier: Modifier,
-    content: @Composable BoxScope.() -> Unit, response: () -> Float = { 0f }) {
-    val material = if (selected) CoreMaterials.interactive else CoreMaterials.floating
-    // Keyed on the palette too: the fill colours are tokens (UI20 4a).
-    val paint = remember(selected, MoriPalette.dark) {
-        CorePaint("navigation-liquid", CoreBaseFill.Solid(
-            if (selected) MoriColorPrimitives.softWarm else MoriColorPrimitives.cream,
-            if (selected) .30f else .54f),
-            if (selected) CorePaints.interactive.highlight else CorePaints.floating.highlight)
-    }
-    // The moving indicator is placed anew on every frame of its spring. Only whether the glass can be drawn is needed
-    // here, so the placement is read through derivedStateOf: the bar recomposes when that answer changes, not on every
-    // frame of the slide (Samsung, owner 2026-11-12: smoothness first). The glass itself re-reads it while drawing.
-    val placement = remember { mutableStateOf<CorePlacement?>(null) }
-    val density = LocalDensity.current
-    val usable by remember(material, backdrop, density) {
-        derivedStateOf {
-            val availability = CoreGlassGeometry.decide(MoriGlassQuality.sdkForGlass, material.optics, backdrop.snapshot,
-                placement.value, 999.dp, density, backdrop.pending)
-            availability is CoreAvailability.Supported || availability.transient
-        }
-    }
-    val responsePaint = Modifier.drawWithContent {
-        drawContent()
-        if (selected) drawRect(MoriColorPrimitives.cream.copy(alpha = .025f * response()))
-    }
-    val shell = modifier
+private fun NavGlass(selected: Boolean, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+    val fill = if (selected) MoriColorPrimitives.softWarm.copy(alpha = .57f)
+        else MoriColorPrimitives.cream.copy(alpha = .83f)
+    val sheen = MoriColorPrimitives.white
+    Box(modifier
         .then(if (!selected) Modifier.shadow(4.dp, NavCapsuleShape, clip = false,
             ambientColor = MoriColorPrimitives.shadow.copy(alpha = .10f),
             spotColor = MoriColorPrimitives.shadow.copy(alpha = .10f)) else Modifier)
         .clip(NavCapsuleShape)
-        .then(if (usable) responsePaint else Modifier.background(MoriColorPrimitives.cream, NavCapsuleShape))
-        .border(1.dp, Brush.verticalGradient(listOf(MoriColorPrimitives.white.copy(alpha = .60f),
-            MoriColorPrimitives.white.copy(alpha = .12f))), NavCapsuleShape)
-    // Core accepts a radius, not Shape: its bounded 999dp radius resolves to min(width,height)/2,
-    // exactly the same outline as NavCapsuleShape. This outer clip constrains every sublayer as well.
-    MoriCoreGlassSurface(paint, material, 999.dp, backdrop, { placement.value = it }, shell,
-        drawGlass = usable, gateContent = false, content = content)
+        .background(fill)
+        .background(Brush.verticalGradient(listOf(sheen.copy(alpha = if (MoriPalette.dark) .07f else .32f), Color.Transparent)))
+        .border(1.dp, Brush.verticalGradient(listOf(sheen.copy(alpha = .60f), sheen.copy(alpha = .12f))), NavCapsuleShape),
+        content = content)
 }
 
 /** Mori+ motion on the bar (2026-11-13): a warm gold trail and pale gold sparks. */
