@@ -50,6 +50,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,6 +72,7 @@ import com.mori.memorymap.feature.profile.BirthdayRoute
 import com.mori.memorymap.feature.profile.BirthdayViewModel
 import com.mori.memorymap.feature.settings.HelpScreen
 import com.mori.memorymap.feature.friends.ChatFeed
+import com.mori.memorymap.feature.friends.FriendsResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import com.mori.memorymap.feature.streak.ChatStreakBadge
@@ -97,7 +101,10 @@ import com.mori.memorymap.feature.settings.SettingsScreen
 import com.mori.memorymap.feature.settings.SettingsTarget
 import com.mori.memorymap.feature.settings.SyncSettingsScreen
 import com.mori.memorymap.feature.cloud.CloudServices
+import com.mori.memorymap.feature.cloud.CloudFailure
 import com.mori.memorymap.feature.memory.MemoryStores
+import com.mori.memorymap.feature.memory.PublishedMemoriesScreen
+import com.mori.memorymap.feature.memory.PublishedMemoryActionsViewModel
 import com.mori.memorymap.feature.friends.FriendManageScreen
 import com.mori.memorymap.feature.friends.SafetyScreen
 import com.mori.memorymap.feature.friends.SafetyViewModel
@@ -120,6 +127,8 @@ import com.mori.memorymap.feature.cloud.SyncSettingsViewModel
 import com.mori.memorymap.feature.settings.SettingsViewModel
 import com.mori.memorymap.designsystem.MORI_NOTICE_MILLIS
 import com.mori.memorymap.designsystem.MoriMotion
+import com.mori.memorymap.designsystem.MoriGlassQuality
+import com.mori.memorymap.designsystem.GlassTier
 import com.mori.memorymap.designsystem.MoriNotice
 import com.mori.memorymap.feature.auth.AuthRepository
 import com.mori.memorymap.feature.auth.ForgotPasswordScreen
@@ -233,14 +242,17 @@ fun MoriAppHost(
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val lock = remember(context) { SignOutLock.of(context) }
     val tourUid = authRepository.sessionUid().takeUnless { lock.locked }
-    val friendPins by key(tourUid) {
-        androidx.compose.runtime.produceState(emptyList<FriendMemoryPin>(), tourUid, lifecycle) {
-            if (tourUid != null) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-                try { environment.cloud().mapAlbum.visiblePins().collect { value = it } }
-                finally { value = emptyList() }
-            }
+    val publications = entryViewModel(navigation, state.stack.first()) {
+        com.mori.memorymap.feature.memory.PublishedMemoriesViewModel(context) { environment.cloud().mapAlbum }
+    }
+    val published by publications.state.collectAsState()
+    val feed = published.takeIf { it.account == tourUid } ?: com.mori.memorymap.feature.memory.PublishedFeed()
+    LaunchedEffect(tourUid, lifecycle, publications) {
+        if (tourUid != null) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            publications.observe(tourUid)
         }
     }
+    val friendPins = remember(feed.memories) { feed.memories.mapNotNull { it.asPin() } }
     val reactionFeed by key(tourUid) {
         androidx.compose.runtime.produceState(MapReactionFeed(), tourUid, lifecycle) {
             if (tourUid != null) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
@@ -257,25 +269,19 @@ fun MoriAppHost(
             finally { foregroundAt = Long.MAX_VALUE }
         }
     }
-    var seenPins by remember(context, tourUid) {
-        mutableStateOf(tourUid?.let { NavBadgeActivity.pinsSeen(context, it) }.orEmpty())
-    }
-    val unreadPins = remember(friendPins, seenPins) {
-        friendPins.mapNotNullTo(hashSetOf()) { pin -> pin.shareId.takeUnless { it in seenPins } }
+    val unreadPins = remember(feed.memories, feed.seen) {
+        feed.memories.mapNotNullTo(hashSetOf()) { post -> post.key.takeUnless { it in feed.seen } }
     }
     val pendingNotice by SocialNoticeOpen.pending.collectAsState()
-    val pinActivity = MapActivity(tourUid, reactionFeed, unreadPins,
-        openPin = pendingNotice.takeIf { state.top.route == AppRoute.MemoryMap && it?.kind == SocialNoticeKind.MapPhoto },
-        markPinSeen = { id ->
-        if (tourUid != null && id in unreadPins) {
-            seenPins = seenPins + id
-            NavBadgeActivity.seePins(context, tourUid, seenPins)
-        }
-    }, react = tourUid?.let { uid ->
-        { pin, emoji -> environment.cloud().mapAlbum.react(uid, pin, emoji) }
-    }, reply = tourUid?.let { uid ->
-        { pin, id, body -> val cloud = environment.cloud(); cloud.mapAlbum.reply(uid, pin, id, body, cloud.chat) }
-    })
+    val openPin = pendingNotice.takeIf { state.top.route == AppRoute.MemoryMap && it?.kind == SocialNoticeKind.MapPhoto }
+    val pinActivity = remember(tourUid, environment, publications, reactionFeed, unreadPins, openPin, feed) {
+        MapActivity(tourUid, reactionFeed, unreadPins, openPin, markPinSeen = publications::opened,
+            react = tourUid?.let { uid -> { pin, emoji -> environment.cloud().mapAlbum.react(uid, pin, emoji) } },
+            reply = tourUid?.let { uid -> { pin, id, body ->
+                val cloud = environment.cloud()
+                cloud.mapAlbum.reply(uid, pin, id, body, cloud.chat)
+            } }, feed = feed, viewers = tourUid?.let { uid -> { id -> environment.cloud().mapAlbum.peopleWhoViewed(uid, id) } })
+    }
     val memories by memoryRepository.memories.collectAsState()
     val history = remember(context) { HistorySeen.of(context) }
     val seenHistory by history.seen.collectAsState()
@@ -288,9 +294,9 @@ fun MoriAppHost(
     }
     val update by com.mori.memorymap.feature.control.DirectUpdates.prompt.collectAsState()
     val badges = if (session) NavBadges(
-        newPins = unreadPins.isNotEmpty() && state.top.route != AppRoute.MemoryMap,
+        newPins = friendPins.any { it.shareId in unreadPins } && state.top.route != AppRoute.MemoryMap,
         memories = timelineUnread,
-        newCameraPhotos = cameraUnread,
+        newCameraPhotos = cameraUnread || feed.memories.any { it.photo != null && it.key in unreadPins },
         friends = badgeActivity.messages + badgeActivity.requests,
         update = update != null,
     ) else NavBadges()
@@ -321,7 +327,7 @@ fun MoriAppHost(
     }
     LaunchedEffect(state.top.route) {
         if (lock.locked && state.top.route !in SIGNED_OUT_ROUTES) {
-            navigation.navigate(state.top.route, AppRoute.Onboarding, clearStack = true)
+            navigation.navigate(state.top.route, AppRoute.Login, clearStack = true)
         }
     }
     val invite by navigation.pendingInvite.collectAsState()
@@ -341,13 +347,20 @@ fun MoriAppHost(
                 SocialNoticeKind.Chat -> navigation.navigate(current.route, AppRoute.Chat, argument = target.key)
                 SocialNoticeKind.SharedMemory -> navigation.navigate(current.route, AppRoute.SharedMemoryView, argument = target.key)
                 SocialNoticeKind.Reaction -> navigation.navigate(current.route, AppRoute.MemoryDetail, argument = target.key)
-                SocialNoticeKind.MapPhoto -> navigation.navigate(current.route, AppRoute.MemoryMap)
+                SocialNoticeKind.MapPhoto -> {
+                    val post = feed.memories.firstOrNull { it.key == target.key }
+                    if (post?.location != null) navigation.navigate(current.route, AppRoute.MemoryMap)
+                    else if (post != null) {
+                        SocialNoticeOpen.clear(target)
+                        navigation.navigate(current.route, AppRoute.FriendMemories, argument = target.key)
+                    }
+                }
                 SocialNoticeKind.FriendRequest -> navigation.navigate(current.route, AppRoute.FriendRequests)
                 SocialNoticeKind.FriendAccepted -> navigation.navigate(current.route, AppRoute.Friends)
             }
         }
     }
-    LaunchedEffect(pendingNotice, tourUid, state.top.route) {
+    LaunchedEffect(pendingNotice, tourUid, state.top.route, feed.memories) {
         val target = pendingNotice ?: return@LaunchedEffect
         if (tourUid != target.uid) {
             if (tourUid != null || lock.locked) SocialNoticeOpen.clear(target)
@@ -419,10 +432,15 @@ fun MoriAppHost(
                     (slideOutHorizontally(page) { sign * it / 3 } + fadeOut(fade))
                 RouteMotion.Fade -> fadeIn(MoriMotion.smartAnimate()) togetherWith fadeOut(MoriMotion.smartAnimate())
             }
-        }, contentKey = { it.key }, label = "appRoute") { shownPage ->
+        }, modifier = Modifier.fillMaxSize().clipToBounds(), contentKey = { it.key }, label = "appRoute") { shownPage ->
             val entry = shownPage.entry
             val outgoing = transition.targetState != EnterExitState.Visible
-            Box(if (outgoing || tourStep != null) Modifier.clearAndSetSemantics {} else Modifier) {
+            val input = if (outgoing) Modifier.pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                }
+            } else Modifier
+            Box(input.then(if (outgoing || tourStep != null) Modifier.clearAndSetSemantics {} else Modifier)) {
                 // The camera plays its opening only when it is entered from another screen (not back from its preview).
                 // Read from [routes], not captured: a captured value changing on every tab switch would rebuild this
                 // content lambda and recompose every page shown.
@@ -437,14 +455,16 @@ fun MoriAppHost(
                         state.top.takeIf { it.tabGroup == entry.tabGroup }?.let { tab[0] = it }
                         // Built in advance while the user leaves the screen alone: the tabs this account can open.
                         val prewarm = remember(authRepository.hasActiveSession()) {
-                            listOf(MainTab.Timeline, MainTab.Friends, MainTab.Profile).map { mainTabRoute(it, authRepository) }
-                                .filter { it in MAIN_TABS }
+                            val routes = listOf(MainTab.Timeline, MainTab.Friends, MainTab.Profile)
+                                .map { mainTabRoute(it, authRepository) }.filter { it in MAIN_TABS }
+                            if (MoriGlassQuality.tier == GlassTier.Fallback) routes.take(1) else routes
                         }
                         KeptTabs(tab[0], prewarm) { kept ->
                             CompositionLocalProvider(LocalTourTargets provides
                                 reportTourTarget.takeIf { kept.route == AppRoute.MemoryMap && tourStep != null }) {
                                 GuidedScreen(guideSurface(kept.route, guidePlus),
-                                    routeGuidesEnabled && !outgoing && kept.route == state.top.route) {
+                                    routeGuidesEnabled && !outgoing && kept.route == state.top.route,
+                                    replayOnly = kept.route == AppRoute.MemoryMap) {
                                     RouteContent(kept, navigation, onboarding, authRepository, memoryRepository, captures, placeNames)
                                 }
                             }
@@ -456,10 +476,14 @@ fun MoriAppHost(
                         val homeSurface = "$routeSurface/home"
                         GuidedScreen(if (homeOnly) homeSurface else routeSurface,
                             routeGuidesEnabled && !outgoing && entry.id == state.top.id &&
-                                entry.route != AppRoute.Onboarding && (guidePlus || entry.route !in plusGuideRoutes),
+                                entry.route !in SIGNED_OUT_ROUTES && entry.route !in AUTH_PERMISSION_ROUTES &&
+                                (guidePlus || entry.route !in plusGuideRoutes),
                             onlyLesson = "camera_home".takeIf { homeOnly },
                             onFinished = { if (camera && !homeOnly) screenGuides.finish(homeSurface) }) {
-                            RouteContent(entry, navigation, onboarding, authRepository, memoryRepository, captures, placeNames)
+                            androidx.compose.runtime.CompositionLocalProvider(com.mori.memorymap.feature.memory.LocalPlaceNameControl
+                                provides (placeNames as? com.mori.memorymap.feature.memory.PlaceNameControl)) {
+                                RouteContent(entry, navigation, onboarding, authRepository, memoryRepository, captures, placeNames)
+                            }
                         }
                     }
                 }
@@ -558,8 +582,7 @@ private fun RouteContent(
     val provided = LocalMoriHostEnvironment.current
     val environment = remember(context, provided) { provided ?: MoriHostEnvironment.of(context) }
     @Composable fun memoryRecipients() = entryViewModel(navigation, entry) {
-        com.mori.memorymap.feature.memory.MemoryRecipients(environment.cloud().friends, environment.cloud().safety, memories,
-            album = environment.cloud().mapAlbum)
+        com.mori.memorymap.feature.memory.MemoryRecipients(environment.cloud().friends, memories, environment.cloud().mapAlbum)
     }
     // Read before the capture is consumed: only "Thêm vào ký ức" needs it, and it is one stat of a private file.
     val capturedAt = remember(entry.id) {
@@ -569,9 +592,21 @@ private fun RouteContent(
         if (repository.hasActiveSession() && navigation.state.value.top.id == entry.id) {
             SignOutLock.of(context).unlock()
             val uid = repository.sessionUid()
-            if (newAccount && uid != null) FeatureTourProgress(context).inviteNewAccount(uid)
+            val created = newAccount && uid != null
+            uid?.let { ScreenGuideProgress(context, it).authenticated(created) }
+            if (created) {
+                FeatureTourProgress(context).inviteNewAccount(checkNotNull(uid))
+                onboarding.startNewAccount()
+            } else {
+                navigation.featureTourStep(null)
+                uid?.let {
+                    com.mori.memorymap.feature.plus.MoriPlusStatus.of(context).skipRestoredWelcome(it)
+                    val tour = FeatureTourProgress(context)
+                    if (tour.isPending(it)) tour.finish(it)
+                }
+            }
             applyAccountAppearance(context, uid)
-            navigation.navigate(route, AppRoute.Permission, clearStack = true)
+            navigation.navigate(route, AppNavigator.afterAuthentication(created), clearStack = true)
         }
     }
     when (route) {
@@ -586,6 +621,17 @@ private fun RouteContent(
                     navigation.navigate(route, AppRoute.Login, clearStack = true)
                     navigation.navigate(AppRoute.Login, AppRoute.Register)
                 }
+                OnboardingExit.AccountSetup -> Unit
+            }
+        }
+        AppRoute.NewAccountIntroduction -> {
+            val uid = repository.sessionUid()
+            val eligible = uid != null && !SignOutLock.of(context).locked && FeatureTourProgress(context).isPending(uid)
+            if (eligible) OnboardingRoute(onboarding) { exit ->
+                if (exit == OnboardingExit.AccountSetup) navigation.navigate(route, AppRoute.Permission, clearStack = true)
+            } else LaunchedEffect(uid) {
+                val target = if (uid != null && !SignOutLock.of(context).locked) AppRoute.MemoryMap else AppRoute.Login
+                navigation.navigate(route, target, clearStack = true)
             }
         }
         AppRoute.Register -> RegisterScreen(
@@ -656,6 +702,7 @@ private fun RouteContent(
             },
             // A real map's marker (not drawn by the illustration) opens that memory.
             onOpenMemory = { id -> navigation.navigate(route, AppRoute.MemoryDetail, argument = id) },
+            onRequestPlace = { placeNames?.request(it) },
             friendMemories = LocalFriendMemoryPins.current,
             onPlus = { destination -> openPlus(context, navigation, route, destination) },
             // UI09: MapLibre on the Vietmap style when this build has a map key, else the labelled illustration.
@@ -667,11 +714,14 @@ private fun RouteContent(
                 com.mori.memorymap.feature.live.LiveLocationViewModel(environment.cloud().live, environment.cloud().friends,
                     onSharingChanged = { com.mori.memorymap.feature.live.LiveLocationService.setSharing(context, it) })
             },
+            // The road really taken (owner request 2026-12-03): recorded on this device, with or without an account.
+            journey = entryViewModel(navigation, entry) { com.mori.memorymap.feature.journey.JourneyViewModel(context) },
         )
         AppRoute.Import -> {
             val library = remember(context, environment) { environment.photoLibrary ?: MediaStorePhotoLibrary(context.contentResolver) }
             ImportScreen(
-                entryViewModel(navigation, entry) { ImportViewModel(library, memories, navigation.drafts(route)) },
+                entryViewModel(navigation, entry) { ImportViewModel(library, memories, navigation.drafts(route),
+                    placeNames = placeNames as? com.mori.memorymap.feature.memory.PlaceNamer) },
                 recipients = memoryRecipients(),
                 thumbnail = library::thumbnail,
                 onLeave = { navigation.back(route) },
@@ -690,7 +740,7 @@ private fun RouteContent(
             onBack = { navigation.navigate(route, AppRoute.MemoryMap) },
             onOpen = { target -> settingsRoute(target)?.let { navigation.navigate(route, it) } },
             // UI06 behaviour kept (Figma goes to Login; owner to decide): the guest Memory Map replaces the stack.
-            onSignedOut = { signedOutToOnboarding(navigation, route, onboarding, SignOutLock.of(context), AccountTraces.of(context)) },
+            onSignedOut = { signedOutToLogin(navigation, route, SignOutLock.of(context), AccountTraces.of(context)) },
         )
         // UI15 C: the three Settings targets. Back (Figma → 42:1781) returns to the screen below: Settings, or Profile
         // for Privacy opened from its own row.
@@ -708,7 +758,7 @@ private fun RouteContent(
             },
             onBack = { navigation.back(route) },
             // Account deleted: as a sign-out, the guest Memory Map replaces the stack.
-            onSignedOut = { signedOutToOnboarding(navigation, route, onboarding, SignOutLock.of(context), AccountTraces.of(context)) },
+            onSignedOut = { signedOutToLogin(navigation, route, SignOutLock.of(context), AccountTraces.of(context)) },
             onCloseFriends = { navigation.navigate(route, AppRoute.CloseFriends) },
             onBlocked = { navigation.navigate(route, AppRoute.BlockedUsers) },
             onExport = { navigation.navigate(route, AppRoute.DataExport) },
@@ -746,7 +796,7 @@ private fun RouteContent(
                 navigation.featureTourStep(0)
                 navigation.navigate(route, AppRoute.MemoryMap)
             }) else null, onScreenGuides = LocalScreenGuideProgress.current?.let { progress ->
-                { progress.replayAll(); navigation.navigate(route, AppRoute.MemoryMap) }
+                { progress.replayAll(guideSurface(AppRoute.MemoryMap, plusOn)); navigation.navigate(route, AppRoute.MemoryMap) }
             })
         AppRoute.Licenses -> OpenSourceLicensesScreen(onBack = { navigation.back(route) })
         AppRoute.CameraStudio -> {
@@ -818,12 +868,38 @@ private fun RouteContent(
             onSelect = { tab -> navigation.navigate(route, mainTabRoute(tab, repository)) },
             onInvite = { navigation.navigate(route, AppRoute.FriendInvite) },
             onRequests = { navigation.navigate(route, AppRoute.FriendRequests) },
+            onGroups = { navigation.navigate(route, AppRoute.GroupChats) },
             // Owner 2026-11-16: a friend opens the conversation at once; the rest is in the chat's header.
             onFriend = { friend -> navigation.navigate(route, AppRoute.Chat, argument = friend.pairId) },
             onBlockFriend = { pair -> navigation.navigate(route, AppRoute.BlockFriend, argument = pair) },
             onManageBlocked = { navigation.navigate(route, AppRoute.BlockedUsers) },
+            onOpenMemoryFeed = { id -> navigation.navigate(route, AppRoute.FriendMemories, argument = id) },
             onPlus = { destination -> openPlus(context, navigation, route, destination) },
+            // Owner 2026-12-03: groups sit in the same chat list; a new group opens right away.
+            groups = entryViewModel(navigation, entry) {
+                val cloud = environment.cloud()
+                com.mori.memorymap.feature.friends.GroupChatViewModel(null, cloud.groupChat, cloud.friends, navigation.drafts(route),
+                    cloud.uid()?.let { com.mori.memorymap.feature.friends.GroupLocalStore(context, it) })
+            },
+            onOpenGroup = { id -> navigation.navigate(route, AppRoute.GroupChat, argument = id) },
+            onManageFriend = { pair -> navigation.navigate(route, AppRoute.FriendManage, argument = pair) },
+            onReportFriend = { pair -> navigation.navigate(route, AppRoute.ReportFriend, argument = pair) },
         )
+        AppRoute.GroupChats, AppRoute.GroupChat -> {
+            val vm = entryViewModel(navigation, entry) {
+                val cloud = environment.cloud()
+                com.mori.memorymap.feature.friends.GroupChatViewModel(entry.argument, cloud.groupChat, cloud.friends, navigation.drafts(route),
+                    cloud.uid()?.let { com.mori.memorymap.feature.friends.GroupLocalStore(context, it) })
+            }
+            // Mori Admin can pause group chats (Bật/tắt tính năng); the app follows within seconds.
+            com.mori.memorymap.feature.control.PausableFeature(com.mori.memorymap.feature.control.CoreFeatureFlags.GROUP_CHATS,
+                stringResource(R.string.groups_title), onBack = { navigation.back(route) }) {
+            if (route == AppRoute.GroupChats) com.mori.memorymap.feature.friends.GroupInboxScreen(
+                vm, onBack = { navigation.back(route) },
+                onOpen = { id -> navigation.navigate(route, AppRoute.GroupChat, argument = id) },
+            ) else com.mori.memorymap.feature.friends.GroupThreadScreen(vm) { navigation.back(route) }
+            }
+        }
         AppRoute.FriendInvite -> {
             val vm = entryViewModel(navigation, entry) {
                 InviteViewModel(environment.cloud().friends, drafts = navigation.drafts(route))
@@ -836,7 +912,39 @@ private fun RouteContent(
                     navigation.inviteOpened(it)
                 }
             }
-            InviteScreen(vm, onBack = { navigation.back(route) })
+            InviteScreen(vm, onBack = { navigation.back(route) },
+                onMoriTap = { navigation.navigate(route, AppRoute.MoriTap) },
+                onInviteMethod = { navigation.navigate(route, friendInviteRoute(it)) })
+        }
+        AppRoute.FriendInviteQr, AppRoute.FriendInviteCode, AppRoute.FriendInviteLink -> {
+            val method = when (route) {
+                AppRoute.FriendInviteQr -> com.mori.memorymap.feature.friends.InviteMethod.Qr
+                AppRoute.FriendInviteCode -> com.mori.memorymap.feature.friends.InviteMethod.Code
+                else -> com.mori.memorymap.feature.friends.InviteMethod.Link
+            }
+            val vm = entryViewModel(navigation, entry) {
+                InviteViewModel(environment.cloud().friends, drafts = navigation.drafts(route))
+            }
+            InviteScreen(vm, onBack = { navigation.back(route) }, method = method)
+        }
+        AppRoute.MoriTap -> {
+            val model = entryViewModel(navigation, entry) {
+                val cloud = environment.cloud()
+                com.mori.memorymap.feature.friends.tap.MoriTapViewModel(cloud.moriTap, { cloud.uid() != null })
+            }
+            val stack by navigation.state.collectAsState()
+            // Mori Admin can pause Mori Tap (NFC) like any other feature.
+            com.mori.memorymap.feature.control.PausableFeature(com.mori.memorymap.feature.control.CoreFeatureFlags.MORI_TAP,
+                stringResource(R.string.mori_tap_name), onBack = { navigation.back(route) }) {
+            com.mori.memorymap.feature.friends.tap.MoriTapScreen(
+                model, current = stack.top.id == entry.id,
+                onBack = { navigation.back(route) },
+                onChat = { pair -> navigation.navigate(route, AppRoute.Chat, argument = pair) },
+                onProfile = { pair -> navigation.navigate(route, AppRoute.FriendManage, argument = pair) },
+                onRequests = { navigation.navigate(route, AppRoute.FriendRequests) },
+                onInviteMethod = { navigation.navigate(route, friendInviteRoute(it)) },
+            )
+            }
         }
         AppRoute.FriendRequests -> RequestsScreen(
             entryViewModel(navigation, entry) { RequestsViewModel(environment.cloud().friends) },
@@ -923,6 +1031,13 @@ private fun RouteContent(
                     }
                 },
                 streakBadge = { ChatStreakBadge(streak) { navigation.navigate(route, AppRoute.ChatStreak, argument = pair) } },
+                // Owner 2026-12-03: seen, typing, edit, forward, search, photos, nicknames, active status.
+                extras = entryViewModel(navigation, entry) {
+                    val cloud = environment.cloud()
+                    com.mori.memorymap.feature.friends.ChatExtrasViewModel(pair, cloud.uid(),
+                        com.mori.memorymap.feature.friends.ChatExtrasRepository(cloud.uid), cloud.chat, cloud.friends, cloud.groupChat, context)
+                },
+                myUid = environment.cloud().uid(),
             )
         }
         AppRoute.ChatStreak -> ChatStreakRoute(
@@ -977,8 +1092,30 @@ private fun RouteContent(
             onPlus = { destination -> openPlus(context, navigation, route, destination) },
             // Signed out (here or elsewhere): the guest Memory Map replaces the stack, so no route that needs a session
             // and none of its drafts remain. Memories on this device are untouched.
-            onSignedOut = { signedOutToOnboarding(navigation, route, onboarding, SignOutLock.of(context), AccountTraces.of(context)) },
+            onSignedOut = { signedOutToLogin(navigation, route, SignOutLock.of(context), AccountTraces.of(context)) },
         )
+        AppRoute.FriendMemories -> {
+            val activity = LocalMapActivity.current
+            val react = activity.react
+            val reply = activity.reply
+            val model = entryViewModel(navigation, entry) {
+                PublishedMemoryActionsViewModel(
+                    writeReaction = { memory, emoji ->
+                        react?.invoke(memory, emoji)
+                            ?: FriendsResult.Failed(CloudFailure.PermissionDenied)
+                    },
+                    sendReply = { memory, id, body ->
+                        reply?.invoke(memory, id, body)
+                            ?: FriendsResult.Failed(CloudFailure.PermissionDenied)
+                    },
+                )
+            }
+            PublishedMemoriesScreen(entry.argument, model,
+                onBack = { navigation.back(route) }, onMap = { key ->
+                    repository.sessionUid()?.let { uid -> SocialNoticeTarget.read(uid, SocialNoticeKind.MapPhoto.wire, key) }
+                        ?.let(SocialNoticeOpen::enqueue)
+                })
+        }
         AppRoute.Capture -> CaptureScreen(
             entryViewModel(navigation, entry) {
                 CaptureViewModel(memories, captures, auth = repository, friends = environment.cloud().friends,
@@ -991,10 +1128,10 @@ private fun RouteContent(
                     CaptureDestination.Gallery -> AppRoute.Import
                     CaptureDestination.Friends -> mainTabRoute(MainTab.Friends, repository)
                     CaptureDestination.Profile -> mainTabRoute(MainTab.Profile, repository)
-                    CaptureDestination.Timeline -> AppRoute.Timeline
                     CaptureDestination.Invite -> AppRoute.FriendInvite
                     CaptureDestination.Studio -> AppRoute.CameraStudio
-                })
+                    CaptureDestination.FriendMemories -> AppRoute.FriendMemories
+                }, argument = "latest".takeIf { destination == CaptureDestination.FriendMemories })
             },
             onOpenFriend = { friend -> navigation.navigate(route, AppRoute.FriendManage, argument = friend.pairId) },
             onSelectTab = { tab -> if (tab != MainTab.Capture) navigation.navigate(route, mainTabRoute(tab, repository)) },
@@ -1004,7 +1141,8 @@ private fun RouteContent(
                 MemoryComposerViewModel(checkNotNull(entry.argument), captures, memories, navigation.drafts(route),
                     onCaptureSaved = { saved ->
                         environment.streak().photo.recordCapture(saved.id, saved.createdAtMillis, System.currentTimeMillis())
-                    }, clipLength = ::clipMillis, capturePlace = { at -> com.mori.memorymap.feature.capture.capturePlace(context, at) })
+                    }, clipLength = ::clipMillis, capturePlace = { at -> com.mori.memorymap.feature.capture.capturePlace(context, at) },
+                    capturePlaceUpdates = { at -> com.mori.memorymap.feature.capture.capturePlaceUpdates(context, at) })
             },
             recipients = memoryRecipients(),
             onRetake = { navigation.back(route) },
@@ -1025,7 +1163,9 @@ private fun RouteContent(
                 MemoryComposerViewModel(checkNotNull(entry.argument), captures, memories, navigation.drafts(route),
                     onCaptureSaved = { saved ->
                         environment.streak().photo.recordCapture(saved.id, saved.createdAtMillis, System.currentTimeMillis())
-                    }, clipLength = ::clipMillis, capturePlace = { at -> com.mori.memorymap.feature.capture.capturePlace(context, at) })
+                    }, clipLength = ::clipMillis, capturePlace = { at -> com.mori.memorymap.feature.capture.capturePlace(context, at) },
+                    capturePlaceUpdates = { at -> com.mori.memorymap.feature.capture.capturePlaceUpdates(context, at) },
+                    placeNames = placeNames as? com.mori.memorymap.feature.memory.PlaceNamer)
             },
             recipients = memoryRecipients(),
             onBack = { navigation.back(route) },
@@ -1089,19 +1229,18 @@ private fun RouteContent(
 
 /** The bottom-navigation tabs (the camera shows the bar too since UI17 G): moving between them is sideways (UI17 I). */
 internal val TAB_ROUTES = setOf(AppRoute.MemoryMap, AppRoute.Timeline, AppRoute.Capture, AppRoute.Friends, AppRoute.Profile)
-private val AUTH_PERMISSION_ROUTES = setOf(AppRoute.Permission, AppRoute.PermissionLocation, AppRoute.PermissionNotifications,
+private val AUTH_PERMISSION_ROUTES = setOf(AppRoute.NewAccountIntroduction, AppRoute.Permission, AppRoute.PermissionLocation, AppRoute.PermissionNotifications,
     AppRoute.PermissionCamera, AppRoute.PermissionMicrophone)
 
-/** Clear the old account's routes before showing the introduction again. */
-internal fun signedOutToOnboarding(navigation: AppNavViewModel, from: AppRoute, onboarding: OnboardingViewModel,
+/** Clear the old account's routes before showing Login. */
+internal fun signedOutToLogin(navigation: AppNavViewModel, from: AppRoute,
     lock: SignOutLock, traces: AccountTraces) {
     if (navigation.state.value.top.route != from) return
     lock.lock()
     navigation.pendingInvite.value?.let(navigation::inviteOpened)
     navigation.featureTourStep(null)
     traces.clear()
-    onboarding.restart()
-    navigation.navigate(from, AppRoute.Onboarding, clearStack = true)
+    navigation.navigate(from, AppRoute.Login, clearStack = true)
 }
 
 /** Route of a Settings row's Figma reaction; null for a row that is not a button. */
@@ -1163,6 +1302,12 @@ private inline fun <reified VM : ViewModel> entryViewModel(
 }
 
 /** Honest notice text for a contract destination that is not built yet (no fake screen, no silent tap). */
+private fun friendInviteRoute(method: com.mori.memorymap.feature.friends.InviteMethod): AppRoute = when (method) {
+    com.mori.memorymap.feature.friends.InviteMethod.Qr -> AppRoute.FriendInviteQr
+    com.mori.memorymap.feature.friends.InviteMethod.Code -> AppRoute.FriendInviteCode
+    com.mori.memorymap.feature.friends.InviteMethod.Link -> AppRoute.FriendInviteLink
+}
+
 private fun unavailableText(route: AppRoute): Int = when (route) {
     // UI20 5: the only route still reported — other audiences need shared photo storage (BLOCKED in the Figma table).
     AppRoute.Audience -> R.string.unavailable_audience
