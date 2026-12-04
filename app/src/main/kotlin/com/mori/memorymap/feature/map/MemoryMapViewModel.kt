@@ -41,8 +41,14 @@ data class MemoryMapUiState(
     val locateNotice: Int = 0,
     /** Serial of the B.7 "Đã lưu ký ức" feedback (0 = none): set when a memory was durably saved. */
     val savedFeedback: Int = 0,
-    /** Who sees the memory just saved (the toast says it; owner 2026-11-16). */
+    /**
+     * Who sees the memory just saved (the toast says it; owner 2026-11-16). It follows the stored memory: a capture
+     * shared with friends is saved private first and becomes Friends/Close friends only once the share is
+     * acknowledged, so the toast never claims a share that did not happen, nor misses one that did.
+     */
     val savedAudience: com.mori.memorymap.feature.memory.Audience = com.mori.memorymap.feature.memory.Audience.Private,
+    /** Id of the memory the toast is about (null = none). */
+    val savedMemoryId: String? = null,
     /** What a map provider would draw: pins of the memories with an attached location, and the last camera. */
     val canvas: MemoryMapCanvasState = MemoryMapCanvasState(),
     /** What the map reported (the illustration never reports: Ready). */
@@ -126,11 +132,15 @@ class MemoryMapViewModel(
                         capsules = list.orEmpty().filter { memory -> memory.sealed },
                         onThisDay = onThisDayNow(),
                         filterSheet = it.filterSheet?.let { sheet -> sheetFor(sheet.draft) },
-                        clusterSheet = clusterIds?.let { ids -> clusterSheetOf(memories, ids) })
+                        clusterSheet = clusterIds?.let { ids -> clusterSheetOf(memories, ids) },
+                        savedAudience = it.savedMemoryId?.let { id -> list.orEmpty().firstOrNull { m -> m.id == id }?.audience }
+                            ?: it.savedAudience)
                 }
             }
         }
-        viewModelScope.launch { repository.saved.collect { m -> local.update { it.copy(savedFeedback = it.savedFeedback + 1, savedAudience = m.audience) } } }
+        viewModelScope.launch { repository.saved.collect { m ->
+            local.update { it.copy(savedFeedback = it.savedFeedback + 1, savedAudience = m.audience, savedMemoryId = m.id) }
+        } }
         viewModelScope.launch {
             shared.applied.collect { filter ->
                 local.update { it.copy(filter = filter, canvas = it.canvas.copy(pins = pinsFor(filter))) }
