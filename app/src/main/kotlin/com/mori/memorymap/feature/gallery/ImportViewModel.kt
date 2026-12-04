@@ -17,6 +17,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -85,6 +88,7 @@ class ImportViewModel(
     private val io: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
     /** The default from Quyền riêng tư; a choice made here is kept with the drafts. */
     defaultAudience: com.mori.memorymap.feature.memory.Audience = com.mori.memorymap.feature.memory.Audience.Private,
+    placeNames: com.mori.memorymap.feature.memory.PlaceNamer? = null,
 ) : ViewModel(scope) {
     private val local = MutableStateFlow(ImportUiState(selection = PhotoSelection(decode(drafts?.get(SELECTION))),
         audience = defaultAudience))
@@ -95,6 +99,12 @@ class ImportViewModel(
         local.update { it.copy(audience = audience) }
     }
     val state: StateFlow<ImportUiState> = local.asStateFlow()
+    internal val placeLookup = placeNames?.preview(state.map {
+        (it.step as? ImportStep.Suggest)?.let { step -> step.suggestion.location?.takeIf { step.keepLocation } }
+    })?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), com.mori.memorymap.feature.memory.PlaceLookup.Unavailable)
+        ?: MutableStateFlow<com.mori.memorymap.feature.memory.PlaceLookup>(
+            com.mori.memorymap.feature.memory.PlaceLookup.Unavailable,
+        ).asStateFlow()
 
     /** C.4 "Chỉnh sửa" (UI17 L): the memory's name and note, kept in [drafts] like C.5's. */
     val title = TextFieldState(drafts?.get(TITLE).orEmpty())
