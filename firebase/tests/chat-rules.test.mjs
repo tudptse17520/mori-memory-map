@@ -201,3 +201,34 @@ test('long voice stays private until sent, then follows recall and hide', async 
   await assertFails(getDoc(doc(db(B),path)));
   await assertSucceeds(deleteDoc(doc(db(A),path)));
 });
+
+test('edits within fifteen minutes, read and typing markers, nicknames and active status', async () => {
+  await friends(AB);
+  const m = (uid, id) => doc(db(uid), `conversations/${AB}/messages/${id}`);
+  await allow('edit', 'send', () => setDoc(m(A, 'e1'), message(A)));
+  await allow('edit', 'the sender edits', () => updateDoc(m(A, 'e1'), { text: 'Đã sửa', editedAt: serverTimestamp() }));
+  await deny('edit', 'the friend edits', () => updateDoc(m(B, 'e1'), { text: 'Không', editedAt: serverTimestamp() }));
+  await deny('edit', 'empty text', () => updateDoc(m(A, 'e1'), { text: '', editedAt: serverTimestamp() }));
+  await deny('edit', 'other fields', () => updateDoc(m(A, 'e1'), { text: 'x', editedAt: serverTimestamp(), fromUid: B }));
+  await allow('edit', 'voice send', () => setDoc(m(A, 'e2'), message(A, { text: '', voice: Bytes.fromUint8Array(new Uint8Array(10)), voiceMillis: 1000 })));
+  await deny('edit', 'voice stays as sent', () => updateDoc(m(A, 'e2'), { text: 'chữ', editedAt: serverTimestamp() }));
+  const p = (uid, who) => doc(db(uid), `conversations/${AB}/presence/${who}`);
+  await allow('presence', 'own read marker', () => setDoc(p(A, A), { readAt: serverTimestamp() }));
+  await allow('presence', 'own typing marker', () => updateDoc(p(A, A), { typingAt: serverTimestamp() }));
+  await deny('presence', 'someone else\'s marker', () => setDoc(p(A, B), { readAt: serverTimestamp() }));
+  await deny('presence', 'a made-up time', () => setDoc(p(B, B), { readAt: new Date(0) }));
+  await allow('presence', 'the friend reads it', () => getDoc(p(B, A)));
+  await deny('presence', 'an outsider reads it', () => getDoc(p(C, A)));
+  const n = (uid, who) => doc(db(uid), `conversations/${AB}/nicknames/${who}`);
+  await allow('nickname', 'name the friend', () => setDoc(n(A, B), { nick: 'Bống', by: A, at: serverTimestamp() }));
+  await allow('nickname', 'name myself', () => setDoc(n(A, A), { nick: 'An', by: A, at: serverTimestamp() }));
+  await deny('nickname', 'an outsider uid', () => setDoc(n(A, C), { nick: 'X', by: A, at: serverTimestamp() }));
+  await deny('nickname', 'too long', () => setDoc(n(A, B), { nick: 'x'.repeat(41), by: A, at: serverTimestamp() }));
+  await deny('nickname', 'an outsider reads', () => getDoc(n(C, B)));
+  const live = (uid, who) => doc(db(uid), `presence/${who}`);
+  await allow('active', 'own status', () => setDoc(live(A, A), { activeAt: serverTimestamp() }));
+  await allow('active', 'a friend sees it', () => getDoc(live(B, A)));
+  await deny('active', 'a stranger does not', () => getDoc(live(C, A)));
+  await deny('active', 'not for someone else', () => setDoc(live(B, A), { activeAt: serverTimestamp() }));
+  await allow('active', 'switch it off', () => deleteDoc(live(A, A)));
+});
