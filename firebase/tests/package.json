@@ -2,7 +2,7 @@
   "name": "mori-firestore-rules-tests",
   "private": true,
   "scripts": {
-    "test": "node --test social-safety.test.mjs admin.test.mjs anonymous.test.mjs chat-rules.test.mjs live-rules.test.mjs social-rules.test.mjs account-cleanup.test.mjs profile-rules.test.mjs chat-style.test.mjs profile-admin.test.mjs"
+    "test": "node --test social-safety.test.mjs admin.test.mjs anonymous.test.mjs chat-rules.test.mjs live-rules.test.mjs social-rules.test.mjs account-cleanup.test.mjs profile-rules.test.mjs chat-style.test.mjs profile-admin.test.mjs mori-tap.test.mjs group-chats.test.mjs journeys.test.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "3.0.4",
