@@ -32,13 +32,14 @@ fun OnboardingRoute(viewModel: OnboardingViewModel, onExit: (OnboardingExit) -> 
         }
     }
     BackHandler(enabled = OnboardingReducer.handlesBack(state)) { viewModel.onEvent(OnboardingEvent.Back) }
-    OnboardingFlow(state.stage, viewModel::onSplashShown, viewModel::onEvent)
+    OnboardingFlow(state.stage, viewModel::onSplashShown, viewModel::onEvent, state.firstAccount)
 }
 
 /** Splash → onboarding uses the shared SMART_ANIMATE rule; the frame background is common and stays put. */
 @Composable
-internal fun OnboardingFlow(stage: OnboardingStage, onSplashShown: () -> Unit, onEvent: (OnboardingEvent) -> Unit) {
-    Box(Modifier.fillMaxSize().onboardingBackground()) {
+internal fun OnboardingFlow(stage: OnboardingStage, onSplashShown: () -> Unit, onEvent: (OnboardingEvent) -> Unit,
+    firstAccount: Boolean) {
+    Box(Modifier.fillMaxSize().auroraBackground()) {
         AnimatedContent(stage, transitionSpec = {
             fadeIn(MoriMotion.smartAnimate()) togetherWith fadeOut(MoriMotion.smartAnimate())
         }, contentKey = { if (it is OnboardingStage.Page) "pages" else it }, label = "onboardingStage") { shown ->
@@ -51,7 +52,7 @@ internal fun OnboardingFlow(stage: OnboardingStage, onSplashShown: () -> Unit, o
                         onFinish = { onEvent(OnboardingEvent.FilmFinished) },
                         onSkip = { onEvent(OnboardingEvent.FilmSkipped) },
                     )
-                    is OnboardingStage.Page -> OnboardingScreen(shown.index, onEvent)
+                    is OnboardingStage.Page -> OnboardingScreen(shown.index, onEvent, firstAccount = firstAccount)
                 }
             }
         }

@@ -188,7 +188,9 @@
     <!-- UI17 D: place-name consent (owner decision; no Figma row/dialog: suy diễn, chờ duyệt). -->
     <string name="settings_place_names">Tên địa điểm</string>
     <string name="settings_place_names_on">Tìm địa chỉ gần nơi chụp</string>
-    <string name="place_near">Gần %s</string>
+    <string name="place_address_unavailable">Chưa tìm được địa chỉ</string>
+    <string name="place_address_searching">Đang tìm địa chỉ…</string>
+    <string name="place_address_disabled">Tên địa điểm đang tắt</string>
     <string name="settings_place_names_off">Tắt</string>
     <string name="settings_place_names_unknown">Chưa chọn</string>
     <string name="place_consent_title">Hiện tên địa điểm?</string>
@@ -245,6 +247,8 @@
     <string name="privacy_fact_map">Bản đồ dùng dữ liệu của Vietmap.</string>
     <string name="privacy_fact_places">Nếu bạn cho phép tìm tên địa điểm, Android có thể gửi tọa độ đến dịch vụ tìm địa chỉ. Bạn có thể tắt trong Cài đặt.</string>
     <string name="privacy_fact_account">Tài khoản (tên, email) do Firebase Authentication của Google quản lý.</string>
+    <string name="privacy_background_always">Luôn luôn · Hành trình</string>
+    <string name="privacy_fact_journey">Khi bạn bật Hành trình, Mori ghi vị trí liên tục, kể cả khi app đóng, để vẽ đường bạn đã đi. Đường đi lưu trên điện thoại và trong tài khoản; bạn bè chỉ thấy khi bạn cho phép. Vietmap có thể nhận đường đi để khớp với bản đồ.</string>
     <string name="privacy_delete_account">Xóa tài khoản</string>
     <string name="privacy_delete_keeps">Tệp ký ức vẫn nằm trên máy. Bạn sẽ mất quyền mở chúng trong Mori sau khi xóa tài khoản.</string>
     <!-- UI15 C4: Appearance preference 1076:3828. -->
@@ -398,6 +402,8 @@
     <string name="map_notifications">Thông báo</string>
     <string name="map_import">Nhập ảnh</string>
     <string name="map_locate">Vị trí của tôi</string>
+    <string name="map_tray_open">Mở năm, chuỗi ảnh và hành trình</string>
+    <string name="map_tray_close">Đóng</string>
     <plurals name="map_summary_count">
         <item quantity="other">%1$d · %2$d ký ức</item>
     </plurals>
@@ -452,7 +458,7 @@
     <string name="capture_flash_auto_mark">A</string>
     <string name="capture_history">Lịch sử</string>
     <plurals name="capture_history_recent">
-        <item quantity="other">Lịch sử, %1$d ký ức mới chưa xem</item>
+        <item quantity="other">Ký ức bạn bè, %1$d ký ức mới chưa xem</item>
     </plurals>
     <string name="capture_friends_list">Danh sách bạn bè</string>
     <string name="capture_friends_none">Bạn chưa có bạn bè nào trên Mori.</string>
@@ -465,11 +471,15 @@
     <string name="preview_more">Thêm tùy chọn</string>
     <string name="preview_retake">Chụp lại</string>
     <string name="preview_save">Lưu</string>
+    <string name="preview_save_private">Lưu riêng tư</string>
     <string name="preview_add_to_memory">Thêm vào ký ức</string>
     <string name="preview_create_memory">Tạo ký ức mới</string>
     <!-- B.5 Create Memory 32:545, B.6 Saving Memory 32:596, B.7 Feedback/Toast 32:650. -->
     <string name="memory_back">Quay lại</string>
     <string name="memory_create_title">Tạo ký ức</string>
+    <string name="memory_editor_story">Câu chuyện</string>
+    <string name="memory_editor_location">Nơi chụp</string>
+    <string name="memory_editor_privacy">Quyền xem</string>
     <string name="memory_title_label">Tên ký ức</string>
     <string name="memory_title_placeholder">Đặt tên cho ký ức</string>
     <string name="memory_location_add">Gắn vị trí hiện tại</string>

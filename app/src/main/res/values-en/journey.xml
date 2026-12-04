@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Journey recording (owner request 2026-12-03). -->
+<resources>
+    <string name="journey_title">Journey</string>
+    <string name="journey_open">Open Journey</string>
+    <string name="journey_chip_on">Today · %1$s</string>
+    <string name="journey_chip_paused">Journey · paused</string>
+    <string name="journey_switch">Record my journey</string>
+    <string name="journey_subtitle">Draws the road you really took</string>
+    <string name="journey_live">Recording · live</string>
+    <string name="journey_idle">Off</string>
+    <string name="journey_today">travelled today</string>
+    <string name="journey_friends_sharing">Friends sharing their road: %1$s</string>
+    <string name="journey_who">Who can see your road</string>
+    <string name="journey_who_me">Only me</string>
+    <string name="journey_who_close">Close friends</string>
+    <string name="journey_who_friends">Friends</string>
+    <string name="journey_pause">Pause for 1 hour</string>
+    <string name="journey_pause_body">Stops recording for an hour, then records again.</string>
+    <string name="journey_resume">Resume now</string>
+    <string name="journey_paused_body">Paused. Tap to record again now.</string>
+    <string name="journey_always">Allow location \"All the time\"</string>
+    <string name="journey_always_body">So Mori records again after a restart. Without it, Mori records once you have opened the app.</string>
+    <string name="journey_privacy">Your road is kept on this phone and in your account. Friends see the last 3 days only if you allow it. The road is smoothed on the phone; once the map-matching server is ready it follows the streets exactly.</string>
+    <string name="journey_delete">Delete journey history</string>
+    <string name="journey_delete_body">%1$d recorded days, on this phone and in your account.</string>
+    <string name="journey_deleting">Deleting…</string>
+    <string name="journey_deleted">Journey history deleted.</string>
+    <string name="journey_delete_title">Delete every journey?</string>
+    <string name="journey_delete_confirm">Every recorded road is removed from this phone, your account and your friends. Your memories stay. This cannot be undone.</string>
+    <string name="journey_disclosure_title">Mori records your location</string>
+    <string name="journey_disclosure_body">To draw the road you really took, Mori collects your location continuously, even when the app is closed or not in use. Your road is kept on this phone and in your account; only friends you choose see it. A notification shows while recording, and you can pause or turn it off at any time. On the next step, choose \"Allow all the time\".</string>
+    <string name="journey_disclosure_ok">Agree</string>
+    <string name="journey_disclosure_no">Not now</string>
+    <string name="journey_channel">Journey</string>
+    <string name="journey_notice_title">Mori is recording your journey</string>
+    <string name="journey_notice_body">Today %1$s · tap to see it on the map</string>
+    <string name="journey_notice_pause">Pause 1 hour</string>
+    <string name="journey_notice_off">Turn off</string>
+</resources>

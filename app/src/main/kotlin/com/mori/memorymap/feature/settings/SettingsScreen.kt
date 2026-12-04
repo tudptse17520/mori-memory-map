@@ -73,6 +73,7 @@ import com.mori.memorymap.feature.memory.PlaceNameConsent
 import com.mori.memorymap.feature.onboarding.calmBackground
 import com.mori.memorymap.designsystem.themed
 import com.mori.memorymap.designsystem.glyphTint
+import com.mori.memorymap.designsystem.moriIconPress
 
 /** Row fill when the glass is unavailable (Mori Glass / Elevated paint, as Timeline cards). */
 internal val SettingsRowFallback get() = themed(Color(0xD6F9FAFF), Color(0xD61A2030), Color(0xD6FFFCF5), Color(0xD6221B10))
@@ -127,14 +128,8 @@ internal fun SettingsScreen(
                 if (askSignOutSheet) com.mori.memorymap.feature.profile.SignOutConfirm(
                     onConfirm = { askSignOutSheet = false; accountSheet = false; viewModel.signOut() },
                     onDismiss = { askSignOutSheet = false })
-                if (storageSheet) InfoSheet(stringResource(R.string.settings_storage), onDismiss = { storageSheet = false }) {
-                    StorageLine(stringResource(R.string.settings_storage_memories), state.storageBytes)
-                    StorageLine(stringResource(R.string.settings_storage_cache), state.cacheBytes)
-                    Text(stringResource(R.string.settings_storage_explain), color = MoriColorPrimitives.globalSecondaryText,
-                        style = MoriTypography.secondary)
-                    if ((state.cacheBytes ?: 0L) > 0L) MoriGhostButton(stringResource(R.string.settings_storage_clear),
-                        viewModel::clearCache, Modifier.fillMaxWidth())
-                }
+                // Owner 2026-12-03: the redesigned storage page (StorageLook.kt).
+                if (storageSheet) StoragePage(state, viewModel::clearCache) { storageSheet = false }
                 for (row in SettingsRow.entries) {
                     val (title, icon) = rowLook(row)
                     val line = when (row) {
@@ -161,7 +156,11 @@ internal fun SettingsScreen(
                         else if (row == SettingsRow.Account) ({ accountSheet = true })
                         else if (row == SettingsRow.Storage) ({ storageSheet = true })
                         else row.target.takeIf { it != SettingsTarget.None }?.let { target -> { onOpen(target) } }
-                    SettingsRowView(stringResource(title), line, null, backdrop, tile = icon, onClick = onClick)
+                    // Owner 2026-12-03: "Tên địa điểm" is a playful switch (MoriFunSwitch); the row still toggles it.
+                    SettingsRowView(stringResource(title), line, null, backdrop, tile = icon,
+                        trailing = if (row == SettingsRow.PlaceNames) ({
+                            com.mori.memorymap.designsystem.MoriFunSwitch(consent == PlaceNameConsent.Allowed)
+                        }) else null, onClick = onClick)
                 }
                 // Mori+ (owner request 2026-11-13): whether friends see the Mori+ badge; shown once Mori+ is on.
                 com.mori.memorymap.feature.plus.PlusBadgeSettingsRow()
@@ -181,11 +180,13 @@ internal fun SettingsScreen(
 @Composable
 internal fun SettingsTopNavigation(title: String, onBack: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     val back = stringResource(R.string.detail_back)
+    val interaction = remember { MutableInteractionSource() }
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).guideAnchor(back, GuideKind.Back).clickable(role = Role.Button, onClick = onBack).semantics { contentDescription = back },
+        Box(Modifier.size(44.dp).guideAnchor(back, GuideKind.Back)
+            .clickable(interaction, indication = null, role = Role.Button, onClick = onBack).semantics { contentDescription = back },
             contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.detail_icon_back), null, Modifier.size(24.dp),
+            Image(painterResource(R.drawable.detail_icon_back), null, Modifier.size(24.dp).moriIconPress(interaction),
                 colorFilter = glyphTint(R.drawable.detail_icon_back))
         }
         Text(title, Modifier.weight(1f).guideAnchor(title, GuideKind.Screen).semantics { heading() }, color = MoriColorPrimitives.globalText,
@@ -216,7 +217,7 @@ private fun rowLook(row: SettingsRow): Pair<Int, MoriTileIcon> = when (row) {
  */
 @Composable
 internal fun SettingsRowView(title: String, line: String?, @DrawableRes icon: Int?, backdrop: CoreBackdropHandle,
-    tile: MoriTileIcon? = null, chevron: Boolean? = null, onClick: (() -> Unit)?) {
+    tile: MoriTileIcon? = null, chevron: Boolean? = null, trailing: (@Composable () -> Unit)? = null, onClick: (() -> Unit)?) {
     val withChevron = chevron ?: (tile != null && onClick != null)
     val interaction = remember { MutableInteractionSource() }
     val content: @Composable BoxScope.() -> Unit = {
@@ -232,6 +233,7 @@ internal fun SettingsRowView(title: String, line: String?, @DrawableRes icon: In
                 }
             }
             when {
+                trailing != null -> trailing()
                 icon != null -> Image(painterResource(icon), null, Modifier.size(24.dp), colorFilter = glyphTint(icon))
                 withChevron -> MoriRowChevron()
                 tile == null -> Spacer(Modifier.size(24.dp))

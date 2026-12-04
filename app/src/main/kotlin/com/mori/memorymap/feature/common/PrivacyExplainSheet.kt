@@ -1,6 +1,8 @@
 package com.mori.memorymap.feature.common
 
 import com.mori.memorymap.designsystem.MoriBottomSheet
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.view.HapticFeedbackConstants
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
@@ -63,7 +65,8 @@ internal fun PrivacyExplainSheet(onDismiss: () -> Unit) {
     MoriBottomSheet(onDismissRequest = onDismiss,
         containerColor = MoriColorPrimitives.cream) {
         MoriEntranceHost {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 20.dp),
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 ClosingLock(Modifier.size(84.dp))
                 Text(stringResource(R.string.privacy_explain_title), Modifier.moriEntrance().semantics { heading() },

@@ -47,6 +47,19 @@ class OnboardingFlowTest {
     }
 
     @Test
+    fun newAccountIntroductionFinishesOrSkipsToSetup() {
+        val film = OnboardingUiState(OnboardingStage.Film, firstAccount = true)
+        assertEquals(OnboardingExit.AccountSetup, reduce(film, OnboardingEvent.FilmSkipped).exit?.exit)
+        val first = reduce(film, OnboardingEvent.FilmFinished)
+        assertEquals(OnboardingStage.Page(0), first.stage)
+        assertTrue(OnboardingReducer.handlesBack(first))
+        assertEquals(OnboardingExit.AccountSetup, reduce(first, OnboardingEvent.Back).exit?.exit)
+        val last = reduce(first, OnboardingEvent.Continue(0), OnboardingEvent.Continue(1))
+        assertEquals(OnboardingExit.AccountSetup, reduce(last, OnboardingEvent.Continue(2)).exit?.exit)
+        assertEquals(OnboardingExit.AccountSetup, reduce(last, OnboardingEvent.Secondary(2)).exit?.exit)
+    }
+
+    @Test
     fun continueWalksThroughThePagesThenRequestsLogin() {
         val last = reduce(page(0), OnboardingEvent.Continue(0), OnboardingEvent.Continue(1))
         assertEquals(page(2), last)

@@ -1,7 +1,18 @@
 package com.mori.memorymap.feature.cloud
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldPath
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
+import com.mori.memorymap.feature.friends.GROUP_INVITATIONS
+import com.mori.memorymap.feature.friends.GROUP_REACTION_RECORDS
+import com.mori.memorymap.feature.friends.GROUP_READD_BLOCKS
+import com.mori.memorymap.feature.friends.GROUP_ROOMS
+import com.mori.memorymap.feature.map.MEMORY_VIEWS
+import com.mori.memorymap.feature.map.memoryViewDocuments
 import kotlinx.coroutines.tasks.await
 
 /** Everything an account put in the cloud (UI16 D2): deleted before the account itself. */
@@ -26,6 +37,7 @@ class FirestoreCloudAccountData(
             // Owner request 2026-11-04 (chat): my messages in each conversation go first, while the friendship that
             // lets me read them still exists.
             val mine = db.collectionGroup("messages").whereEqualTo("fromUid", uid).get(Source.SERVER).await().documents
+            removeGroupData(db, uid)
             val parts = db.collection("users").document(uid).collection("chatVoiceParts")
             while (true) {
                 val rows = parts.limit(100).get(Source.SERVER).await().documents
@@ -86,7 +98,16 @@ class FirestoreCloudAccountData(
                 db.collection(com.mori.memorymap.feature.map.MAP_REACTIONS).whereEqualTo(role, uid)
                     .get(Source.SERVER).await().documents
             }
-            val found = mapPins + mapReactions + myShares + pairs + devices +
+            val views = listOf("ownerUid", "fromUid").flatMap { role ->
+                db.collection(MEMORY_VIEWS).whereEqualTo(role, uid).memoryViewDocuments()
+            }
+            // Recorded roads (owner request 2026-12-03): the user's own copy, the server's snapped copy, the shared days.
+            val journeys = db.collection("users").document(uid).collection("journeys").get(Source.SERVER).await().documents +
+                db.collection("users").document(uid).collection("journeyMatches").get(Source.SERVER).await().documents +
+                com.mori.memorymap.feature.journey.SHARE_CIRCLES.flatMap {
+                    db.collection("journeyShares").document(uid).collection(it).get(Source.SERVER).await().documents
+                }
+            val found = journeys + mapPins + mapReactions + views + myShares + pairs + devices +
                 db.collection("users").document(uid).collection("hiddenMessages").get(Source.SERVER).await().documents +
                 db.collection("users").document(uid).collection("blocks").get(Source.SERVER).await().documents +
                 db.collection("users").document(uid).collection("closeFriends").get(Source.SERVER).await().documents
@@ -108,6 +129,67 @@ class FirestoreCloudAccountData(
             db.collection("signals").document(uid).delete().await()
             db.collection("users").document(uid).delete().await()
         }
+    }
+
+    private suspend fun removeGroupData(db: FirebaseFirestore, uid: String) {
+        val records = db.collection(GROUP_REACTION_RECORDS).whereEqualTo("fromUid", uid).groupDocuments()
+        for (record in records) {
+            val room = checkNotNull(record.getString("roomId"))
+            val message = checkNotNull(record.getString("messageId"))
+            val post = db.collection(GROUP_ROOMS).document(room).collection("messages").document(message)
+            try {
+                db.batch().apply {
+                    update(post, FieldPath.of("reactions", uid), FieldValue.delete())
+                    delete(record.reference)
+                }.commit().await()
+            } catch (failure: FirebaseFirestoreException) {
+                if (failure.code !in setOf(FirebaseFirestoreException.Code.NOT_FOUND,
+                        FirebaseFirestoreException.Code.PERMISSION_DENIED) || post.get(Source.SERVER).await().exists()) throw failure
+                record.reference.delete().await()
+            }
+        }
+        val invites = listOf("targetUid", "fromUid").flatMap { field ->
+            db.collection(GROUP_INVITATIONS).whereEqualTo(field, uid).groupDocuments()
+        }
+        val readdBlocks = db.collection(GROUP_READD_BLOCKS).whereEqualTo("uid", uid).groupDocuments()
+        for (chunk in (invites + readdBlocks).chunked(400)) {
+            db.batch().apply { chunk.forEach { delete(it.reference) } }.commit().await()
+        }
+        val rooms = db.collection(GROUP_ROOMS).whereArrayContains("memberIds", uid).groupDocuments()
+        // My "Đã xem" marker and my nickname in each group go while I am still a member (older rules: nothing to remove).
+        for (room in rooms) for (part in listOf("reads", "nicknames")) {
+            try {
+                room.reference.collection(part).document(uid).delete().await()
+            } catch (failure: FirebaseFirestoreException) {
+                if (failure.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw failure
+            }
+        }
+        for (room in rooms) db.runTransaction { transaction ->
+            val reference = room.reference
+            val current = transaction.get(reference)
+            val memberIds = (current.get("memberIds") as? List<*>)?.filterIsInstance<String>().orEmpty()
+            if (uid !in memberIds) return@runTransaction Unit
+            val remaining = memberIds - uid
+            if (remaining.isEmpty()) {
+                transaction.delete(reference)
+            } else {
+                val members = (current.get("members") as Map<*, *>).filterKeys { it != uid }
+                val moderators = (current.get("moderators") as? List<*>)?.filterIsInstance<String>().orEmpty() - uid
+                val owner = checkNotNull(current.getString("owner"))
+                val nextOwner = if (owner == uid) moderators.firstOrNull() ?: remaining.first() else owner
+                transaction.update(reference, mapOf("members" to members, "memberIds" to remaining,
+                    "owner" to nextOwner, "moderators" to (moderators - nextOwner)))
+            }
+            Unit
+        }.await()
+    }
+
+    private suspend fun Query.groupDocuments(): List<DocumentSnapshot> = try {
+        get(Source.SERVER).await().documents
+    } catch (failure: FirebaseFirestoreException) {
+        // Group collections are unavailable in older deployed rules and have no group data in that version.
+        if (failure.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw failure
+        emptyList()
     }
 }
 

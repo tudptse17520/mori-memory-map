@@ -54,14 +54,15 @@ import kotlinx.coroutines.delay
  * the account lives in Firebase Authentication.
  */
 val PRIVACY_FACTS: List<Int> = listOf(R.string.privacy_fact_device, R.string.privacy_fact_share,
-    R.string.privacy_fact_map, R.string.privacy_fact_places, R.string.privacy_fact_account)
+    R.string.privacy_fact_map, R.string.privacy_fact_places, R.string.privacy_fact_journey, R.string.privacy_fact_account)
 
 /**
  * Support 46 Privacy 42:1854 (UI15 C3), from Settings Row/Quyền riêng tư and Profile Row/Quyền riêng tư: Top
  * navigation ("Quyền riêng tư", Action/back → the screen it came from), Privacy/Private, H1 "Ký ức của bạn. Quyết định
  * của bạn.", the rows (Settings row style), the location note and Button/Destructive "Xóa tài khoản".
  * Lines true for this build: Ký ức mặc định "Chỉ mình tôi" (the only audience), Chia sẻ vị trí "Tắt" (Mori shares no
- * location with anyone), Vị trí nền "Tắt" (no background location permission); Ký ức chung says "Chưa có trong bản
+ * location with anyone), Vị trí nền: "Luôn luôn · Hành trình" when Journey has location all the time (2026-12-03), else
+ * "Khi dùng ứng dụng" or not allowed; Ký ức chung says "Chưa có trong bản
  * này" (Figma's "Luôn hỏi trước khi chia sẻ" describes shared memories, not built). Bạn thân, Người bị chặn and Xuất
  * dữ liệu (no Figma reaction, nothing built) say so when tapped. Added (inferred): "Trên bản này" ([PRIVACY_FACTS])
  * and "Chính sách quyền riêng tư" (no URL from the owner yet). "Xóa tài khoản" runs Profile's deletion
@@ -106,8 +107,13 @@ internal fun PrivacyScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onSi
                     androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
                         android.content.pm.PackageManager.PERMISSION_GRANTED
                 }
+                // Journey recording (owner decision 2026-12-03) is the only use of location "all the time".
+                val always = remember(more) { com.mori.memorymap.feature.journey.JourneyService.fine(context) &&
+                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q &&
+                    com.mori.memorymap.feature.journey.JourneyService.always(context) }
                 SettingsRowView(stringResource(R.string.privacy_background_location),
-                    stringResource(if (located) R.string.privacy_background_while_using else R.string.permissions_not_allowed),
+                    stringResource(when { always -> R.string.privacy_background_always; located -> R.string.privacy_background_while_using
+                        else -> R.string.permissions_not_allowed }),
                     null, backdrop, tile = MoriTileIcon(R.drawable.line_icon_locate, MoriTileHue.Mint), onClick = onPermissions)
                 Text(stringResource(R.string.privacy_location_note), color = MoriColorPrimitives.globalSecondaryText,
                     style = MoriTypography.secondary)

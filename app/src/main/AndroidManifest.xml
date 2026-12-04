@@ -34,6 +34,9 @@
          left, with an ongoing notice and "Dừng". Uses the foreground location grant only; no background location. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Journey recording all the time (owner decision 2026-12-03): asked after the in-app explanation, so recording
+         comes back after a reboot; without it the journey service still records once started from the open app. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <!-- UI20 4c: restore the offline seasonal-icon job after reboot; no runtime permission or network. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- UI07 B2 (owner decision): androidx.credentials declares these for passkeys / biometric prompts; Mori uses no
@@ -44,6 +47,18 @@
          AAR), so it is removed. INTERNET / ACCESS_NETWORK_STATE / location were already declared. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-permission android:name="android.permission.NFC" />
+    <!-- Mori Tap without NFC (owner 2026-12-03): Bluetooth LE between two phones nearly touching; never used for location. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <!-- Only to show Android's own "turn on Bluetooth?" dialog from Mori Tap (owner 2026-12-03). -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -56,6 +71,17 @@
         android:theme="@style/Theme.Mori.Foundation">
         <!-- Crashlytics (owner decision 2026-11-15): on in release, off in debug builds (app/build.gradle.kts). -->
         <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="${crashlyticsEnabled}" />
+        <service
+            android:name=".feature.friends.tap.MoriTapCardService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.cardemulation.host_apdu_service"
+                android:resource="@xml/mori_tap_service" />
+        </service>
         <activity
             android:name=".MainActivity"
             android:configChanges="uiMode"
@@ -132,6 +158,14 @@
         </activity-alias>
         <service android:name=".feature.live.LiveLocationService" android:exported="false"
             android:foregroundServiceType="location" />
+        <service android:name=".feature.journey.JourneyService" android:exported="false"
+            android:foregroundServiceType="location" />
+        <receiver android:name=".feature.journey.JourneyBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <!-- Push notices from Mori Admin (2026-11-15): FCM data messages on the topics "all" and "plus". -->
         <service android:name=".feature.control.MoriMessagingService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>

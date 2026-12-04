@@ -123,5 +123,9 @@
     <string name="feature_duo">Duo map</string>
     <string name="feature_flames">Streak flames</string>
     <string name="feature_games">Memory games</string>
+    <string name="feature_look">Your look</string>
+    <string name="feature_cameraStudio">Camera studio</string>
+    <string name="feature_groupChats">Group chats</string>
+    <string name="feature_moriTap">Mori Tap (NFC friends)</string>
     <string name="error_link_denied">Can\'t make a code yet: the new Firestore rules aren\'t published. Run publish-admin on the laptop again; the watch retries by itself.</string>
 </resources>

@@ -65,7 +65,9 @@ object Origin {
 
 /** The province row in Edit profile; it opens a short list. */
 @Composable
-internal fun OriginRows(backdrop: CoreBackdropHandle) {
+internal fun OriginRows(backdrop: CoreBackdropHandle,
+    /** Owner 2026-12-03 (Edit profile redesign): the page may draw the row in its own style. */
+    row: (@Composable (title: Int, value: String, onClick: () -> Unit) -> Unit)? = null) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var province by remember { mutableStateOf(Origin.province(context)) }
@@ -75,7 +77,8 @@ internal fun OriginRows(backdrop: CoreBackdropHandle) {
         province = p
         scope.launch { withContext(Dispatchers.IO) { Origin.save(context, p) } }
     }
-    OriginRow(backdrop, R.string.origin_province, province ?: none) { picking = "province" }
+    if (row != null) row(R.string.origin_province, province ?: none) { picking = "province" }
+    else OriginRow(backdrop, R.string.origin_province, province ?: none) { picking = "province" }
     if (picking == "province") {
         Picker(R.string.origin_province, listOf<String?>(null) + Origin.PROVINCES, province, { it ?: none }) { save(it); picking = null }
     }

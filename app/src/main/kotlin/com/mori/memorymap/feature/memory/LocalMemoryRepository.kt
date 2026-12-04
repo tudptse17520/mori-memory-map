@@ -448,9 +448,11 @@ class LocalMemoryRepository(
         if (memories.isEmpty()) return@withLock true
         // Group edits may finish after sync planned its pass. Preserve the latest local groups under this lock.
         val existing = current.associateBy { it.id }
-        val incoming = memories.associate {
-            it.id to it.copy(groups = existing[it.id]?.groups.orEmpty(), favorite = existing[it.id]?.favorite ?: false,
-                placeDetail = existing[it.id]?.placeDetail, capsule = existing[it.id]?.capsule, voice = existing[it.id]?.voice)
+        val incoming = memories.associate { remote ->
+            val local = existing[remote.id]
+            remote.id to remote.copy(groups = local?.groups.orEmpty(), favorite = local?.favorite ?: false,
+                placeDetail = local?.placeDetail?.takeIf { local.location == remote.location },
+                capsule = local?.capsule, voice = local?.voice)
         }
         val updated = (current.map { incoming[it.id] ?: it } + incoming.values.filter { it.id !in existing })
             .sortedByDescending { it.createdAtMillis }

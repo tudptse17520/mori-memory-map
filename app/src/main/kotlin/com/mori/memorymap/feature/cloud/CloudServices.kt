@@ -43,8 +43,14 @@ class CloudServices internal constructor(
     val chatStyle: com.mori.memorymap.feature.friends.ChatStyleRepository =
         com.mori.memorymap.feature.friends.FirestoreChatStyleRepository(uid),
 ) {
+    internal val moriTap = com.mori.memorymap.feature.friends.tap.FirestoreMoriTapRepository(
+        uid, { FirebaseAuth.getInstance().currentUser?.displayName }, local::markUsed, scope,
+    )
+
     internal val mapAlbum = com.mori.memorymap.feature.map.FirestoreMapAlbum(uid,
         { FirebaseAuth.getInstance().currentUser?.displayName }, local::markUsed, friends::profiles)
+    internal val groupChat = com.mori.memorymap.feature.friends.GroupChatRepository(uid,
+        { FirebaseAuth.getInstance().currentUser?.displayName }, local::markUsed)
 
     /**
      * UI17 C: a memory was deleted on this device. Its cloud copy goes with the next sync pass (the ledger remembers it,

@@ -297,7 +297,7 @@ private fun InfoPanel(memory: Memory, busy: Boolean, canShare: Boolean, failed: 
         Text(formatCaptureDay(memory.createdAtMillis, true), color = MoriColorPrimitives.white, style = MoriTypography.title,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(listOfNotNull(formatCaptureTime(memory.createdAtMillis),
-            memory.placeDetail?.let { stringResource(R.string.place_near, it) } ?: memory.placeName).joinToString(" · "),
+            memory.placeDetail ?: memory.placeName).joinToString(" · "),
             color = MoriColorPrimitives.white.copy(alpha = 0.75f), style = MoriTypography.secondary, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(8.dp))

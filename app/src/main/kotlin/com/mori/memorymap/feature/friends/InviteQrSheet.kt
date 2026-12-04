@@ -3,6 +3,9 @@ package com.mori.memorymap.feature.friends
 import com.mori.memorymap.designsystem.SheetGlyph
 import com.mori.memorymap.designsystem.MoriSheetButton
 import com.mori.memorymap.designsystem.MoriBottomSheet
+import com.mori.memorymap.designsystem.EntranceStyle
+import com.mori.memorymap.designsystem.MoriEntranceHost
+import com.mori.memorymap.designsystem.moriEntrance
 import com.mori.memorymap.feature.onboarding.GuidedPanel
 import com.mori.memorymap.feature.onboarding.guideAnchor
 import android.content.ClipData
@@ -129,11 +132,17 @@ internal fun InviteQrSheet(vm: InviteViewModel, name: String, onDismiss: () -> U
         if (uri != null) bitmap?.let { save(it, uri) }
     }
     MoriBottomSheet(onDismissRequest = onDismiss, containerColor = MoriColorPrimitives.cream) {
-        GuidedPanel("invite-qr") {
+        GuidedPanel("invite-qr") { MoriEntranceHost {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Crossfade(bitmap, animationSpec = MoriMotion.smartAnimate(), label = "Mori invite QR") { card ->
+                Text(stringResource(R.string.invite_qr_mine), Modifier.moriEntrance().semantics { heading() },
+                    color = MoriColorPrimitives.globalText, style = MoriTypography.h2, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.invite_qr_hint), Modifier.moriEntrance(),
+                    color = MoriColorPrimitives.globalSecondaryText, style = MoriTypography.secondary,
+                    textAlign = TextAlign.Center)
+                Crossfade(bitmap, Modifier.moriEntrance(EntranceStyle.Pop),
+                    animationSpec = MoriMotion.smartAnimate(), label = "Mori invite QR") { card ->
                     if (card != null) Image(card.asImageBitmap(), stringResource(R.string.invite_qr_card_text),
                         Modifier.widthIn(max = 306.dp).fillMaxWidth().guideAnchor(R.string.invite_qr_mine, R.string.guide_qr_use).aspectRatio(InviteQrCardWidth.toFloat() / InviteQrCardHeight)
                             .shadow(13.dp, RoundedCornerShape(26.dp), clip = true))
@@ -145,12 +154,9 @@ internal fun InviteQrSheet(vm: InviteViewModel, name: String, onDismiss: () -> U
                     }
                 }
                 if (link != null) {
-                    Text(stringResource(R.string.invite_qr_mine), Modifier.semantics { heading() },
-                        color = MoriColorPrimitives.globalText, style = MoriTypography.h2, textAlign = TextAlign.Center)
-                    Text(stringResource(R.string.invite_qr_hint), color = MoriColorPrimitives.globalSecondaryText,
-                        style = MoriTypography.secondary, textAlign = TextAlign.Center)
                     val card = bitmap
-                    Row(Modifier.widthIn(max = 384.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.widthIn(max = 384.dp).fillMaxWidth().moriEntrance(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         InviteQrAction(QrActionIcon.Save, R.string.invite_qr_save, card != null && !saving, Modifier.weight(1f)) {
                             if (card != null) {
                                 if (Build.VERSION.SDK_INT >= 29) save(card) else export.launch("Mori-QR.png")
@@ -183,7 +189,7 @@ internal fun InviteQrSheet(vm: InviteViewModel, name: String, onDismiss: () -> U
                 feedback?.let { Text(stringResource(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     color = MoriColorPrimitives.globalText, style = MoriTypography.caption) }
             }
-        }
+        } }
     }
 }
 

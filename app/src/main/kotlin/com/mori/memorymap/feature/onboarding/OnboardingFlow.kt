@@ -25,6 +25,9 @@ enum class OnboardingExit {
 
     /** Returning from a previously completed introduction. */
     Returning,
+
+    /** The first-use introduction is complete or was skipped. */
+    AccountSetup,
 }
 
 /** Splash A.1 32:33, then pages A.2 32:48 / A.3 32:85 / A.4 32:122. */
@@ -57,6 +60,7 @@ data class OnboardingUiState(
     val stage: OnboardingStage = OnboardingStage.Splash,
     val exit: OnboardingExitRequest? = null,
     val exitSerial: Int = 0,
+    val firstAccount: Boolean = false,
 )
 
 /**
@@ -87,13 +91,14 @@ internal object OnboardingReducer {
         // One navigation request at a time: nothing else happens until the host handled it.
         if (state.exit != null) return state
         val stage = state.stage
+        val lastExit = if (state.firstAccount) OnboardingExit.AccountSetup else OnboardingExit.Login
         return when (event) {
             OnboardingEvent.ShowFilm ->
                 if (stage == OnboardingStage.Splash) state.copy(stage = OnboardingStage.Film) else state
             OnboardingEvent.FilmFinished ->
                 if (stage == OnboardingStage.Film) state.copy(stage = OnboardingStage.Page(0)) else state
             OnboardingEvent.FilmSkipped ->
-                if (stage == OnboardingStage.Film) state.request(OnboardingExit.Login) else state
+                if (stage == OnboardingStage.Film) state.request(lastExit) else state
             OnboardingEvent.SplashElapsed ->
                 if (stage == OnboardingStage.Splash) state.copy(stage = OnboardingStage.Page(0)) else state
             OnboardingEvent.SplashElapsedReturning ->
@@ -101,16 +106,18 @@ internal object OnboardingReducer {
             is OnboardingEvent.Continue -> when {
                 stage != OnboardingStage.Page(event.fromPage) -> state
                 event.fromPage < LAST -> state.copy(stage = OnboardingStage.Page(event.fromPage + 1))
-                else -> state.request(OnboardingExit.Login)
+                else -> state.request(lastExit)
             }
             is OnboardingEvent.Secondary -> when {
                 stage != OnboardingStage.Page(event.fromPage) -> state
+                state.firstAccount -> state.request(OnboardingExit.AccountSetup)
                 event.fromPage < LAST -> state.request(OnboardingExit.Skip)
                 else -> state.request(OnboardingExit.Register)
             }
             OnboardingEvent.Back -> when {
-                stage == OnboardingStage.Film -> state.request(OnboardingExit.Login)
+                stage == OnboardingStage.Film -> state.request(lastExit)
                 stage is OnboardingStage.Page && stage.index > 0 -> state.copy(stage = OnboardingStage.Page(stage.index - 1))
+                state.firstAccount -> state.request(OnboardingExit.AccountSetup)
                 else -> state
             }
             is OnboardingEvent.ExitHandled -> state
@@ -122,7 +129,8 @@ internal object OnboardingReducer {
 
     /** Back on page 1 (and during the splash) leaves the flow through the system; the splash is never re-entered. */
     fun handlesBack(state: OnboardingUiState): Boolean =
-        state.exit == null && (state.stage == OnboardingStage.Film || (state.stage as? OnboardingStage.Page)?.index?.let { it > 0 } == true)
+        state.exit == null && (state.firstAccount || state.stage == OnboardingStage.Film ||
+            (state.stage as? OnboardingStage.Page)?.index?.let { it > 0 } == true)
 }
 
 /**
@@ -147,11 +155,11 @@ internal class OnboardingController(
     private var timer: Job? = null
     private var lastActionAt: Long? = null
 
-    fun restart() {
+    fun startNewAccount() {
         timer?.cancel()
         timer = null
         lastActionAt = null
-        mutable.value = OnboardingUiState(stage = OnboardingStage.Page(0))
+        mutable.value = OnboardingUiState(stage = OnboardingStage.Film, firstAccount = true)
         onState(mutable.value)
     }
 

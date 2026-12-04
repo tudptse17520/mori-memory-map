@@ -6,7 +6,7 @@
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowBackground">#17120F</item>
-        <item name="android:windowSplashScreenBackground">#17120F</item>
+        <item name="android:windowSplashScreenBackground">#1B1838</item>
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 </resources>

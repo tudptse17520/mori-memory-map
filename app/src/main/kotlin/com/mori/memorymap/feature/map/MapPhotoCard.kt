@@ -1,13 +1,13 @@
 package com.mori.memorymap.feature.map
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -49,36 +50,96 @@ import com.mori.memorymap.feature.friends.chatSendable
 import com.mori.memorymap.feature.friends.friendsFailureText
 import com.mori.memorymap.feature.memory.Memory
 import com.mori.memorymap.feature.memory.formatCaptureDay
+import com.mori.memorymap.feature.memory.placeLabel
+import com.mori.memorymap.feature.memory.rememberSharedPhoto
 import com.mori.memorymap.feature.profile.ProfileExtrasStore
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+import com.mori.memorymap.feature.memory.PublishedMemoryRef
+import com.mori.memorymap.feature.memory.QuickMemoryEmoji
 
-@Composable
-private fun bytesImage(bytes: ByteArray?): Bitmap? = produceState<Bitmap?>(null, bytes) {
-    value = bytes?.let { withContext(Dispatchers.IO) { BitmapFactory.decodeByteArray(it, 0, it.size) } }
-}.value
+private sealed interface MapPhotoPage {
+    val time: Long
+    val title: String?
+    val key: String
+
+    data class Own(val memory: Memory) : MapPhotoPage {
+        override val time get() = memory.createdAtMillis
+        override val title get() = memory.title
+        override val key get() = memory.id
+    }
+
+    data class Friend(val pin: FriendMemoryPin) : MapPhotoPage {
+        override val time get() = pin.capturedAt
+        override val title get() = pin.title
+        override val key get() = FRIEND_CLUSTER_PREFIX + pin.shareId
+    }
+}
 
 /** The map's photo preview keeps navigation in the header and actions beneath each photo. */
 @Composable
 internal fun MapPhotoCard(own: List<Memory>, friends: List<FriendMemoryPin>, photo: (Memory) -> File?,
-    open: (String) -> Unit, close: () -> Unit) {
-    val total = own.size + friends.size
+    open: (String) -> Unit, requestPlace: (Memory) -> Unit = {}, close: () -> Unit) {
+    val photos = remember(own, friends) {
+        (own.map { MapPhotoPage.Own(it) } + friends.map { MapPhotoPage.Friend(it) })
+            .sortedWith(compareByDescending<MapPhotoPage> { it.time }.thenBy { it.key })
+    }
+    val total = photos.size
     if (total == 0) { LaunchedEffect(Unit) { close() }; return }
     val pages = rememberPagerState { total }
     val scope = rememberCoroutineScope()
     val page = pages.currentPage.coerceIn(0, total - 1)
     val activity = LocalMapActivity.current
-    val viewedPin = friends.getOrNull(pages.settledPage)?.shareId
-    LaunchedEffect(viewedPin) { viewedPin?.let(activity.markPinSeen) }
+    var browsing by rememberSaveable { mutableStateOf(false) }
+    var selectedPage by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(browsing, selectedPage) {
+        if (!browsing) selectedPage?.let { index ->
+            pages.scrollToPage(index.coerceIn(0, total - 1))
+            selectedPage = null
+        }
+    }
     MoriBottomSheet(onDismissRequest = close) {
-        HorizontalPager(pages, pageSpacing = 12.dp, verticalAlignment = Alignment.Top, modifier = Modifier.weight(1f, fill = false)) { position ->
-            val peer = friends.getOrNull(position)
-            val mine = own.getOrNull(position - friends.size)
-            val capture = peer?.capturedAt ?: mine?.createdAtMillis ?: return@HorizontalPager
+        if (browsing) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                MoriSheetIcon(stringResource(R.string.detail_back), SheetGlyph.Left, { browsing = false })
+                Text(pluralStringResource(R.plurals.cluster_title, total, total),
+                    Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
+                    color = MoriColorPrimitives.globalText, style = MoriTypography.title)
+                MoriSheetIcon(stringResource(R.string.map_pin_close), SheetGlyph.Close, close)
+            }
+            LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                itemsIndexed(photos, key = { _, item -> item.key }) { index, item ->
+                    val author = (item as? MapPhotoPage.Friend)?.pin?.friendName ?: stringResource(R.string.map_pin_me)
+                    val interaction = remember { MutableInteractionSource() }
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).moriPress(interaction)
+                        .clip(RoundedCornerShape(16.dp)).background(MoriColorPrimitives.surface)
+                        .clickable(interaction, indication = null, role = Role.Button) {
+                            selectedPage = index
+                            browsing = false
+                        }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(item.title?.takeIf { it.isNotBlank() } ?: author, style = MoriTypography.button,
+                                color = MoriColorPrimitives.globalText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            val date = formatCaptureDay(item.time, full = true)
+                            Text(if (item.title.isNullOrBlank()) date else "$author · $date", style = MoriTypography.caption,
+                                color = MoriColorPrimitives.globalSecondaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (index == 0) Text(stringResource(R.string.map_cluster_latest), style = MoriTypography.caption,
+                            color = MoriColorPrimitives.deepWarm)
+                        MoriSheetGlyph(SheetGlyph.Right, MoriColorPrimitives.deepWarm)
+                    }
+                }
+            }
+        } else HorizontalPager(pages, pageSpacing = 12.dp, verticalAlignment = Alignment.Top,
+            modifier = Modifier.weight(1f, fill = false), key = { photos[it].key }) { position ->
+            val item = photos[position]
+            val peer = (item as? MapPhotoPage.Friend)?.pin
+            val mine = (item as? MapPhotoPage.Own)?.memory
+            val capture = item.time
             var sentFlight by remember(peer?.shareId) { mutableStateOf<Pair<Int, String>?>(null) }
             var flash by remember(peer?.shareId) { mutableIntStateOf(0) }
             LaunchedEffect(sentFlight) {
@@ -88,15 +149,30 @@ internal fun MapPhotoCard(own: List<Memory>, friends: List<FriendMemoryPin>, pho
                 }
             }
             val name = peer?.friendName ?: stringResource(R.string.map_pin_me)
-            val cover = if (peer != null) bytesImage(peer.thumbnail) else rememberThumbnail(mine?.let(photo), 960)
-            val face = if (peer != null) bytesImage(peer.avatar) else {
+            val cover = if (peer != null) rememberSharedPhoto(peer.thumbnail) else rememberThumbnail(mine?.let(photo), 960)?.asImageBitmap()
+            val face = if (peer != null) rememberSharedPhoto(peer.avatar) else {
                 val store = ProfileExtrasStore.of(LocalContext.current)
                 val version by store.avatarVersion.collectAsState()
-                key(version) { rememberThumbnail(store.avatarFile, 128) }
+                key(version) { rememberThumbnail(store.avatarFile, 128)?.asImageBitmap() }
             }
-            val accent = if (peer == null) MoriColorPrimitives.deepWarm else Color(friendRing(peer.authorUid.ifEmpty { name }))
+            val closeFriend = peer?.circle == "closePins"
+            val accent = when {
+                closeFriend -> com.mori.memorymap.feature.friends.CloseFriendGreen
+                peer != null -> Color(friendRing(peer.authorUid.ifEmpty { name }))
+                else -> MoriColorPrimitives.deepWarm
+            }
+            val showingPhoto = peer != null && cover != null && pages.settledPage == position && !pages.isScrollInProgress
+            LaunchedEffect(showingPhoto, peer?.shareId) {
+                if (showingPhoto) peer?.shareId?.let(activity.markPinSeen)
+            }
             val title = (peer?.title ?: mine?.title)?.takeIf { it.isNotBlank() } ?: stringResource(R.string.map_pin_memory)
-            val place = (peer?.placeName ?: mine?.placeName)?.takeIf { it.isNotBlank() }
+            val ownDetail = mine?.placeDetail?.takeIf { it.isNotBlank() }
+            LaunchedEffect(mine?.id, mine?.location, ownDetail, pages.settledPage == position) {
+                if (mine?.location != null && ownDetail == null && pages.settledPage == position) requestPlace(mine)
+            }
+            val area = (peer?.placeName ?: mine?.placeName)?.takeIf { it.isNotBlank() }
+            val place = if (ownDetail != null || area != null || mine?.location != null || peer != null)
+                placeLabel(ownDetail, area) else null
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 Row(Modifier.fillMaxWidth().padding(start = 3.dp), verticalAlignment = Alignment.CenterVertically,
@@ -104,7 +180,7 @@ internal fun MapPhotoCard(own: List<Memory>, friends: List<FriendMemoryPin>, pho
                     Box(Modifier.size(44.dp).border(1.dp, accent.copy(alpha = .62f), CircleShape).padding(3.dp)
                         .clip(CircleShape).background(accent.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
                         if (face == null) Text(name.take(1).uppercase(), color = MoriColorPrimitives.globalText, style = MoriTypography.button)
-                        else Image(face.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                        else Image(face, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
                     }
                     Column(Modifier.weight(1f)) {
                         Text(name, style = MoriTypography.button, color = MoriColorPrimitives.globalText,
@@ -112,18 +188,23 @@ internal fun MapPhotoCard(own: List<Memory>, friends: List<FriendMemoryPin>, pho
                         Text(formatCaptureDay(capture, full = true), style = MoriTypography.caption,
                             color = MoriColorPrimitives.globalSecondaryText)
                     }
+                    if (closeFriend) com.mori.memorymap.feature.friends.CloseFriendStar()
                     MoriSheetIcon(stringResource(R.string.map_pin_close), SheetGlyph.Close, close)
                 }
                 val frame = RoundedCornerShape(20.dp)
-                Box(Modifier.fillMaxWidth().heightIn(max = 248.dp).aspectRatio(1.50f).clip(frame)
-                    .background(Brush.linearGradient(listOf(accent.copy(alpha = .22f), MoriColorPrimitives.surface)))
-                    .border(1.dp, accent.copy(alpha = .16f), frame), contentAlignment = Alignment.Center) {
-                    if (cover != null) Image(cover.asImageBitmap(), title, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-                    else Image(androidx.compose.ui.graphics.vector.rememberVectorPainter(MoriIcons.MapPin), null,
-                        Modifier.size(34.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(accent))
-                    if (mine != null) MemoryReactionBurst(mine.id, Modifier.align(Alignment.Center), active = pages.settledPage == position)
-                    sentFlight?.let { (sequence, emoji) ->
-                        key(sequence) { MemoryEmojiFlight(listOf(emoji), Modifier.align(Alignment.Center)) }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    // A forced aspect ratio cannot satisfy both an exact wide width and the height cap on a foldable.
+                    // Measure one explicit frame and crop the photo inside it so the header and footer own their space.
+                    Box(Modifier.fillMaxWidth().height(minOf(maxWidth / 1.5f, 248.dp)).clip(frame)
+                        .background(Brush.linearGradient(listOf(accent.copy(alpha = .22f), MoriColorPrimitives.surface)))
+                        .border(1.dp, accent.copy(alpha = .16f), frame), contentAlignment = Alignment.Center) {
+                        if (cover != null) Image(cover, title, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                        else Image(androidx.compose.ui.graphics.vector.rememberVectorPainter(MoriIcons.MapPin), null,
+                            Modifier.size(34.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(accent))
+                        if (mine != null) MemoryReactionBurst(mine.id, Modifier.align(Alignment.Center), active = pages.settledPage == position)
+                        sentFlight?.let { (sequence, emoji) ->
+                            key(sequence) { MemoryEmojiFlight(listOf(emoji), Modifier.align(Alignment.Center)) }
+                        }
                     }
                 }
                 Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -131,20 +212,28 @@ internal fun MapPhotoCard(own: List<Memory>, friends: List<FriendMemoryPin>, pho
                     if (place != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Image(androidx.compose.ui.graphics.vector.rememberVectorPainter(MoriIcons.MapPin), null, Modifier.size(15.dp),
                             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MoriColorPrimitives.deepWarm))
-                        Text(place, style = MoriTypography.caption, color = MoriColorPrimitives.globalSecondaryText)
+                        Column(Modifier.weight(1f)) {
+                            Text(place, style = MoriTypography.caption, color = MoriColorPrimitives.globalSecondaryText)
+                        }
                     }
                 }
-                if (peer != null && activity.react != null) {
-                    key(peer.shareId) {
-                        PinReactionButton(peer, activity.reactions.sent[peer.shareId], activity.react) { emoji ->
+                val publication = peer?.let { pin ->
+                    PublishedMemoryRef(pin.authorUid, pin.shareId.substringAfter('/'), pin.circle)
+                        .takeIf { it.key == pin.shareId }
+                }
+                if (publication != null && activity.react != null) {
+                    key(publication.key) {
+                        PinReactionButton(publication, activity.reactions.sent[publication.key], activity.react) { emoji ->
                             sentFlight = ++flash to emoji
                         }
                     }
                 }
-                if (peer != null && activity.reply != null) {
-                    key(peer.shareId) { MapPinReply(peer, activity.reply) }
+                if (publication != null && activity.reply != null) {
+                    key(publication.key) { MapPinReply(publication, activity.reply) }
                 }
                 if (mine != null) {
+                    if (mine.audience != com.mori.memorymap.feature.memory.Audience.Private)
+                        com.mori.memorymap.feature.memory.PublishedMemoryViewsButton(mine.id)
                     val reactions = activity.reactions.received[mine.id].orEmpty()
                     if (reactions.isNotEmpty()) FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -161,12 +250,12 @@ internal fun MapPhotoCard(own: List<Memory>, friends: List<FriendMemoryPin>, pho
                 }
             }
         }
-        if (total > 1) Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 9.dp),
+        if (total > 1 && !browsing) Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 9.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             MoriSheetIcon(stringResource(R.string.map_pin_previous), SheetGlyph.Left, enabled = page > 0,
                 onClick = { scope.launch { pages.animateScrollToPage((page - 1).coerceAtLeast(0)) } })
-            Text(stringResource(R.string.map_pin_page, page + 1, total), color = MoriColorPrimitives.globalSecondaryText,
-                style = MoriTypography.caption)
+            MoriSheetButton(stringResource(R.string.map_cluster_browse, page + 1, total), { browsing = true },
+                Modifier.weight(1f).padding(horizontal = 8.dp))
             MoriSheetIcon(stringResource(R.string.map_pin_next), SheetGlyph.Right, enabled = page + 1 < total,
                 onClick = { scope.launch { pages.animateScrollToPage((page + 1).coerceAtMost(total - 1)) } })
         }
@@ -174,7 +263,7 @@ internal fun MapPhotoCard(own: List<Memory>, friends: List<FriendMemoryPin>, pho
 }
 
 @Composable
-private fun MapPinReply(pin: FriendMemoryPin, send: suspend (FriendMemoryPin, String, String) -> FriendsResult<Unit>) {
+private fun MapPinReply(pin: PublishedMemoryRef, send: suspend (PublishedMemoryRef, String, String) -> FriendsResult<Unit>) {
     var draft by rememberSaveable { mutableStateOf("") }
     var requestId by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -225,11 +314,9 @@ private fun MapPinReply(pin: FriendMemoryPin, send: suspend (FriendMemoryPin, St
         .semantics { liveRegion = LiveRegionMode.Polite }, color = MoriColorPrimitives.globalSecondaryText, style = MoriTypography.caption)
 }
 
-private val MapQuickEmoji = listOf("❤️", "😂", "🥹", "🔥")
-
 @Composable
-private fun PinReactionButton(pin: FriendMemoryPin, sent: MapMemoryReaction?,
-    react: suspend (FriendMemoryPin, String?) -> FriendsResult<Unit>, onReacted: (String) -> Unit) {
+private fun PinReactionButton(pin: PublishedMemoryRef, sent: MapMemoryReaction?,
+    react: suspend (PublishedMemoryRef, String?) -> FriendsResult<Unit>, onReacted: (String) -> Unit) {
     var picker by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
@@ -250,7 +337,7 @@ private fun PinReactionButton(pin: FriendMemoryPin, sent: MapMemoryReaction?,
     }
     if (picker) EmojiPickerSheet(onPick = save, onDismiss = { picker = false },
         panel = MoriColorPrimitives.cream, inkOverride = MoriColorPrimitives.globalText)
-    val emojis = if (sent == null || sent.emoji in MapQuickEmoji) MapQuickEmoji else listOf(sent.emoji) + MapQuickEmoji.take(3)
+    val emojis = if (sent == null || sent.emoji in QuickMemoryEmoji) QuickMemoryEmoji else listOf(sent.emoji) + QuickMemoryEmoji.take(3)
     FlowRow(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(MoriColorPrimitives.surface).padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         emojis.forEach { emoji ->

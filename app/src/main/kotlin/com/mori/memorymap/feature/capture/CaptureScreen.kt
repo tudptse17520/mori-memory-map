@@ -1,5 +1,8 @@
 package com.mori.memorymap.feature.capture
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+
 import com.mori.memorymap.designsystem.moriEntrance
 import com.mori.memorymap.designsystem.MoriEntranceHost
 import com.mori.memorymap.designsystem.EntranceStyle
@@ -90,7 +93,7 @@ import com.mori.memorymap.designsystem.rememberCoreBackdrop
 import com.mori.memorymap.designsystem.rememberPressHaptic
 import com.mori.memorymap.feature.map.MainBottomNav
 import com.mori.memorymap.feature.map.MainTab
-import com.mori.memorymap.feature.map.mainBottomNavHeight
+import com.mori.memorymap.feature.map.reserveBottomNavSpace
 import com.mori.memorymap.feature.map.fullMainBottomNavHeight
 import com.mori.memorymap.feature.map.KeepBottomNavVisible
 import androidx.compose.runtime.DisposableEffect
@@ -104,7 +107,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Where the camera leads. The host maps these to routes (Friends / Profile go through the session check). */
-enum class CaptureDestination { Gallery, Friends, Profile, Timeline, Invite, Studio }
+enum class CaptureDestination { Gallery, Friends, Profile, FriendMemories, Invite, Studio }
 
 /**
  * The camera (UI17 G, owner's reference; recorded as "thiết kế do chủ sở hữu yêu cầu, không có trong Figma"). Top bar:
@@ -125,6 +128,13 @@ internal fun CaptureScreen(
 ) {
     val activity = LocalActivity.current ?: return
     val state by viewModel.state.collectAsState()
+    val published = com.mori.memorymap.feature.map.LocalMapActivity.current.feed
+    val newPosts = remember(published.memories, published.seen) {
+        published.memories.count { it.photo != null && it.key !in published.seen }
+    }
+    val openFriendMemories by androidx.compose.runtime.rememberUpdatedState {
+        onNavigate(CaptureDestination.FriendMemories)
+    }
     val plus = com.mori.memorymap.feature.plus.rememberPlusOn()
     val controls by com.mori.memorymap.feature.control.AppControlStore.state.collectAsState()
     val studioAvailable = plus && controls.enabled(com.mori.memorymap.feature.plus.PlusDestination.CameraStudio)
@@ -408,11 +418,11 @@ internal fun CaptureScreen(
                         .padding(top = PreviewInset, end = PreviewInset + PreviewButton + 6.dp).moriEntrance(EntranceStyle.Pop, order = 3, fade = false))
                     RatioButton(state.ratio, { ratiosOpen = !ratiosOpen }, Modifier.align(Alignment.TopEnd).padding(PreviewInset)
                         .moriEntrance(EntranceStyle.Pop, order = 4, fade = false))
-                    RatioPanel(ratiosOpen, state.ratio, onPick = {
+                    if (ratiosOpen) RatioPanel(state.ratio, onPick = {
                         if (it != state.ratio) fx.ratioChanged(scope)
                         viewModel.chooseRatio(it)
                         ratiosOpen = false
-                    }, Modifier.align(Alignment.TopCenter).padding(top = PreviewInset + PreviewButton + 8.dp))
+                    }, onDismiss = { ratiosOpen = false })
                 }
                 if (live) {
                     val showTools = !state.recording && !state.capturing && countdown == null
@@ -508,14 +518,23 @@ internal fun CaptureScreen(
             }
             if (cover) Spacer(Modifier.height(CoverGap + coverInset)) else {
                 Spacer(Modifier.height(ControlsGap))
-                HistoryButton(state.recentCount, { onNavigate(CaptureDestination.Timeline) },
-                    Modifier.align(Alignment.CenterHorizontally).moriEntrance(EntranceStyle.Rise, order = 3, fade = false), HistoryHeight)
-                Spacer(Modifier.height(HistoryGap + dockLift + mainBottomNavHeight()))
+                if (!state.recording && !state.capturing && countdown == null) {
+                    val pull = Modifier.pointerInput(Unit) {
+                        var movement = 0f
+                        detectVerticalDragGestures(onDragStart = { movement = 0f }, onDragEnd = {
+                            if (movement < -38.dp.toPx()) openFriendMemories()
+                        }) { change, delta -> movement += delta; change.consume() }
+                    }
+                    HistoryButton(newPosts, openFriendMemories,
+                        Modifier.align(Alignment.CenterHorizontally).then(pull)
+                            .moriEntrance(EntranceStyle.Rise, order = 3, fade = false), HistoryHeight)
+                } else Spacer(Modifier.height(HistoryHeight))
+                Spacer(Modifier.reserveBottomNavSpace(HistoryGap + dockLift))
             }
         }
         if (toolsOpen) CameraToolsSheet(state, plus, viewModel,
             onStudio = if (studioAvailable) ({ toolsOpen = false; onNavigate(CaptureDestination.Studio) }) else null) { toolsOpen = false }
-        if (!cover) Box(Modifier.align(Alignment.BottomCenter)) { MainBottomNav(MainTab.Capture, backdrop, onSelectTab) }
+        if (!cover) Box(Modifier.align(Alignment.BottomCenter)) { MainBottomNav(MainTab.Capture, onSelectTab) }
         if (coverHelp && foldDisplay.showCoverHelp) FoldCoverHelpSheet { coverHelp = false }
         FriendsDropDown(friendsOpen, state.friends.orEmpty(), state.friendProfiles, top = statusTop + TopBarGap + TopBarHeight + 6.dp,
             onClose = { friendsOpen = false },

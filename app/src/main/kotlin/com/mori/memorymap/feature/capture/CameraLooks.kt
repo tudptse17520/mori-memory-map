@@ -16,7 +16,11 @@ enum class CameraLook(val label: Int, val plus: Boolean = false) {
     Original(R.string.look_original), Warm(R.string.look_warm), Cool(R.string.look_cool),
     Mono(R.string.look_mono), Film(R.string.look_film), Sepia(R.string.look_sepia),
     Candy(R.string.look_candy), Noir(R.string.look_noir), Mist(R.string.look_mist),
-    Punch(R.string.look_punch), Rose(R.string.look_rose);
+    Punch(R.string.look_punch), Rose(R.string.look_rose),
+    // Owner 2026-12-03 ("fillter cho nó nhiều nhất có thể"): looks young people know from photobooths and film apps.
+    Vintage(R.string.look_vintage), Golden(R.string.look_golden), Fuji(R.string.look_fuji), Lomo(R.string.look_lomo),
+    Faded(R.string.look_faded), Bright(R.string.look_bright), Y2K(R.string.look_y2k), Cinema(R.string.look_cinema),
+    Peach(R.string.look_peach), Ocean(R.string.look_ocean);
 
     fun matrix(amount: Float): FloatArray {
         val identity = floatArrayOf(1f,0f,0f,0f,0f, 0f,1f,0f,0f,0f, 0f,0f,1f,0f,0f, 0f,0f,0f,1f,0f)
@@ -47,6 +51,19 @@ enum class CameraLook(val label: Int, val plus: Boolean = false) {
                 styled[row * 5 + 4] = -7f
             }
             Rose -> { styled[0] = 1.03f; styled[4] = 18f; styled[6] = .94f; styled[9] = 4f; styled[12] = .99f; styled[14] = 9f }
+            Vintage -> { styled[0] = .92f; styled[1] = .06f; styled[4] = 20f; styled[6] = .86f; styled[9] = 12f; styled[12] = .72f; styled[14] = 8f }
+            Golden -> { styled[0] = 1.10f; styled[4] = 14f; styled[6] = 1.02f; styled[9] = 6f; styled[12] = .80f }
+            Fuji -> { styled[0] = .96f; styled[4] = -4f; styled[6] = 1.06f; styled[9] = 4f; styled[12] = 1.02f; styled[14] = 8f }
+            Lomo -> for (row in 0..2) {
+                for (col in 0..2) styled[row * 5 + col] = if (row == col) (if (row == 0) 1.38f else 1.28f) else -.06f
+                styled[row * 5 + 4] = -32f
+            }
+            Faded -> for (row in 0..2) { styled[row * 5 + row] = .80f; styled[row * 5 + 4] = 38f }
+            Bright -> for (row in 0..2) { styled[row * 5 + row] = 1.12f; styled[row * 5 + 4] = 14f }
+            Y2K -> { styled[0] = 1.05f; styled[2] = .10f; styled[4] = 6f; styled[10] = .08f; styled[12] = 1.15f; styled[14] = 18f }
+            Cinema -> { styled[0] = 1.10f; styled[4] = 6f; styled[6] = .97f; styled[11] = .05f; styled[12] = 1.04f; styled[14] = 12f }
+            Peach -> { styled[0] = 1.06f; styled[4] = 20f; styled[6] = .97f; styled[9] = 10f; styled[12] = .90f; styled[14] = 6f }
+            Ocean -> { styled[0] = .85f; styled[6] = 1.0f; styled[9] = 6f; styled[12] = 1.12f; styled[14] = 16f }
         }
         val mix = amount.coerceIn(0f, 1f)
         return FloatArray(20) { i -> identity[i] + (styled[i] - identity[i]) * mix }
@@ -58,7 +75,9 @@ enum class CameraLook(val label: Int, val plus: Boolean = false) {
 }
 
 enum class BoothMode(val count: Int, val columns: Int, val label: Int, val plus: Boolean = false) {
-    Single(1, 1, R.string.booth_single), Strip(3, 1, R.string.booth_strip), Grid(4, 2, R.string.booth_grid)
+    Single(1, 1, R.string.booth_single), Strip(3, 1, R.string.booth_strip), Grid(4, 2, R.string.booth_grid),
+    // Owner 2026-12-03: the classic four-cut strip of today's photobooths, a pair, and six.
+    Cuts4(4, 1, R.string.booth_cuts4), Duo(2, 1, R.string.booth_duo), Six(6, 2, R.string.booth_six)
 }
 
 internal const val BoothCountdownSeconds = 2
@@ -88,12 +107,15 @@ internal suspend fun writePhotoBooth(file: File, mode: BoothMode, look: CameraLo
                     tileWidth = frame.width
                     tileHeight = frame.height
                     val rows = mode.count / mode.columns
+                    // Owner 2026-12-03: a footer like a photobooth print — the mark, the date and time.
+                    val footer = (tileWidth * mode.columns * .16f).toInt().coerceIn(90, 220)
                     Bitmap.createBitmap(mode.columns * tileWidth + (mode.columns - 1) * gutter + 2 * gap,
-                        rows * tileHeight + (rows - 1) * gutter + 2 * gap, Bitmap.Config.ARGB_8888).also {
+                        rows * tileHeight + (rows - 1) * gutter + 2 * gap + footer, Bitmap.Config.ARGB_8888).also {
                         result = it
                         val canvas = Canvas(it)
                         canvas.drawBoothPaper(style.paper, it.width, it.height)
                         canvas.drawBoothTrim(style.trim, style.paper.ink.toInt(), it.width.toFloat(), it.height.toFloat(), gap.toFloat())
+                        canvas.drawBoothFooter(style.paper.ink.toInt(), it.width.toFloat(), it.height.toFloat(), footer.toFloat())
                     }
                 }
                 val left = gap + index % mode.columns * (tileWidth + gutter)
@@ -118,4 +140,20 @@ internal suspend fun writePhotoBooth(file: File, mode: BoothMode, look: CameraLo
         delay(180)
         writeJpeg(checkNotNull(result), file)
     } finally { result?.recycle() }
+}
+
+
+/** The print's footer: "mori ✦" and the date and time, centred in the paper's ink. */
+internal fun Canvas.drawBoothFooter(ink: Int, width: Float, height: Float, footer: Float) {
+    val mark = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ink; textAlign = Paint.Align.CENTER; textSize = footer * .34f
+        typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD_ITALIC)
+    }
+    val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ink; alpha = 190; textAlign = Paint.Align.CENTER; textSize = footer * .17f; letterSpacing = .18f
+    }
+    val now = java.time.LocalDateTime.now()
+    val top = height - footer
+    drawText("mori ✦", width / 2, top + footer * .48f, mark)
+    drawText(now.format(java.time.format.DateTimeFormatter.ofPattern("yyyy.MM.dd  HH:mm")), width / 2, top + footer * .78f, line)
 }

@@ -16,6 +16,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.stateDescription
+import com.mori.memorymap.designsystem.MoriMotion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -42,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -119,6 +125,7 @@ internal fun MemoryMapScreen(
     viewModel: MemoryMapViewModel,
     onNavigate: (MemoryMapDestination) -> Unit,
     onOpenMemory: (memoryId: String) -> Unit = {},
+    onRequestPlace: (com.mori.memorymap.feature.memory.Memory) -> Unit = {},
     canvas: MemoryMapCanvas = IllustrationMapCanvas,
     /** Streak / Photo Badge 453:4077; null while the streak's data is not known (nothing rather than a wrong 0). */
     streak: StreakBadgeState? = null,
@@ -130,8 +137,13 @@ internal fun MemoryMapScreen(
     friendMemories: List<FriendMemoryPin> = emptyList(),
     /** A Mori+ feature from the map's "Khám phá" button (owner 2026-11-17). */
     onPlus: (com.mori.memorymap.feature.plus.PlusDestination) -> Unit = {},
+    /** The road really taken (owner request 2026-12-03); null where the host has no recorder (tests, previews). */
+    journey: com.mori.memorymap.feature.journey.JourneyViewModel? = null,
 ) {
     val state by viewModel.state.collectAsState()
+    val journeyUi = journey?.state?.collectAsState()?.value
+    var journeySheet by remember { mutableStateOf(false) }
+    var tray by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val mapActivity = LocalMapActivity.current
     val receivedEmoji = remember(mapActivity.reactions.received) {
         mapActivity.reactions.received.mapValues { (_, rows) -> rows.first().emoji }
@@ -141,10 +153,16 @@ internal fun MemoryMapScreen(
     }
     var ownCards by remember { mutableStateOf(emptyList<String>()) }
     var friendCards by remember { mutableStateOf(emptyList<String>()) }
+    var postFly by remember { mutableStateOf<FlyRequest?>(null) }
+    var postFlyId by remember { mutableIntStateOf(2_000_000) }
+    LaunchedEffect(postFly) {
+        if (postFly != null) { delay(950); postFly = null }
+    }
     LaunchedEffect(mapActivity.openPin, friendMemories, mapActivity.account) {
         val target = mapActivity.openPin ?: return@LaunchedEffect
-        if (target.uid == mapActivity.account &&
-            friendMemories.any { it.shareId == target.key }) {
+        val pin = friendMemories.firstOrNull { it.shareId == target.key }
+        if (target.uid == mapActivity.account && pin != null) {
+            postFly = FlyRequest(++postFlyId, pin.latitude, pin.longitude, 15.0, millis = 780)
             ownCards = emptyList()
             friendCards = listOf(target.key)
             SocialNoticeOpen.clear(target)
@@ -203,7 +221,8 @@ internal fun MemoryMapScreen(
             .padding(CoreBackdropOverscan)) {
             canvas.Draw(state.canvas.copy(art = if (canvas.showsGeography) paintedArt else art, friends = liveState?.pins.orEmpty(),
                 friendMemories = friendMemories, unreadFriends = mapActivity.unreadPins,
-                receivedEmoji = receivedEmoji, sentEmoji = sentEmoji, fly = followFly ?: state.canvas.fly), MemoryMapCanvasEvents(
+                journey = journeyUi?.map ?: state.canvas.journey,
+                receivedEmoji = receivedEmoji, sentEmoji = sentEmoji, fly = followFly ?: postFly ?: state.canvas.fly), MemoryMapCanvasEvents(
                 onMarkerSelected = { ownCards = listOf(it); friendCards = emptyList() },
                 onClusterSelected = viewModel::openCluster,
                 onCameraMoved = { camera -> viewModel.cameraMoved(camera); live?.follow(null) },
@@ -217,6 +236,8 @@ internal fun MemoryMapScreen(
             ), Modifier.fillMaxSize())
             if (canvas.showsGeography) MapArtOverlay(art, Modifier.fillMaxSize(), artOrigin) { paintedArt = it }
         }
+        // Owner 2026-12-03 (map motion): "Vị trí của tôi" sends three soft rings out from where the map settles, once.
+        LocateRipple(state.canvas.locateRequest, state.canvas.myLocationAllowed, Modifier.fillMaxSize())
         // While the flight through memories plays, the screen's own controls step aside (owner request 2026-11-12).
         val calm by animateFloatAsState(if (state.tour == null) 1f else 0f, tween(320), label = "mapCalm")
         Column(Modifier.fillMaxWidth().padding(top = statusTop + HeaderTop).graphicsLayer { alpha = calm }) {
@@ -271,30 +292,50 @@ internal fun MemoryMapScreen(
         val readyCapsule = state.capsules.firstOrNull { com.mori.memorymap.feature.memory.capsuleReady(it, capsuleNow, here) }
         if (state.tour == null && readyCapsule != null) {
             com.mori.memorymap.feature.plus.CapsuleReadyCard(onOpen = { onOpenMemory(readyCapsule.id) },
-                Modifier.align(Alignment.BottomCenter).padding(start = ScreenPadding, end = ScreenPadding,
-                    bottom = memoryMapToastBottom() + 150.dp))
+                Modifier.align(Alignment.BottomCenter).padding(horizontal = ScreenPadding)
+                    .reserveBottomNavSpace(SummaryAboveNav + 204.dp))
         }
         if (state.tour == null) {
             OnThisDayCard(state.onThisDay, viewModel::photo, onOpen = { memory -> viewModel.onThisDayDone(); onOpenMemory(memory.id) },
                 onClose = viewModel::onThisDayDone, Modifier.align(Alignment.BottomStart)
-                    .padding(start = ScreenPadding, end = ScreenPadding, bottom = memoryMapToastBottom() + 64.dp))
+                    .padding(horizontal = ScreenPadding).reserveBottomNavSpace(SummaryAboveNav + 118.dp))
         }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = mainBottomNavHeight())
-            .moriEntrance(EntranceStyle.Rise).graphicsLayer { alpha = calm }) {
+        // Owner request 2026-12-04: the year summary, the streak and Hành trình fold into one round button whose tray
+        // opens above it, so the map stays clear. A tap anywhere else, or Back, closes the tray.
+        val trayClose = { tray = false }
+        if (tray) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { tray = false } })
+        BackHandler(tray, trayClose)
+        // Fixed above the open dock (owner 2026-12-04: when a tap brought the dock up, the glass buttons riding on it
+        // stuttered — each frame re-blurred the map behind them). Only the dock moves now.
+        val dockHeight = fullMainBottomNavHeight()
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .moriEntrance(EntranceStyle.Rise).graphicsLayer { alpha = calm; translationY = -dockHeight.toPx() }) {
             Box(Modifier.fillMaxWidth().padding(horizontal = ScreenPadding)) {
-                // Figma 11 — Memory Map: summary, then the badge (x 222), then the locate action; the row shares what is left.
-                // A flow, not a row (UI21): at large font sizes the badge goes onto its own line instead of squeezing
-                // the summary until its words broke into a column of letters. When both fit, it is the same single row.
-                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                androidx.compose.foundation.layout.FlowRow(Modifier.align(Alignment.BottomStart)
-                    .padding(bottom = SummaryAboveNav, end = ActionSize + 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically) {
+                // The tray stays composed (its glass and the streak flame are ready) and is only placed while it shows,
+                // so opening it builds nothing: it fades and rises 10 dp, a layer-only animation (owner 2026-12-04: the
+                // first version, composed and scaled on open, stuttered).
+                val trayShown by animateFloatAsState(if (tray) 1f else 0f,
+                    tween(if (tray) 220 else 140, easing = MoriMotion.EmphasizedDecelerate), label = "trayShown")
+                Column(Modifier.align(Alignment.BottomStart)
+                    .padding(bottom = LocateAboveNav + ActionSize + 10.dp, end = ActionSize + 12.dp)
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) { if (trayShown > 0f) placeable.placeWithLayer(0, 0) {
+                            alpha = trayShown
+                            translationY = (1f - trayShown) * 10.dp.toPx()
+                        } }
+                    }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     YearSummaryCapsule(state.summary, backdrop, Modifier) {
-                        onNavigate(MemoryMapDestination.YearStats)
+                        tray = false; onNavigate(MemoryMapDestination.YearStats)
                     }
-                    if (streak != null) StreakBadge(streak, onClick = { onNavigate(MemoryMapDestination.Streak) }, onIgnited = onStreakLit)
+                    if (streak != null) StreakBadge(streak, onClick = { tray = false; onNavigate(MemoryMapDestination.Streak) },
+                        onIgnited = onStreakLit)
+                    if (journeyUi != null && canvas.showsGeography)
+                        com.mori.memorymap.feature.journey.JourneyChip(journeyUi, backdrop) { tray = false; journeySheet = true }
                 }
+                MapTrayButton(tray, backdrop, Modifier.align(Alignment.BottomStart).padding(bottom = LocateAboveNav),
+                    recording = journeyUi?.choice?.active(System.currentTimeMillis()) == true,
+                    streakAtRisk = streak?.phase == com.mori.memorymap.feature.streak.StreakPhase.AtRisk) { tray = !tray }
                 RoundAction(R.drawable.line_icon_locate_fixed, R.string.map_locate, backdrop,
                     Modifier.align(Alignment.BottomEnd).padding(bottom = LocateAboveNav), tint = MoriColorPrimitives.warm,
                     onClick = if (canvas.showsGeography) viewModel::locateOnMap else viewModel::locate)
@@ -306,7 +347,7 @@ internal fun MemoryMapScreen(
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = calm }) {
-            MainBottomNav(MainTab.Map, backdrop) { tab ->
+            MainBottomNav(MainTab.Map) { tab ->
                 when (tab) {
                     MainTab.Map -> Unit
                     MainTab.Timeline -> onNavigate(MemoryMapDestination.Timeline)
@@ -319,7 +360,7 @@ internal fun MemoryMapScreen(
         if (ownCards.isNotEmpty() || friendCards.isNotEmpty()) {
             MapPhotoCard(ownCards.mapNotNull(viewModel::memory), friendCards.mapNotNull { id ->
                 friendMemories.firstOrNull { it.shareId == id }
-            }, viewModel::photo, onOpenMemory) { ownCards = emptyList(); friendCards = emptyList() }
+            }, viewModel::photo, onOpenMemory, onRequestPlace) { ownCards = emptyList(); friendCards = emptyList() }
         }
         if (state.importSheet) {
             BackHandler(onBack = viewModel::closeImport)
@@ -367,7 +408,7 @@ internal fun MemoryMapScreen(
         }
         state.clusterSheet?.let { sheet ->
             BackHandler(onBack = viewModel::closeCluster)
-            MapPhotoCard(sheet.memories, emptyList(), viewModel::photo, onOpenMemory, viewModel::closeCluster)
+            MapPhotoCard(sheet.memories, emptyList(), viewModel::photo, onOpenMemory, onRequestPlace, viewModel::closeCluster)
         }
         state.filterSheet?.let { sheet ->
             BackHandler(onBack = viewModel::closeFilters)
@@ -411,9 +452,10 @@ internal fun MemoryMapScreen(
                 delay(MORI_NOTICE_MILLIS)
                 viewModel.savedFeedbackShown(serial)
             }
-            SavedToast(backdrop, state.savedAudience, Modifier.align(Alignment.BottomCenter).padding(start = ScreenPadding, end = ScreenPadding,
-                bottom = memoryMapToastBottom()))
+            SavedToast(backdrop, state.savedAudience, Modifier.align(Alignment.BottomCenter)
+                .padding(horizontal = ScreenPadding).reserveBottomNavSpace(SummaryAboveNav + 54.dp))
         }
+        if (journeySheet && journey != null) com.mori.memorymap.feature.journey.JourneySheet(journey) { journeySheet = false }
     }
     }
 }
@@ -455,10 +497,6 @@ internal fun memoryMapNoticeLift(): Dp {
 private val MapBackground get() = themed(Color(0xFFFAF8F5), Color(0xFF1A1614)) // Map/Canvas frame fill
 
 /** Toast 32:650 sits 10 dp above the year summary (Figma y 600–684 over 694). */
-@Composable
-private fun memoryMapToastBottom(): Dp {
-    return mainBottomNavHeight() + SummaryAboveNav + 44.dp + 10.dp
-}
 
 /** B.7 Feedback/Toast 32:650: Soft glass, radius 20, padding 16, "Đã lưu ký ức" + "Chỉ mình bạn xem được". */
 @Composable
@@ -632,4 +670,77 @@ private fun RoundAction(
     MoriCoreGlassPanel(CoreSurface.Soft, backdrop, MoriShapes.radius999, unavailable = { content() },
         modifier.size(ActionSize).clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }, content = content)
+}
+
+
+
+/**
+ * The one round button that holds the year summary, the streak and Hành trình (owner request 2026-12-04). Four small
+ * tiles; open, they turn into a close mark. A green dot while Hành trình records, a warm one while the streak is at risk.
+ */
+@Composable
+private fun MapTrayButton(open: Boolean, backdrop: CoreBackdropHandle, modifier: Modifier, recording: Boolean,
+    streakAtRisk: Boolean, onClick: () -> Unit) {
+    val turn by animateFloatAsState(if (open) 1f else 0f, tween(220, easing = MoriMotion.EmphasizedDecelerate), label = "tray")
+    val description = stringResource(if (open) R.string.map_tray_close else R.string.map_tray_open)
+    val ink = MoriColorPrimitives.globalText
+    val content: @Composable BoxScope.() -> Unit = {
+        androidx.compose.foundation.Canvas(Modifier.align(Alignment.Center).size(20.dp)) {
+            val stroke = 2.dp.toPx()
+            val t = turn
+            if (t < .5f) {
+                // Four rounded tiles, drawing together as the tray opens.
+                val gap = size.width * (.14f - .12f * t * 2f)
+                val tile = (size.width - gap) / 2f
+                for (x in 0..1) for (y in 0..1) drawRoundRect(ink, androidx.compose.ui.geometry.Offset(x * (tile + gap), y * (tile + gap)),
+                    androidx.compose.ui.geometry.Size(tile, tile), androidx.compose.ui.geometry.CornerRadius(tile * .32f),
+                    alpha = 1f - t * 2f, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+            } else {
+                val a = (t - .5f) * 2f
+                val inset = size.width * .2f
+                drawLine(ink, androidx.compose.ui.geometry.Offset(inset, inset), androidx.compose.ui.geometry.Offset(size.width - inset, size.height - inset),
+                    stroke, androidx.compose.ui.graphics.StrokeCap.Round, alpha = a)
+                drawLine(ink, androidx.compose.ui.geometry.Offset(size.width - inset, inset), androidx.compose.ui.geometry.Offset(inset, size.height - inset),
+                    stroke, androidx.compose.ui.graphics.StrokeCap.Round, alpha = a)
+            }
+        }
+    }
+    val dot = when { streakAtRisk -> MoriColorPrimitives.warm; recording -> Color(0xFF2EC46B); else -> null }
+    val dotShown by animateFloatAsState(if (dot != null && !open) 1f else 0f, tween(180), label = "trayDot")
+    Box(modifier.size(ActionSize)) {
+        MoriCoreGlassPanel(CoreSurface.Soft, backdrop, MoriShapes.radius999, unavailable = { content() },
+            Modifier.matchParentSize().clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = description; stateDescription = if (open) "open" else "closed" }, content = content)
+        // A small dot sitting on the button's rim at the top right (45°), with a hairline of white: there when Hành
+        // trình records (green) or the streak is at risk (accent); it fades away while the tray is open.
+        if (dot != null || dotShown > 0f) Box(Modifier.align(Alignment.TopStart).offset(x = 32.5.dp, y = 2.5.dp).size(9.dp)
+            .graphicsLayer { alpha = dotShown; scaleX = .6f + .4f * dotShown; scaleY = scaleX }
+            .background(dot ?: Color.Transparent, CircleShape).border(1.5.dp, Color.White, CircleShape))
+    }
+}
+
+/** Three rings that grow and fade from the screen's centre after the map flies to my position (about 1.6 s), then nothing. */
+@Composable
+private fun LocateRipple(request: Int, allowed: Boolean, modifier: Modifier) {
+    if (com.mori.memorymap.designsystem.animatorScale() == 0f) return
+    val first = remember { request }
+    val wave = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(request) {
+        if (request == first || !allowed) return@LaunchedEffect
+        kotlinx.coroutines.delay(650) // the camera's flight
+        wave.snapTo(0f)
+        wave.animateTo(1f, androidx.compose.animation.core.tween(1_600, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    androidx.compose.foundation.Canvas(modifier.clearAndSetSemantics { }) {
+        val t = wave.value
+        if (t >= 1f) return@Canvas
+        val c = center
+        for (k in 0 until 3) {
+            val p = ((t * 1.4f) - k * .2f).coerceIn(0f, 1f)
+            if (p <= 0f || p >= 1f) continue
+            drawCircle(androidx.compose.ui.graphics.Color(0xFFCF4E39).copy(alpha = (1f - p) * .45f), radius = (18f + 110f * p) * density,
+                center = c, style = androidx.compose.ui.graphics.drawscope.Stroke((3f - 2f * p) * density))
+        }
+        drawCircle(androidx.compose.ui.graphics.Color(0xFFCF4E39).copy(alpha = (1f - t) * .18f), radius = 26f * density * (1f + t), center = c)
+    }
 }

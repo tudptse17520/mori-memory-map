@@ -78,12 +78,14 @@ class SupportScreensTest {
             "Bản đồ dùng dữ liệu của Vietmap.",
             // UI17 D: lookups only with the user's yes.
             "Nếu bạn cho phép tìm tên địa điểm, Android có thể gửi tọa độ đến dịch vụ tìm địa chỉ. Bạn có thể tắt trong Cài đặt.",
+            // Journey recording (owner request and decisions 2026-12-03).
+            "Khi bạn bật Hành trình, Mori ghi vị trí liên tục, kể cả khi app đóng, để vẽ đường bạn đã đi. Đường đi lưu trên điện thoại và trong tài khoản; bạn bè chỉ thấy khi bạn cho phép. Vietmap có thể nhận đường đi để khớp với bản đồ.",
             "Tài khoản (tên, email) do Firebase Authentication của Google quản lý.",
         ), PRIVACY_FACTS.map(::text))
         assertEquals("Chỉ mình tôi", strings["privacy_private"])
         assertEquals("Tắt", strings["privacy_off"])
-        // "Vị trí nền: Tắt" holds only while no background location is declared (ManifestPermissionsTest has the set).
-        assertFalse(File(module, "src/main/AndroidManifest.xml").readText().contains("ACCESS_BACKGROUND_LOCATION"))
+        // Background location is declared for Journey only (owner decision 2026-12-03); the row says "Luôn luôn · Hành trình".
+        assertEquals("Luôn luôn · Hành trình", strings["privacy_background_always"])
         // No policy URL from the owner yet: the row says so and the screen links nowhere.
         assertEquals("Chưa có trong bản này", strings["settings_not_in_build"])
         val screen = File(module, "src/main/kotlin/com/mori/memorymap/feature/settings/PrivacyScreen.kt").readText()

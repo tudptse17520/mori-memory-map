@@ -44,19 +44,21 @@ internal data class StreakPillModel(val text: String, val label: String)
 /** Streak / Photo Badge 446:1015 and Chat Badge 446:1040: the flame, then the count. Tappable where it opens the streak. */
 @Composable
 internal fun StreakPill(pill: StreakPillModel, mode: FlameMode, ignite: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null,
-    onIgnited: () -> Unit = {}, palette: FlamePalette = FlameTier.Ember.palette, flicker: Boolean = true) {
+    onIgnited: () -> Unit = {}, palette: FlamePalette = FlameTier.Ember.palette, flicker: Boolean = true,
+    /** Owner 2026-12-03: in the chat header only the flame and "1/3", leaving room for the friend's photo. */
+    compact: Boolean = false) {
     val shape = CircleShape
     val interaction = remember { MutableInteractionSource() }
-    Row(modifier.heightIn(min = 40.dp).widthIn(min = 100.dp).moriPress(interaction, onClick != null).clip(shape)
+    Row(modifier.heightIn(min = if (compact) 36.dp else 40.dp).widthIn(min = if (compact) 0.dp else 100.dp).moriPress(interaction, onClick != null).clip(shape)
         .background(MoriColorPrimitives.softWarm.copy(alpha = 0.92f))
         .border(1.dp, MoriColorPrimitives.warm.copy(alpha = 0.4f), shape)
         .then(if (onClick != null) Modifier.clickable(interaction, null, role = Role.Button, onClick = onClick) else Modifier)
         .clearAndSetSemantics { contentDescription = pill.label }
-        .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+        .padding(horizontal = if (compact) 9.dp else 12.dp, vertical = if (compact) 6.dp else 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp, Alignment.CenterHorizontally)) {
         // Optical alignment (owner 2026-11-11: the flame looked low beside "Ảnh · 1"): a flame's weight is in its round
         // belly and its base fell below the text's baseline, so it is raised to stand on the baseline.
-        Box(Modifier.offset(y = (-2).dp)) { MoriFlame(mode, 22.dp, ignite = ignite, palette = palette, flicker = flicker, onIgnited = onIgnited) }
+        Box(Modifier.offset(y = (-2).dp)) { MoriFlame(mode, if (compact) 17.dp else 22.dp, ignite = ignite, palette = palette, flicker = flicker, onIgnited = onIgnited) }
         Text(pill.text, color = MoriColorPrimitives.globalText, style = MoriTypography.caption)
     }
 }

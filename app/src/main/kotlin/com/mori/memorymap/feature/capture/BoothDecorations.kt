@@ -12,7 +12,7 @@ import com.mori.memorymap.R
 import kotlin.math.roundToInt
 import kotlin.math.hypot
 
-enum class BoothPattern { Smooth, Gingham, Speckles, Lines, Dots, Stars, Waves, Petals, Veins }
+enum class BoothPattern { Smooth, Gingham, Speckles, Lines, Dots, Stars, Waves, Petals, Veins, Checker, Hearts }
 
 enum class BoothPaper(val label: Int, val top: Long, val bottom: Long, val ink: Long,
     val pattern: BoothPattern = BoothPattern.Smooth) {
@@ -36,6 +36,17 @@ enum class BoothPaper(val label: Int, val top: Long, val bottom: Long, val ink: 
     Sunset(R.string.booth_paper_sunset, 0xFFFFD199, 0xFFE17B7F, 0xFF863855, BoothPattern.Lines),
     Marble(R.string.booth_paper_marble, 0xFFFDF8F4, 0xFFF0EBF0, 0xFF856C91, BoothPattern.Veins),
     Garden(R.string.booth_paper_garden, 0xFFFFF0E5, 0xFFEFE1EB, 0xFF957184, BoothPattern.Petals),
+    // Owner 2026-12-03: more backgrounds from today's photobooths.
+    PinkCheck(R.string.booth_paper_pink_check, 0xFFFFE6F0, 0xFFFFC9DE, 0xFFD45588, BoothPattern.Checker),
+    LemonCheck(R.string.booth_paper_lemon_check, 0xFFFFFBD6, 0xFFFFEB99, 0xFFC99A1E, BoothPattern.Checker),
+    Cherry(R.string.booth_paper_cherry, 0xFFC8203E, 0xFF8E1230, 0xFFFFD6DF, BoothPattern.Hearts),
+    LoveLetter(R.string.booth_paper_love_letter, 0xFFFFF5EE, 0xFFFFDCD3, 0xFFE0566E, BoothPattern.Hearts),
+    Chrome(R.string.booth_paper_chrome, 0xFFF2F4F8, 0xFFB7BEC9, 0xFF4A5160),
+    Holo(R.string.booth_paper_holo, 0xFFE9D7FF, 0xFFB8F1F0, 0xFF6A4AA8, BoothPattern.Stars),
+    Bubblegum(R.string.booth_paper_bubblegum, 0xFFFFD6EC, 0xFFFFB0D6, 0xFFB43A7E, BoothPattern.Dots),
+    Mint(R.string.booth_paper_mint, 0xFFE6FFF5, 0xFFB5F0D9, 0xFF2E8A69, BoothPattern.Gingham),
+    Midnight(R.string.booth_paper_midnight, 0xFF0F1530, 0xFF05070F, 0xFFBFD3FF, BoothPattern.Stars),
+    Kraft(R.string.booth_paper_kraft, 0xFFD8B98F, 0xFFBE9765, 0xFF5E4127, BoothPattern.Speckles),
 }
 
 enum class BoothTrim(val label: Int) {

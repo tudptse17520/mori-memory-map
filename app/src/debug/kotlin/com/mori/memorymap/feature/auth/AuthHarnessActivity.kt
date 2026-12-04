@@ -25,15 +25,16 @@ import kotlinx.coroutines.delay
 internal class ScriptedAuthRepository(private val outcome: String, private val delayMs: Long) : AuthRepository {
     /** A scripted sign-in/registration success opens an in-memory session only: it does not survive the process. */
     @Volatile
-    private var session = false
+    private var session: String? = null
 
-    override fun hasActiveSession() = session
+    override fun hasActiveSession() = session != null
+    override fun sessionUid() = session
 
     /** Synthetic account for the scripted session (no provider involved). */
-    override suspend fun account() = if (session) AuthAccount("Mai Kiểm Thử", "kiemthu.mori@example.com", 1793145600000) else null
+    override suspend fun account() = if (session != null) AuthAccount("Mai Kiểm Thử", "kiemthu.mori@example.com", 1793145600000) else null
 
     override fun signOut() {
-        session = false
+        session = null
     }
 
     private suspend fun run(operation: String): AuthResult {
@@ -49,7 +50,9 @@ internal class ScriptedAuthRepository(private val outcome: String, private val d
             else -> AuthResult.Failure(AuthError.NotConfigured)
         }
         Log.i(TAG, "done=$operation")
-        if (result == AuthResult.Success && operation != "reset") session = true
+        if (result == AuthResult.Success && operation != "reset") {
+            session = if (operation == "register") "qa-registration-${java.util.UUID.randomUUID()}" else "qa-returning-account"
+        }
         return result
     }
 

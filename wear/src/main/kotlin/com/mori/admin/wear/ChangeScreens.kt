@@ -89,6 +89,10 @@ internal fun featureName(key: String): String = when (key) {
     "duo" -> stringResource(R.string.feature_duo)
     "flames" -> stringResource(R.string.feature_flames)
     "games" -> stringResource(R.string.feature_games)
+    "look" -> stringResource(R.string.feature_look)
+    "cameraStudio" -> stringResource(R.string.feature_cameraStudio)
+    "groupChats" -> stringResource(R.string.feature_groupChats)
+    "moriTap" -> stringResource(R.string.feature_moriTap)
     else -> key
 }
 
@@ -98,6 +102,34 @@ internal fun versionLabel(code: Int): String = when (code) {
     15 -> "0.15.0"
     16 -> "0.16.2"
     17 -> "0.17.0"
+    18 -> "0.18.0"
+    54 -> "0.19.35"
+    59 -> "0.19.40"
+    61 -> "0.19.42"
+    63 -> "0.19.44"
+    64 -> "0.19.45"
+    65 -> "0.19.46"
+    66 -> "0.19.47"
+    67 -> "0.19.48"
+    68 -> "0.19.49"
+    69 -> "0.19.50"
+    70 -> "0.19.51"
+    71 -> "0.19.52"
+    72 -> "0.19.53"
+    73 -> "0.19.54"
+    74 -> "0.19.55"
+    75 -> "0.19.56"
+    76 -> "0.19.57"
+    77 -> "0.19.58"
+    78 -> "0.19.59"
+    79 -> "0.19.60"
+    80 -> "0.19.61"
+    81 -> "0.19.62"
+    82 -> "0.19.63"
+    83 -> "0.19.64"
+    84 -> "0.19.65"
+    85 -> "0.19.66"
+    86 -> "0.19.67"
     else -> stringResource(R.string.version_code, code)
 }
 

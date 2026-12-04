@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -96,7 +99,7 @@ class FriendsTest {
         "Nha Trang", null, null, null, hidden = false)
 
     @Test
-    fun theFriendsTabShowsOnlyWhatTheServerAnswered() {
+    fun theFriendsTabKeepsTheLastServerAnswerAndRecoversAfterAnOfflineRefresh() = runBlocking {
         val repo = Repo().apply { overview = FriendsOverview(friends = listOf(minh)) }
         val vm = FriendsViewModel(repo, scope = scope)
         assertEquals(Loaded.Loading, vm.state.value)
@@ -104,7 +107,12 @@ class FriendsTest {
         assertEquals(Loaded.Ready(FriendsOverview(friends = listOf(minh))), vm.state.value)
         repo.fail = CloudFailure.Offline
         vm.refresh()
-        assertEquals(Loaded.Failed(CloudFailure.Offline), vm.state.value)
+        assertEquals(Loaded.Ready(FriendsOverview(friends = listOf(minh))), vm.state.value)
+        assertTrue(vm.reconnecting.value)
+        repo.overview = FriendsOverview()
+        repo.fail = null
+        withTimeout(5_000) { vm.reconnecting.first { !it } }
+        assertEquals(Loaded.Ready(FriendsOverview()), vm.state.value)
     }
 
     @Test

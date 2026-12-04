@@ -85,9 +85,15 @@ enum class AppRoute(
      * cloud, so only with a live session (a guest gets Login, like Cá nhân).
      */
     Friends(true, requiresSession = true),
+    GroupChats(true),
+    GroupChat(true, argument = RouteArgument.GroupChatId),
 
     /** "Mời bạn bè" → 35 Invite Friends 24:284 (codes only, UI16 E2). */
     FriendInvite(true, requiresSession = true),
+    MoriTap(true, requiresSession = true),
+    FriendInviteQr(true, requiresSession = true),
+    FriendInviteCode(true, requiresSession = true),
+    FriendInviteLink(true, requiresSession = true),
 
     /** Chip "Lời mời · N" → Friends / Requests 165:355. */
     FriendRequests(true, requiresSession = true),
@@ -216,6 +222,8 @@ enum class AppRoute(
 
     /** Chat / Detail 160:259 with one accepted friend (owner request 2026-11-04; text only). */
     Chat(true, requiresSession = true, argument = RouteArgument.FriendPair),
+    FriendMemories(true, argument = RouteArgument.PublishedMemory),
+    NewAccountIntroduction(true),
 }
 
 /** Kinds of route arguments (stable values only; never secrets). */
@@ -231,7 +239,9 @@ enum class RouteArgument {
 
     /** Document id of a friendship (UI16 E); one the reader is not part of shows "not friends". */
     FriendPair,
+    GroupChatId,
 
     /** Document id of a share (UI16 E); one the reader cannot read any more shows "not found". */
     ShareId,
+    PublishedMemory,
 }

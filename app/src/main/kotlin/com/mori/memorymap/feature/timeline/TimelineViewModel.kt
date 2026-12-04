@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
-import java.time.ZonedDateTime
+import java.time.YearMonth
 
 /** One "THÁNG n" section of the selected year: its memories, newest first. */
 @Immutable
@@ -35,8 +35,8 @@ sealed interface TimelineContent {
     /** UI17 E2: memories exist but none matches the applied filter (not the "no memories yet" screen). */
     data object NoMatch : TimelineContent
 
-    /** Year chips (years that have memories, newest first), the selected one, and its months (newest first). */
-    data class Ready(val years: List<Int>, val selectedYear: Int, val months: List<TimelineMonth>) : TimelineContent
+    /** Years that have memories and their months, newest first. Null selection shows all years. */
+    data class Ready(val years: List<Int>, val selectedYear: Int?, val months: List<TimelineMonth>) : TimelineContent
 }
 
 /** [timelineOf] after the applied filter; a filter that leaves nothing is [TimelineContent.NoMatch]. Pure. */
@@ -48,19 +48,17 @@ internal fun filteredTimeline(memories: List<Memory>?, filter: com.mori.memoryma
 }
 
 /**
- * Groups [memories] by calendar year and month in [zone]. The selected year is [requestedYear] when it still has
- * memories, otherwise the newest year. Within a month the newest memory comes first (equal times: by id, stable).
+ * Groups [memories] by calendar year and month in [zone]. An unavailable or empty year choice shows all dates.
  */
 internal fun timelineOf(memories: List<Memory>?, requestedYear: Int?, zone: ZoneId): TimelineContent {
     if (memories == null) return TimelineContent.Unavailable
     if (memories.isEmpty()) return TimelineContent.Empty
-    val dated = memories.map { it to Instant.ofEpochMilli(it.createdAtMillis).atZone(zone) }
-    val years = dated.map { it.second.year }.distinct().sortedDescending()
-    val year = requestedYear?.takeIf { it in years } ?: years.first()
-    val months = dated.filter { it.second.year == year }
-        .sortedWith(compareByDescending<Pair<Memory, ZonedDateTime>> { it.first.createdAtMillis }.thenBy { it.first.id })
-        .groupBy { it.second.monthValue }
-        .map { (month, entries) -> TimelineMonth(year, month, entries.map { it.first }) }
+    val grouped = memories.sortedWith(compareByDescending<Memory> { it.createdAtMillis }.thenBy { it.id })
+        .groupBy { YearMonth.from(Instant.ofEpochMilli(it.createdAtMillis).atZone(zone)) }
+    val years = grouped.keys.map { it.year }.distinct()
+    val year = requestedYear?.takeIf { it in years }
+    val months = grouped.entries.filter { year == null || it.key.year == year }
+        .map { (month, entries) -> TimelineMonth(month.year, month.monthValue, entries) }
     return TimelineContent.Ready(years, year, months)
 }
 
@@ -90,9 +88,9 @@ class TimelineViewModel(
 
     fun clearFilter() = shared.clear()
 
-    fun selectYear(selected: Int) {
+    fun selectYear(selected: Int?) {
         year.value = selected
-        drafts.set(KEY_YEAR, selected.toString())
+        drafts.set(KEY_YEAR, selected?.toString().orEmpty())
     }
 
     /** The memory's photo in the app's private store, or null when it is missing. */

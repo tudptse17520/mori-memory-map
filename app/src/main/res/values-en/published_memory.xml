@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friends_close_label">Close friends</string>
+    <string name="friends_retry_connection">Connection interrupted · Retry</string>
+    <string name="published_friends">Friends’ memories</string>
+    <string name="published_swipe">Swipe up for the next memory</string>
+    <string name="published_swipe_short">Swipe up to see more</string>
+    <string name="published_next">Next memory</string>
+    <string name="published_page">%1$d / %2$d</string>
+    <string name="published_reply">Message</string>
+    <string name="published_reply_to">Message %1$s</string>
+    <string name="published_loading">Loading…</string>
+    <string name="published_empty">No memories have been shared with you yet.</string>
+    <string name="published_open_map">View on map</string>
+    <string name="published_map_short">Map</string>
+    <string name="published_viewers">Viewers</string>
+    <string name="published_no_views">No one has viewed this memory yet.</string>
+    <string name="memory_publish_hide_map">Shown on the map</string>
+    <string name="memory_publish_show_map">Show on the map</string>
+    <plurals name="published_view_count">
+        <item quantity="one">%1$d viewer</item>
+        <item quantity="other">%1$d viewers</item>
+    </plurals>
+</resources>

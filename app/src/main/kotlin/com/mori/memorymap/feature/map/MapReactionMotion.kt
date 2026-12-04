@@ -42,6 +42,7 @@ import com.mori.memorymap.designsystem.MoriTypography
 import com.mori.memorymap.designsystem.animatorScale
 import com.mori.memorymap.feature.friends.FriendsResult
 import com.mori.memorymap.feature.memory.Memory
+import com.mori.memorymap.feature.memory.PublishedMemoryRef
 import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
@@ -52,11 +53,13 @@ internal data class MapActivity(
     val unreadPins: Set<String> = emptySet(),
     val openPin: com.mori.memorymap.feature.control.SocialNoticeTarget? = null,
     val markPinSeen: (String) -> Unit = {},
-    val react: (suspend (FriendMemoryPin, String?) -> FriendsResult<Unit>)? = null,
-    val reply: (suspend (FriendMemoryPin, String, String) -> FriendsResult<Unit>)? = null,
+    val react: (suspend (PublishedMemoryRef, String?) -> FriendsResult<Unit>)? = null,
+    val reply: (suspend (PublishedMemoryRef, String, String) -> FriendsResult<Unit>)? = null,
+    val feed: com.mori.memorymap.feature.memory.PublishedFeed = com.mori.memorymap.feature.memory.PublishedFeed(),
+    val viewers: ((String) -> kotlinx.coroutines.flow.Flow<FriendsResult<List<com.mori.memorymap.feature.memory.MemoryViewer>>>)? = null,
 )
 
-internal val LocalMapActivity = staticCompositionLocalOf { MapActivity() }
+internal val LocalMapActivity = compositionLocalOf { MapActivity() }
 
 private fun Context.reactionPrefs() = getSharedPreferences("map-reaction-seen", Context.MODE_PRIVATE)
 

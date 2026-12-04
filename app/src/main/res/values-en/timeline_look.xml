@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Timeline redesign (owner 2026-12-03) -->
+    <string name="timeline_summary">%1$d memories · %2$d places</string>
+    <string name="timeline_month_count">%1$d memories</string>
+    <string name="edit_profile_section_name">Display name</string>
+    <string name="edit_profile_section_more">More about you</string>
+    <string name="edit_profile_name_hint">Friends see this name on Mori.</string>
+    <string name="calendar_cover_open">Open the memory shown on the cover</string>
+    <string name="saved_newest">Newest</string>
+    <string name="saved_oldest">Oldest</string>
+    <string name="saved_count">%1$d favourite memories</string>
+    <string name="storage_photos">Memory photos</string>
+    <string name="storage_videos">Videos</string>
+    <string name="storage_data">Data and voice</string>
+    <string name="storage_cache">Temporary files</string>
+    <string name="storage_total_label">Mori uses %1$s</string>
+    <string name="storage_of_mori">used by Mori</string>
+    <string name="storage_device">Phone storage</string>
+    <string name="storage_other_apps">Other apps</string>
+    <string name="storage_free">Free</string>
+    <string name="storage_device_line">%1$s free of %2$s</string>
+    <string name="storage_by_kind">By kind</string>
+    <string name="storage_cleanup">Clean up</string>
+    <string name="storage_tips">Tips</string>
+    <string name="storage_clean">Clean</string>
+    <string name="storage_freed">Freed %1$s ✨</string>
+    <string name="storage_tip_photos">Memories keep a compact copy of each photo, so each takes little space.</string>
+    <string name="storage_tip_videos">Videos take the most space: delete video memories you no longer need to free space fast.</string>
+    <string name="storage_tip_sync">Turn on Memory sync to keep a safe copy before cleaning up or changing phones.</string>
+    <string name="sync_last_at">Last: %1$s</string>
+    <string name="sync_retry_in">Retrying in %1$d s</string>
+</resources>

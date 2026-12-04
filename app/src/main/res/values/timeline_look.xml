@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Timeline redesign (owner 2026-12-03) -->
+    <string name="timeline_summary">%1$d ký ức · %2$d nơi</string>
+    <string name="timeline_month_count">%1$d ký ức</string>
+    <string name="edit_profile_section_name">Tên hiển thị</string>
+    <string name="edit_profile_section_more">Thông tin thêm</string>
+    <string name="edit_profile_name_hint">Bạn bè thấy tên này trên Mori.</string>
+    <string name="calendar_cover_open">Mở ký ức đang hiện trên bìa</string>
+    <string name="saved_newest">Mới nhất</string>
+    <string name="saved_oldest">Cũ nhất</string>
+    <string name="saved_count">%1$d ký ức yêu thích</string>
+    <string name="storage_photos">Ảnh ký ức</string>
+    <string name="storage_videos">Video</string>
+    <string name="storage_data">Dữ liệu và tin thoại</string>
+    <string name="storage_cache">Bộ nhớ tạm</string>
+    <string name="storage_total_label">Mori đang dùng %1$s</string>
+    <string name="storage_of_mori">Mori đang dùng</string>
+    <string name="storage_device">Bộ nhớ điện thoại</string>
+    <string name="storage_other_apps">Ứng dụng khác</string>
+    <string name="storage_free">Còn trống</string>
+    <string name="storage_device_line">Còn trống %1$s / %2$s</string>
+    <string name="storage_by_kind">Theo loại</string>
+    <string name="storage_cleanup">Dọn dẹp</string>
+    <string name="storage_tips">Mẹo tiết kiệm</string>
+    <string name="storage_clean">Dọn</string>
+    <string name="storage_freed">Đã giải phóng %1$s ✨</string>
+    <string name="storage_tip_photos">Ký ức chỉ lưu bản ảnh đã thu gọn trên máy, nên mỗi ký ức chiếm rất ít chỗ.</string>
+    <string name="storage_tip_videos">Video chiếm nhiều chỗ nhất: xóa những ký ức video không cần nữa để giải phóng nhanh.</string>
+    <string name="storage_tip_sync">Bật Đồng bộ ký ức để có bản sao an toàn trước khi dọn hay đổi máy.</string>
+    <string name="sync_last_at">Lần cuối: %1$s</string>
+    <string name="sync_retry_in">Sẽ thử lại sau %1$d giây</string>
+</resources>

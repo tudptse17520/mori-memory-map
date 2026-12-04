@@ -281,7 +281,8 @@ private fun NotificationPreview(@StringRes title: Int, @StringRes body: Int, bac
 @Composable
 private fun IconBadge(@DrawableRes icon: Int, backdrop: CoreBackdropHandle) {
     val content: @Composable BoxScope.() -> Unit = {
-        Image(painterResource(icon), contentDescription = null, Modifier.padding(10.dp).size(24.dp))
+        Image(painterResource(icon), contentDescription = null, Modifier.padding(10.dp).size(24.dp),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MoriColorPrimitives.deepWarm))
     }
     MoriCoreSoftCapsule(backdrop, unavailable = { content() }, Modifier.clearAndSetSemantics {}, content = content)
 }

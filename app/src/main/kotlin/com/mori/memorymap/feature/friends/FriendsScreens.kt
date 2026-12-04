@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import android.content.Intent
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,11 +65,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +80,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.mori.memorymap.R
+import com.mori.memorymap.feature.memory.rememberSharedPhoto
 import com.mori.memorymap.designsystem.CoreBackdropHandle
 import com.mori.memorymap.designsystem.CoreSurface
 import com.mori.memorymap.designsystem.CoreUnavailableAction
@@ -106,7 +103,7 @@ import com.mori.memorymap.feature.auth.AuthField
 import com.mori.memorymap.feature.cloud.CloudFailure
 import com.mori.memorymap.feature.map.MainBottomNav
 import com.mori.memorymap.feature.map.MainTab
-import com.mori.memorymap.feature.map.mainBottomNavHeight
+import com.mori.memorymap.feature.map.reserveBottomNavSpace
 import com.mori.memorymap.feature.memory.formatCaptureDay
 import com.mori.memorymap.feature.onboarding.calmBackground
 import com.mori.memorymap.feature.settings.SettingsRowFallback
@@ -223,13 +220,13 @@ internal fun LoadFailed(failure: CloudFailure, backdrop: CoreBackdropHandle, ret
 
 @Composable
 internal fun Thumbnail(bytes: ByteArray?, modifier: Modifier = Modifier) {
-    val bitmap = remember(bytes) { bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } }
+    val bitmap = rememberSharedPhoto(bytes)
     val shape = RoundedCornerShape(MoriShapes.radius20)
     Box(modifier.fillMaxWidth().aspectRatio(353f / 196f).clip(shape).background(MoriColorPrimitives.softWarm),
         contentAlignment = Alignment.Center) {
         if (bitmap != null) {
-            Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else {
+            Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else if (bytes == null) {
             Secondary(stringResource(R.string.friends_no_photo))
         }
     }
@@ -265,34 +262,64 @@ internal fun FriendsScreen(
     onInvite: () -> Unit,
     onRequests: () -> Unit,
     onFriend: (Friend) -> Unit,
+    onGroups: (() -> Unit)? = null,
     onBlockFriend: (String) -> Unit = {},
     onManageBlocked: () -> Unit = {},
+    /** Owner 2026-12-03 (messenger's long-press menu): the friend's page, where unfriending lives, and reporting. */
+    onManageFriend: (String) -> Unit = {},
+    onReportFriend: (String) -> Unit = {},
+    onOpenMemoryFeed: (String) -> Unit = {},
     /** A Mori+ feature from the shelf on this screen (owner 2026-11-17). */
     onPlus: (com.mori.memorymap.feature.plus.PlusDestination) -> Unit = {},
+    /** Owner 2026-12-03: groups live in this same chat list, as in a messenger; null hides them. */
+    groups: GroupChatViewModel? = null,
+    onOpenGroup: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsState()
     val rows by viewModel.rows.collectAsState()
+    val reconnecting by viewModel.reconnecting.collectAsState()
     val folder by viewModel.folder.collectAsState()
     val activity by com.mori.memorymap.feature.control.NavBadgeActivity.state.collectAsState()
     var menu by remember { mutableStateOf<ConversationRow?>(null) }
     var delete by remember { mutableStateOf<ConversationRow?>(null) }
+    val control by com.mori.memorymap.feature.control.AppControlStore.state.collectAsState()
+    val groupsOn = groups != null && control.enabled(com.mori.memorymap.feature.control.CoreFeatureFlags.GROUP_CHATS)
+    val groupState = groups?.state?.collectAsState()?.value
+    var creating by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var heldGroup by remember { mutableStateOf<GroupRoom?>(null) }
+    LaunchedEffect(groupState?.opened) {
+        groupState?.opened?.let { id -> creating = false; groups?.opened(); onOpenGroup(id) }
+    }
+    val newGroup: (() -> Unit)? = if (groupsOn) ({ groups?.loadContacts(); creating = true }) else null
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose {}
     }
     val backdrop = rememberCoreBackdrop()
-    val density = LocalDensity.current
-    val minNav = mainBottomNavHeight()
-    var navHeight by remember { mutableStateOf(minNav) }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.matchParentSize().coreBackdropOverscan().coreBackdropSource(backdrop, 0).calmBackground())
         com.mori.memorymap.designsystem.MoriEntranceHost(once = "friends-chats") {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = navHeight + 20.dp),
+                .reserveBottomNavSpace().verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 val overview = (state as? Loaded.Ready)?.value
-                FriendsHeader(overview?.requests?.count { it.incoming } ?: 0, backdrop, onRequests, onInvite)
+                // Owner 2026-12-03 redesign: a large title, what is unread, round actions with badges (FriendsInboxLook.kt).
+                val unreadChats = rows.count { (activity.unreadByPair[it.friend.pairId] ?: 0) > 0 || it.options.markedUnread } +
+                    (if (groupsOn) groupState?.rooms.orEmpty().count { room -> groupUnread(groupState?.previews?.get(room.id), room.mine,
+                        groupState?.readUpTo?.get(room.id) ?: 0L, room.id in groupState?.unreadMarks.orEmpty()) } else 0)
+                InboxTitle(unreadChats, overview?.requests?.count { it.incoming } ?: 0, onRequests, newGroup, onInvite)
+                // Owner 2026-12-03 (a messenger's top row): "Nhóm mới", then the people I talk with most.
+                FriendsFacesRow(rows.filter { it.options.folder(it.atMillis) == InboxFolder.Chats }, newGroup,
+                    unread = { (activity.unreadByPair[it.friend.pairId] ?: 0) > 0 }) { row ->
+                    viewModel.openConversation(row)
+                    onFriend(row.friend)
+                }
+                com.mori.memorymap.feature.memory.PublishedMemoryRail(onOpenMemoryFeed)
+                if (reconnecting) {
+                    MoriSheetButton(stringResource(R.string.friends_retry_connection), viewModel::refresh,
+                        Modifier.fillMaxWidth())
+                }
                 // Owner 2026-11-17: the Mori+ features made with friends, right here.
                 if (overview?.friends?.isNotEmpty() == true && com.mori.memorymap.feature.plus.rememberPlusOn()) com.mori.memorymap.feature.plus.PlusShelf(R.string.plus_shelf_friends,
                     com.mori.memorymap.feature.plus.FriendsShelf, onPlus)
@@ -301,40 +328,73 @@ internal fun FriendsScreen(
                     is Loaded.Failed -> LoadFailed(current.failure, backdrop, viewModel::refresh)
                     is Loaded.Ready -> if (current.value.conversations.isEmpty()) EmptyFriends(backdrop, onInvite)
                         else {
-                            val focus = androidx.compose.ui.platform.LocalFocusManager.current
-                            AuthField(viewModel.search, R.string.friends_search_name, R.drawable.line_icon_search, backdrop,
-                                error = null, readOnly = false, imeAction = ImeAction.Search, onImeAction = { focus.clearFocus() },
-                                label = R.string.friends_search_name)
+                            InboxSearch(viewModel.search, R.string.friends_search_name)
                             val query = viewModel.search.text.toString()
                             val matches = remember(rows, query, folder) {
                                 filterConversations(rows.filter { it.options.folder(it.atMillis) == folder }, query)
                             }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                for (group in InboxFolder.entries) {
-                                    if (group == InboxFolder.Chats || folder == group || rows.any { it.options.folder(it.atMillis) == group }) {
-                                        val label = when (group) {
-                                            InboxFolder.Chats -> R.string.chat_inbox
-                                            InboxFolder.Archived -> R.string.chat_archived
-                                            InboxFolder.Restricted -> R.string.chat_restricted
-                                        }
-                                        MoriSheetButton(stringResource(label), { viewModel.openFolder(group) }, prominent = folder == group)
+                            var onlyGroups by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                            var onlyUnread by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                            val showGroups = groupsOn && folder == InboxFolder.Chats && groupState != null
+                            val entries = remember(matches, groupState?.rooms, groupState?.previews, groupState?.pinnedRooms, groupState?.readUpTo,
+                                groupState?.unreadMarks, query, showGroups, onlyGroups, onlyUnread, activity.unreadByPair) {
+                                val rooms = if (showGroups) groupState?.rooms.orEmpty().filter { room ->
+                                    !onlyUnread || groupUnread(groupState?.previews?.get(room.id), room.mine,
+                                        groupState?.readUpTo?.get(room.id) ?: 0L, room.id in groupState?.unreadMarks.orEmpty())
+                                } else emptyList()
+                                val friends = matches.filter { row ->
+                                    !onlyUnread || row.options.markedUnread || (activity.unreadByPair[row.friend.pairId] ?: 0) > 0
+                                }
+                                inboxEntries(if (showGroups && onlyGroups) emptyList() else friends, rooms, groupState?.previews.orEmpty(),
+                                    groupState?.pinnedRooms.orEmpty(), query)
+                            }
+                            InboxChips {
+                                val unreadCount = rows.count { (activity.unreadByPair[it.friend.pairId] ?: 0) > 0 || it.options.markedUnread }
+                                InboxChip(stringResource(R.string.friends_filter_all), folder == InboxFolder.Chats && !onlyGroups && !onlyUnread) {
+                                    onlyGroups = false; onlyUnread = false; viewModel.openFolder(InboxFolder.Chats)
+                                }
+                                InboxChip(stringResource(R.string.friends_filter_unread), onlyUnread && folder == InboxFolder.Chats, unreadCount) {
+                                    if (folder != InboxFolder.Chats) viewModel.openFolder(InboxFolder.Chats); onlyUnread = !onlyUnread; onlyGroups = false
+                                }
+                                if (groupsOn && groupState?.rooms?.isNotEmpty() == true) InboxChip(stringResource(R.string.groups_filter),
+                                    onlyGroups && folder == InboxFolder.Chats) {
+                                    if (folder != InboxFolder.Chats) viewModel.openFolder(InboxFolder.Chats); onlyGroups = !onlyGroups; onlyUnread = false
+                                }
+                                for (group in listOf(InboxFolder.Archived, InboxFolder.Restricted)) {
+                                    if (folder == group || rows.any { it.options.folder(it.atMillis) == group }) {
+                                        InboxChip(stringResource(if (group == InboxFolder.Archived) R.string.chat_archived else R.string.chat_restricted),
+                                            folder == group) { onlyGroups = false; onlyUnread = false; viewModel.openFolder(group) }
                                     }
                                 }
                             }
-                            if (matches.isEmpty()) Status(stringResource(if (query.isBlank()) R.string.chat_folder_empty else R.string.friends_search_empty))
-                            else Conversations(matches, onFriend = { row ->
+                            if (showGroups) groupState?.invitations?.forEach { invite ->
+                                GroupInviteCard(invite, groupState.busy) { accept -> groups?.respond(invite, accept) }
+                            }
+                            if (entries.isEmpty()) Status(stringResource(if (query.isBlank()) R.string.chat_folder_empty else R.string.friends_search_empty))
+                            else Conversations(entries, groupState, onFriend = { row ->
                                 viewModel.openConversation(row)
                                 onFriend(row.friend)
-                            }, onOptions = { menu = it })
+                            }, onOptions = { menu = it }, onGroup = { onOpenGroup(it.id) }, onGroupOptions = { heldGroup = it })
                         }
                 }
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter).onSizeChanged {
-            navHeight = maxOf(minNav, with(density) { it.height.toDp() })
-        }) {
-            MainBottomNav(MainTab.Friends, backdrop, onSelect)
+        Box(Modifier.align(Alignment.BottomCenter)) {
+            MainBottomNav(MainTab.Friends, onSelect)
         }
+        if (groups != null && groupState != null) androidx.compose.animation.AnimatedVisibility(creating,
+            enter = androidx.compose.animation.slideInVertically { it / 3 } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically { it / 3 } + androidx.compose.animation.fadeOut()) {
+            GroupPeoplePicker(groupState, PickerMode.Create, groups::loadContacts, onClose = { groups.clearNotice(); creating = false },
+                onSubmit = groups::create)
+        }
+    }
+    heldGroup?.let { room ->
+        val g = groupState ?: return@let
+        GroupRoomOptions(room, pinned = room.id in g.pinnedRooms,
+            unread = groupUnread(g.previews[room.id], room.mine, g.readUpTo[room.id] ?: 0L, room.id in g.unreadMarks),
+            onPin = { groups?.togglePin(room) }, onUnread = { groups?.markUnread(room, it) }, onLeave = { groups?.leaveFromInbox(room) },
+            close = { heldGroup = null })
     }
     menu?.let { row ->
         val unread = row.options.markedUnread || (activity.unreadByPair[row.friend.pairId] ?: 0) > 0
@@ -344,7 +404,8 @@ internal fun FriendsScreen(
         }, onBlock = {
             menu = null
             if (row.friend.chatAccess == ChatAccess.BlockedByMe) onManageBlocked() else onBlockFriend(row.friend.pairId)
-        })
+        }, onProfile = { menu = null; onManageFriend(row.friend.pairId) },
+            onReport = { menu = null; onReportFriend(row.friend.pairId) })
     }
     delete?.let { row ->
         MoriConfirmDialog(stringResource(R.string.chat_delete_thread), stringResource(R.string.chat_delete_thread_body),
@@ -356,7 +417,7 @@ internal fun FriendsScreen(
 
 @Composable
 private fun ConversationOptionsSheet(row: ConversationRow, unread: Boolean, onDismiss: () -> Unit,
-    onOption: (InboxOption, Boolean) -> Unit, onBlock: () -> Unit) {
+    onOption: (InboxOption, Boolean) -> Unit, onBlock: () -> Unit, onProfile: () -> Unit = {}, onReport: () -> Unit = {}) {
     val opts = row.options
     val archived = opts.archivedAt > 0 && (row.atMillis ?: 0L) <= opts.archivedAt
     MoriBottomSheet(onDismiss) {
@@ -371,6 +432,7 @@ private fun ConversationOptionsSheet(row: ConversationRow, unread: Boolean, onDi
         }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)
             .padding(bottom = 13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            InboxAction(R.string.friends_view_profile, R.drawable.line_icon_user_round, MoriTileHue.Azure, onClick = onProfile)
             InboxAction(if (opts.pinned) R.string.chat_unpin_thread else R.string.chat_pin_thread, R.drawable.line_icon_map_pin,
                 MoriTileHue.Violet) { onOption(InboxOption.Pin, !opts.pinned) }
             InboxAction(if (archived) R.string.chat_unarchive else R.string.chat_archived, R.drawable.line_icon_hard_drive,
@@ -384,6 +446,9 @@ private fun ConversationOptionsSheet(row: ConversationRow, unread: Boolean, onDi
             if (row.friend.chatAccess != ChatAccess.Unavailable) InboxAction(
                 if (row.friend.chatAccess == ChatAccess.BlockedByMe) R.string.safety_unblock else R.string.safety_block_action,
                 R.drawable.line_icon_lock, MoriTileHue.Coral, onClick = onBlock)
+            InboxAction(R.string.friends_report_short, R.drawable.line_icon_shield_check, MoriTileHue.Coral, onClick = onReport)
+            // Unfriending is confirmed on the friend's page (FriendManage), like a messenger's "Hủy kết bạn".
+            InboxAction(R.string.friends_unfriend, R.drawable.line_icon_log_out, MoriTileHue.Danger, onClick = onProfile)
             InboxAction(R.string.chat_delete_thread, R.drawable.line_icon_trash_2, MoriTileHue.Danger) {
                 onOption(InboxOption.Delete, true)
             }
@@ -407,10 +472,11 @@ private fun InboxAction(label: Int, icon: Int, hue: MoriTileHue, onClick: () -> 
 
 /** "Bạn bè", the requests chip (with a dot while one waits) and the round invite button. */
 @Composable
-private fun FriendsHeader(waiting: Int, backdrop: CoreBackdropHandle, onRequests: () -> Unit, onInvite: () -> Unit) {
+private fun FriendsHeader(waiting: Int, backdrop: CoreBackdropHandle, onRequests: () -> Unit, onInvite: () -> Unit,
+    onNewGroup: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.friends_title), Modifier.weight(1f).semantics { heading() },
+        Text(stringResource(R.string.friends_chats_title), Modifier.weight(1f).semantics { heading() },
             color = MoriColorPrimitives.globalText, style = MoriTypography.h1)
         val chip = stringResource(R.string.friends_requests_chip, waiting)
         val chipContent: @Composable BoxScope.() -> Unit = {
@@ -423,6 +489,16 @@ private fun FriendsHeader(waiting: Int, backdrop: CoreBackdropHandle, onRequests
         MoriCoreGlassPanel(CoreSurface.Soft, backdrop, MoriShapes.radius999, unavailable = { chipContent() },
             Modifier.heightIn(min = 44.dp).guideAnchor(R.string.guide_friend_requests)
                 .clickable(role = Role.Button, onClick = onRequests), content = chipContent)
+        if (onNewGroup != null) {
+            val label = stringResource(R.string.groups_new)
+            val groupPress = remember { MutableInteractionSource() }
+            Box(Modifier.size(44.dp).moriPress(groupPress).background(MoriColorPrimitives.surface, CircleShape)
+                .clickable(groupPress, indication = null, role = Role.Button, onClick = onNewGroup)
+                .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.line_icon_user_round_pen), null, Modifier.size(20.dp),
+                    colorFilter = ColorFilter.tint(MoriColorPrimitives.deepWarm))
+            }
+        }
         val invite = stringResource(R.string.friends_invite)
         val press = remember { MutableInteractionSource() }
         Box(Modifier.size(44.dp).moriPress(press).background(Brush.linearGradient(listOf(MoriColorPrimitives.gold,
@@ -437,19 +513,28 @@ private fun FriendsHeader(waiting: Int, backdrop: CoreBackdropHandle, onRequests
 
 /** The conversations on one card with a shared trailing edge for the timestamps and unread counts. */
 @Composable
-private fun Conversations(rows: List<ConversationRow>, onFriend: (ConversationRow) -> Unit, onOptions: (ConversationRow) -> Unit) {
+private fun Conversations(rows: List<InboxEntry>, groups: GroupChatUi?, onFriend: (ConversationRow) -> Unit, onOptions: (ConversationRow) -> Unit,
+    onGroup: (GroupRoom) -> Unit, onGroupOptions: (GroupRoom) -> Unit) {
     val activity by com.mori.memorymap.feature.control.NavBadgeActivity.state.collectAsState()
     val zone = remember { java.time.ZoneId.systemDefault() }
     val today = remember { java.time.LocalDate.now() }
     val yesterday = stringResource(R.string.friends_time_yesterday)
     val weekdays = androidx.compose.ui.res.stringArrayResource(R.array.friends_weekdays).toList()
+    val shown = remember { HashSet<String>() }
     com.mori.memorymap.designsystem.MoriStaticGlass(MoriShapes.radius24, Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-            rows.forEachIndexed { index, row ->
-                ConversationItem(row, conversationTime(row.atMillis, zone, today, yesterday, weekdays),
-                    activity.unreadByPair[row.friend.pairId] ?: 0, onOpen = { onFriend(row) }, onOptions = { onOptions(row) })
-                if (index < rows.lastIndex) Box(Modifier.padding(start = 74.dp, end = 16.dp).fillMaxWidth().height(1.dp)
-                    .background(MoriColorPrimitives.hairline))
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            rows.forEachIndexed { index, entry ->
+                val key = if (entry is InboxEntry.Group) "g" + entry.room.id else "f" + (entry as InboxEntry.OneToOne).row.friend.pairId
+                androidx.compose.runtime.key(key) { Box(Modifier.inboxRise(key, index, shown)) {
+                    when (entry) {
+                        is InboxEntry.OneToOne -> { val row = entry.row
+                            ConversationItem(row, conversationTime(row.atMillis, zone, today, yesterday, weekdays),
+                                activity.unreadByPair[row.friend.pairId] ?: 0, onOpen = { onFriend(row) }, onOptions = { onOptions(row) }) }
+                        is InboxEntry.Group -> if (groups != null) GroupInboxItem(entry.room, groups,
+                            conversationTime(groups.previews[entry.room.id]?.sentAt, zone, today, yesterday, weekdays),
+                            onOpen = { onGroup(entry.room) }, onOptions = { onGroupOptions(entry.room) })
+                    }
+                } }
             }
         }
     }
@@ -480,13 +565,14 @@ private fun ConversationItem(row: ConversationRow, time: String, unread: Int, on
         .semantics { contentDescription = label; customActions = listOf(CustomAccessibilityAction(optionsLabel) { onOptions(); true }) }
         .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        FriendAvatar(row.name, row.avatar, row.avatarAt, 48.dp, ring = row.birthdayToday, birthday = row.birthdayToday)
+        FriendAvatar(row.name, row.avatar, row.avatarAt, 54.dp, ring = row.birthdayToday, birthday = row.birthdayToday)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(row.name, Modifier.weight(1f, fill = false), color = MoriColorPrimitives.globalText,
                     style = MoriTypography.title, fontWeight = if (highlighted) FontWeight.Bold else null,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (row.friend.plus) com.mori.memorymap.designsystem.MoriPlusBadge()
+                if (row.friend.closeFriend) CloseFriendStar()
                 if (row.options.pinned) Image(painterResource(R.drawable.line_icon_map_pin), stringResource(R.string.chat_pinned_thread),
                     Modifier.size(14.dp), colorFilter = ColorFilter.tint(MoriColorPrimitives.deepWarm))
             }
@@ -503,14 +589,8 @@ private fun ConversationItem(row: ConversationRow, time: String, unread: Int, on
         ) {
             if (time.isNotEmpty()) Text(time, color = MoriColorPrimitives.globalSecondaryText,
                 style = MoriTypography.caption.copy(fontFeatureSettings = "tnum"), textAlign = TextAlign.End, maxLines = 1)
-            if (highlighted && unread > 0) Box(
-                Modifier.background(Color(0xFF304BCB), CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(if (unread > 99) "99+" else unread.toString(), color = Color.White,
-                    style = MoriTypography.caption, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
-            else if (highlighted) Box(Modifier.size(8.dp).background(Color(0xFF304BCB), CircleShape))
+            UnreadPill(if (highlighted) unread else 0)
+            if (highlighted && unread == 0) Box(Modifier.size(9.dp).background(InboxAccent, CircleShape))
         }
     }
 }

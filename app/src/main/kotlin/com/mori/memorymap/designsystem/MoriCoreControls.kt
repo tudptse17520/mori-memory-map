@@ -8,7 +8,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.heightIn
@@ -234,25 +233,19 @@ internal fun MoriCoreButton(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    val pressed by interactionSource.collectIsPressedAsState()
-    val primary = variant == MoriCoreButtonVariant.Primary
-    val material = if (primary) CoreMaterials.interactive else CoreMaterials.soft
-    val paint = if (primary) {
-        if (pressed && enabled) CorePaints.ctaPressed else CorePaints.cta
-    } else CorePaints.soft // 10:14 has the same paint/effects as 10:12.
-    // The ink of the brand gradient: white on sapphire, dark on Mori+ gold (2026-11-13).
-    val color = if (!enabled) MoriColorPrimitives.globalSecondaryText
-        else if (primary) MoriColorPrimitives.onBrandGradient else MoriColorPrimitives.warm
+    if (variant == MoriCoreButtonVariant.Primary) {
+        MoriPrimaryAction(label, onClick, modifier, enabled, interaction = interactionSource)
+        return
+    }
+    val material = CoreMaterials.soft
+    val color = if (enabled) MoriColorPrimitives.warm else MoriColorPrimitives.globalSecondaryText
     var placement by remember { mutableStateOf<CorePlacement?>(null) }
     val density = LocalDensity.current
     val availability = coreDecide(material, backdrop, placement, MoriShapes.radius16, density)
     val active = coreCanActivate(enabled, availability)
     val haptic = rememberPressHaptic()
     // UI17 I: shrinks a little while pressed (layer only) and gives the system key haptic on activation.
-    // Mori+ (owner 2026-11-13: its motion differs too): a gold light passes over a main action when it appears.
-    val shine = if (primary && enabled && MoriPalette.plus) Modifier.moriGlint(MoriShapes.radius16) else Modifier
     val action = modifier.width(353.dp).heightIn(min = 52.dp).guideAnchor(label)
-        .then(shine)
         .moriPress(interactionSource, active)
         .coreFocusRing(interactionSource, MoriShapes.radius16)
         .clickable(interactionSource, indication = null, enabled = active, role = Role.Button, onClick = {
@@ -269,7 +262,7 @@ internal fun MoriCoreButton(
                 MoriShapes.radius16)
         }
     } else {
-        MoriCoreControlSurface(paint, material, backdrop, availability, { placement = it },
+        MoriCoreControlSurface(CorePaints.soft, material, backdrop, availability, { placement = it },
             action, unavailable, MoriShapes.radius16) {
             CoreLabel(label, color, MoriTypography.button.copy(letterSpacing = 0.sp), 52.dp, 14.dp,
                 MoriShapes.radius16)

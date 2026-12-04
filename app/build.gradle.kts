@@ -44,8 +44,8 @@ android {
         buildConfigField("boolean", "CHAT_REMOTE_PUSH", (providers.gradleProperty("moriChatRemotePush").orNull == "true").toString())
         buildConfigField("boolean", "DIRECT_UPDATES", "false")
         buildConfigField("boolean", "MORI_PLUS_PREVIEW", "false")
-        versionCode = 46
-        versionName = "0.19.27"
+        versionCode = 86
+        versionName = "0.19.67"
         // Crashlytics sends crash reports from release builds only (debug and checks keep them on the device).
         manifestPlaceholders["crashlyticsEnabled"] = "true"
         buildConfigField("String", "VIETMAP_TILEMAP_KEY",

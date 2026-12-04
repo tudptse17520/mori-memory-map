@@ -45,6 +45,17 @@ internal fun Canvas.drawBoothPattern(paper: BoothPaper, width: Float, height: Fl
                 }
             }
             BoothPattern.Lines -> drawLine(0f, y, width, y, paint)
+            BoothPattern.Checker -> for (column in 0 until w) {
+                if ((row + column) % 2 == 0) drawRect(step * column, y, step * (column + 1), y + step, paint)
+            }
+            BoothPattern.Hearts -> for (column in 0 until w) {
+                if ((row + column) % 2 != 0) continue
+                save()
+                translate(step * (column + .5f), y + step * .5f)
+                scale(step * .22f, step * .22f)
+                drawPath(boothHeart(), paint)
+                restore()
+            }
             BoothPattern.Waves, BoothPattern.Veins -> {
                 paint.style = Paint.Style.STROKE
                 val wave = if (pattern == BoothPattern.Veins) step * 1.4f else step * .38f

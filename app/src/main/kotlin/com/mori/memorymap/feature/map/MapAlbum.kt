@@ -19,14 +19,28 @@ import com.mori.memorymap.feature.friends.chatSendable
 import com.mori.memorymap.feature.friends.mapReplyMemoryId
 import com.mori.memorymap.feature.friends.pairOf
 import com.mori.memorymap.feature.memory.Audience
+import com.mori.memorymap.feature.memory.MemoryLocation
+import com.mori.memorymap.feature.memory.MemoryViewer
+import com.mori.memorymap.feature.memory.PublishedMemory
+import com.mori.memorymap.feature.memory.PublishedMemoryRef
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.tasks.await
 
 internal val mapCircles = listOf("friendsPins", "closePins")
+private val publicationId = Regex("[A-Za-z0-9_-]{1,64}")
 
 internal const val MAP_REACTIONS = "mapMemoryReactions"
+internal const val MEMORY_VIEWS = "publishedMemoryViews"
+
+internal suspend fun Query.memoryViewDocuments(): List<DocumentSnapshot> = try {
+    get(Source.SERVER).await().documents
+} catch (failure: com.google.firebase.firestore.FirebaseFirestoreException) {
+    // During rollout the existing rules do not expose the receipt collection.
+    if (failure.code != com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) throw failure
+    emptyList()
+}
 
 internal data class MapMemoryReaction(
     val ownerUid: String,
@@ -44,8 +58,10 @@ internal data class MapReactionFeed(
     val sent: Map<String, MapMemoryReaction> = emptyMap(),
 )
 
+internal data class MapPublication(val viewers: Set<String>, val hasLocation: Boolean)
+
 internal interface MapAlbum {
-    suspend fun viewers(id: String): FriendsResult<Set<String>>
+    suspend fun publication(id: String): FriendsResult<MapPublication>
     suspend fun publish(draft: ShareDraft, group: Audience, viewers: Set<String>): FriendsResult<Unit>
 }
 
@@ -63,65 +79,70 @@ internal class FirestoreMapAlbum(
         FriendsResult.Ok(MoriFirestore.call { block() })
     } catch (e: CloudStoreException) { FriendsResult.Failed(e.failure) }
 
-    override suspend fun viewers(id: String) = result {
+    override suspend fun publication(id: String) = result {
         val album = album(owner())
-        mapCircles.flatMap { circle ->
-            val doc = album.collection(circle).document(id).get(Source.SERVER).await()
-            (doc.get("viewers") as? List<*>)?.filterIsInstance<String>().orEmpty()
-        }.toSet()
+        val documents = mapCircles.map { circle -> album.collection(circle).document(id).get(Source.SERVER).await() }
+        MapPublication(documents.flatMap { (it.get("viewers") as? List<*>)?.filterIsInstance<String>().orEmpty() }.toSet(),
+            documents.any { it.contains("location") })
     }
 
     override suspend fun publish(draft: ShareDraft, group: Audience, viewers: Set<String>) = result {
         val me = owner()
         val album = album(me)
-        val batch = firestore().batch()
         val visible = when (group) {
             Audience.Private -> null
             Audience.CloseFriends -> "closePins"
             Audience.Friends -> "friendsPins"
         }
-        for (circle in mapCircles) {
-            val doc = album.collection(circle).document(draft.memoryId)
-            if (circle != visible) batch.delete(doc) else {
-                if (viewers.isEmpty() || draft.latitude == null || draft.longitude == null)
-                    throw CloudStoreException(CloudFailure.Other)
-                val fields = mutableMapOf<String, Any?>("viewers" to viewers.sorted(), "name" to
-                    (name()?.trim()?.take(60)?.takeIf { it.isNotEmpty() } ?: "Mori"), "capturedAt" to draft.capturedAt,
-                    "title" to draft.title?.take(200), "place" to draft.placeName?.take(200),
-                    "location" to mapOf("lat" to draft.latitude, "lon" to draft.longitude))
-                draft.thumbnail?.let { fields["photo"] = Blob.fromBytes(it) }
-                batch.set(doc, fields)
+        val fields = if (visible == null) null else {
+            val location = if (draft.latitude != null && draft.longitude != null)
+                mapOf("lat" to draft.latitude, "lon" to draft.longitude) else null
+            if (viewers.isEmpty() || (location == null && draft.thumbnail == null))
+                throw CloudStoreException(CloudFailure.Other)
+            mutableMapOf<String, Any?>("viewers" to viewers.sorted(), "name" to
+                (name()?.trim()?.take(60)?.takeIf { it.isNotEmpty() } ?: "Mori"), "capturedAt" to draft.capturedAt,
+                "title" to draft.title?.take(200), "place" to draft.placeName?.take(200)?.takeIf { location != null }).apply {
+                location?.let { put("location", it) }
+                draft.thumbnail?.let { put("photo", Blob.fromBytes(it)) }
             }
         }
         markUsed(me)
-        batch.commit().await()
+        val documents = mapCircles.associateWith { album.collection(it).document(draft.memoryId) }
+        // An offline publication must fail instead of being queued after the user closes the sheet.
+        firestore().runTransaction { transaction ->
+            documents.values.forEach { transaction.get(it) }
+            for ((circle, document) in documents) {
+                if (circle == visible && fields != null) transaction.set(document, fields)
+                else transaction.delete(document)
+            }
+            Unit
+        }.await()
         Unit
     }
 
-    suspend fun react(viewer: String, pin: FriendMemoryPin, emoji: String?) = result {
+    suspend fun react(viewer: String, memory: PublishedMemoryRef, emoji: String?) = result {
         val me = owner()
-        val memoryId = pin.shareId.substringAfter('/')
-        if (me != viewer || !pin.shareId.startsWith("${pin.authorUid}/") ||
-            pin.circle !in mapCircles || '/' in memoryId || pin.authorUid == me) {
+        if (me != viewer || memory.circle !in mapCircles || memory.authorUid == me ||
+            !publicationId.matches(memory.id) || memory.authorUid.isBlank() || '/' in memory.authorUid) {
             throw CloudStoreException(CloudFailure.PermissionDenied)
         }
-        val ref = firestore().collection(MAP_REACTIONS).document("${pin.authorUid}:$memoryId:$me")
+        val ref = firestore().collection(MAP_REACTIONS).document("${memory.authorUid}:${memory.id}:$me")
         if (emoji == null) ref.delete().await() else ref.set(mapOf(
-            "ownerUid" to pin.authorUid, "memoryId" to memoryId, "fromUid" to me,
-            "circle" to pin.circle, "emoji" to emoji, "createdAt" to FieldValue.serverTimestamp(),
+            "ownerUid" to memory.authorUid, "memoryId" to memory.id, "fromUid" to me,
+            "circle" to memory.circle, "emoji" to emoji, "createdAt" to FieldValue.serverTimestamp(),
         )).await()
         Unit
     }
 
-    suspend fun reply(viewer: String, pin: FriendMemoryPin, id: String, text: String, chat: ChatRepository): FriendsResult<Unit> {
-        val author = pin.authorUid
-        val source = MapReplyPrefix + pin.shareId.substringAfter('/')
-        val memory = mapReplyMemoryId(source) ?: return FriendsResult.Failed(CloudFailure.Other)
+    suspend fun reply(viewer: String, publication: PublishedMemoryRef, id: String, text: String, chat: ChatRepository): FriendsResult<Unit> {
+        val author = publication.authorUid
+        val source = MapReplyPrefix + publication.id
+        if (mapReplyMemoryId(source) == null) return FriendsResult.Failed(CloudFailure.Other)
         val body = chatSendable(text) ?: return FriendsResult.Failed(CloudFailure.Other)
-        if (uid() != viewer || author.isBlank() || author == viewer || pin.shareId != "$author/$memory" || pin.circle !in mapCircles)
+        if (uid() != viewer || author.isBlank() || '/' in author || author == viewer || publication.circle !in mapCircles)
             return FriendsResult.Failed(CloudFailure.PermissionDenied)
         return when (val verified = result {
-            val doc = album(author).collection(pin.circle).document(memory).get(Source.SERVER).await()
+            val doc = album(author).collection(publication.circle).document(publication.id).get(Source.SERVER).await()
             if (!doc.exists()) throw CloudStoreException(CloudFailure.PermissionDenied)
             doc.getString("title")
         }) {
@@ -173,7 +194,7 @@ internal class FirestoreMapAlbum(
     }.onStart { emit(emptyList()) }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun visiblePins(): Flow<List<FriendMemoryPin>> {
+    fun visibleMemories(): Flow<List<PublishedMemory>> {
         val viewer = uid() ?: return flowOf(emptyList())
         return firestore().collection("friendships").whereArrayContains("uids", viewer).verified()
             .map { rows -> rows.filter { it.getString("status") == "accepted" }.mapNotNull {
@@ -182,22 +203,76 @@ internal class FirestoreMapAlbum(
                 if (authors.isEmpty()) return@flatMapLatest flowOf(emptyList())
                 val feeds = authors.flatMap { author -> mapCircles.map { circle ->
                     album(author).collection(circle).whereArrayContains("viewers", viewer).verified()
-                        .map { docs -> docs.mapNotNull { doc -> pin(author, circle, doc) } }
+                        .map { docs -> docs.mapNotNull { doc -> published(author, circle, doc) } }
                 } }
                 combine(combine(feeds) { lists -> lists.flatMap { it } }, profiles(authors).onStart { emit(emptyMap()) }) { pins, people ->
-                    pins.distinctBy { it.shareId }.map { p ->
+                    pins.distinctBy { it.key }.map { p ->
                         val profile = people[p.authorUid]
-                        p.copy(friendName = profile?.name ?: p.friendName, avatar = profile?.avatar)
-                    }
+                        p.copy(authorName = profile?.name ?: p.authorName, avatar = profile?.avatar,
+                            avatarAt = profile?.avatarAt ?: 0)
+                    }.sortedWith(compareByDescending<PublishedMemory> { it.capturedAt }.thenBy { it.key })
                 }.onStart { emit(emptyList()) }
             }
     }
 
-    private fun pin(author: String, circle: String, doc: DocumentSnapshot): FriendMemoryPin? {
-        val lat = doc.getDouble("location.lat") ?: return null
-        val lon = doc.getDouble("location.lon") ?: return null
-        return FriendMemoryPin(author + "/" + doc.id, doc.getString("name").orEmpty(), lat, lon,
-            doc.getLong("capturedAt") ?: return null, doc.getString("place"), doc.getBlob("photo")?.toBytes(),
-            authorUid = author, title = doc.getString("title"), circle = circle)
+    private fun published(author: String, circle: String, doc: DocumentSnapshot): PublishedMemory? {
+        val lat = doc.getDouble("location.lat")
+        val lon = doc.getDouble("location.lon")
+        return PublishedMemory(doc.id, circle, author, doc.getString("name").orEmpty(),
+            doc.getLong("capturedAt") ?: return null, doc.getString("title"), doc.getBlob("photo")?.toBytes(),
+            location = if (lat != null && lon != null) MemoryLocation(lat, lon, null) else null, place = doc.getString("place"))
+    }
+
+    suspend fun markViewed(viewer: String, memory: PublishedMemory) = result {
+        val me = owner()
+        if (me != viewer || memory.authorUid == me || memory.circle !in mapCircles)
+            throw CloudStoreException(CloudFailure.PermissionDenied)
+        firestore().collection(MEMORY_VIEWS).document("${memory.authorUid}:${memory.id}:$me").set(mapOf(
+            "ownerUid" to memory.authorUid, "memoryId" to memory.id, "fromUid" to me,
+            "circle" to memory.circle, "viewedAt" to FieldValue.serverTimestamp(),
+        )).await()
+        Unit
+    }
+
+    fun viewedKeys(viewer: String): Flow<Set<String>> {
+        if (uid() != viewer) return flowOf(emptySet())
+        return firestore().collection(MEMORY_VIEWS).whereEqualTo("fromUid", viewer).verified().map { rows ->
+            rows.mapNotNullTo(hashSetOf()) { doc ->
+                val author = doc.getString("ownerUid") ?: return@mapNotNullTo null
+                val memory = doc.getString("memoryId") ?: return@mapNotNullTo null
+                "$author/$memory"
+            }
+        }
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun peopleWhoViewed(ownerUid: String, id: String): Flow<FriendsResult<List<MemoryViewer>>> {
+        if (uid() != ownerUid) return flowOf(FriendsResult.Failed(CloudFailure.PermissionDenied))
+        val query = firestore().collection(MEMORY_VIEWS).whereEqualTo("ownerUid", ownerUid).whereEqualTo("memoryId", id)
+        val receipts = callbackFlow<List<MemoryViewer>> {
+            val registration = query.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (error != null) close(error)
+                else if (snapshot != null && !snapshot.metadata.isFromCache && uid() == ownerUid) {
+                    trySend(snapshot.documents.mapNotNull { row ->
+                        val viewer = row.getString("fromUid") ?: return@mapNotNull null
+                        val seenAt = row.getTimestamp("viewedAt")?.toDate()?.time ?: return@mapNotNull null
+                        MemoryViewer(viewer, seenAt)
+                    }.sortedByDescending { it.time })
+                }
+            }
+            awaitClose { registration.remove() }
+        }
+        return receipts.flatMapLatest<List<MemoryViewer>, FriendsResult<List<MemoryViewer>>> { rows ->
+            if (rows.isEmpty()) flowOf(FriendsResult.Ok(emptyList()))
+            else profiles(rows.mapTo(hashSetOf()) { it.uid }).map { people ->
+                FriendsResult.Ok(rows.map { row ->
+                    val profile = people[row.uid]
+                    row.copy(name = profile?.name, avatar = profile?.avatar, avatarAt = profile?.avatarAt ?: 0)
+                })
+            }
+        }.catch { failure ->
+            emit(FriendsResult.Failed((failure as? com.google.firebase.firestore.FirebaseFirestoreException)
+                ?.let { MoriFirestore.failureOf(it.code) } ?: CloudFailure.Other))
+        }
     }
 }

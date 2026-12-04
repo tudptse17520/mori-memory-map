@@ -103,7 +103,12 @@ class PhotoScrollData(application: Application) : AndroidViewModel(application) 
                     } }
                     val month = YearMonth.now()
                     repeat(72) { i ->
-                        val time = month.atDay(month.lengthOfMonth() - i % month.lengthOfMonth()).atTime(12, i % 60)
+                        val period = when (i) {
+                            70 -> month.minusMonths(1)
+                            71 -> month.minusYears(1)
+                            else -> month
+                        }
+                        val time = period.atDay(period.lengthOfMonth() - i % period.lengthOfMonth()).atTime(12, i % 60)
                             .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                         val photos = if (i < 6) (0..4).map { files[(i + it) % files.size] } else listOf(files[i % files.size])
                         check(repo.import(ImportDraft(photos.map { file -> ImportSource(file.name) { file.inputStream() } },

@@ -1,7 +1,7 @@
 # Chính sách quyền riêng tư của Mori — NHÁP (UI17 K)
 
 > **Nháp chờ chủ sở hữu duyệt. Chưa đăng ở đâu.** Mọi câu dưới đây được viết theo đúng những gì bản 0.18.0 làm
-> (cập nhật 17/11/2026: vị trí trực tiếp chạy cả khi app ở nền, "Nơi chụp với bạn bè", Hộ chiếu thế giới, Bản đồ đôi); chỗ
+> (cập nhật 04/12/2026: "Hành trình" ghi vị trí cả khi app ở nền khi người dùng bật; 17/11/2026: vị trí trực tiếp chạy cả khi app ở nền, "Nơi chụp với bạn bè", Hộ chiếu thế giới, Bản đồ đôi); chỗ
 > `[…]` chủ sở hữu tự điền. Trước khi đăng, chủ sở hữu cần đặt văn bản này ở một địa chỉ web công khai và điền địa chỉ
 > đó vào Play Console và vào hàng "Chính sách quyền riêng tư" của app.
 
@@ -41,6 +41,7 @@ trong trình chọn tài liệu của hệ thống, Mori mới ghi bản xuất 
 | Bạn tạo hoặc dùng tài khoản | Tên, email, mật khẩu (hoặc tài khoản Google) | Firebase Authentication (Google) |
 | Bạn **tự bật** "Đồng bộ ký ức" | Tiêu đề, ghi chú, ngày, tên địa điểm, vị trí **làm tròn khoảng 1 km**, số ảnh. **Không có ảnh.** | Cloud Firestore (Google), chỉ tài khoản của bạn đọc được |
 | Bạn **tự bật "Vị trí trực tiếp"** với một người bạn (Mori+) và người đó **cũng bật** | Vị trí hiện tại của máy (toạ độ, độ chính xác, tốc độ, hướng), **chỉ bản mới nhất**, ghi đè mỗi lần (khoảng 2 giây hoặc mỗi 3 m di chuyển); gửi **liên tục, kể cả khi bạn rời app hoặc tắt màn hình**, trong suốt thời hạn bạn chọn (1 giờ, hết hôm nay, luôn bật); luôn có thông báo "Đang chia sẻ vị trí" kèm nút Dừng | Cloud Firestore (Google); chỉ người bạn đó đọc được, và chỉ khi cả hai đang bật; tắt là xoá ngay |
+| Bạn **tự bật "Hành trình"** (Bản đồ → Hành trình; mặc định tắt, có màn giải thích trước khi xin quyền) | Các điểm vị trí của máy (toạ độ, độ chính xác, giờ), ghi liên tục khi bật, **kể cả khi bạn rời app, tắt màn hình hoặc khởi động lại máy** (khi bạn cho phép vị trí "Luôn luôn"); luôn có thông báo "Mori đang ghi hành trình" kèm nút Tạm dừng 1 giờ và Tắt. Đường đi lưu trên máy theo ngày, được lọc và làm mượt trên máy; gửi bản rút gọn (đường và giờ, không ảnh) | Cloud Firestore (Google), chỉ tài khoản của bạn đọc được; nếu bạn chọn "Bạn thân"/"Bạn bè": đường 3 ngày gần nhất kèm tên hiển thị gửi cho từng người trong nhóm (đổi về "Chỉ mình tôi" là thu hồi); khi máy chủ khớp bản đồ được bật: đường (không kèm tài khoản hay tên) gửi tới dịch vụ khớp bản đồ của Vietmap, bản đã khớp lưu cho riêng bạn |
 | Bạn **đăng nhập** tài khoản và mở Mori | **Ngày** bạn mở app (chỉ ngày theo lịch, ví dụ 14/11/2026; không giờ, không vị trí, không nội dung), tối đa 35 ngày gần nhất, ghi một lần mỗi ngày vào hồ sơ của bạn (từ 14/11/2026) | Cloud Firestore (Google); bạn và đội quản trị Mori đọc được, để biết số người dùng mỗi ngày và bao nhiêu người quay lại |
 | Bạn **đăng nhập** và mở Mori (từ bản 0.18.0) | Tên máy, bản Android, phiên bản Mori, ngôn ngữ; **số lượng** ký ức, ảnh, video, lời kể, ghi chú, ký ức có vị trí, viên nang và dung lượng chúng chiếm trên máy (chỉ số đếm, không có nội dung); số lần mở app, số lần app lỗi hoặc treo theo ngày và phiên bản (35 ngày gần nhất) | Cloud Firestore, tài liệu riêng `signals` mà bạn bè không đọc được; bạn và đội quản trị Mori đọc được, để biết máy nào dùng Mori và app chạy ổn định không |
 | Bạn **tự chọn** tỉnh thành trong Sửa hồ sơ | Tỉnh thành bạn chọn (không bắt buộc, đổi hoặc bỏ được bất cứ lúc nào) | Cùng tài liệu `signals` ở trên |
@@ -66,8 +67,9 @@ của cơ sở dữ liệu chặn những truy cập đó.
 Camera (chụp ký ức), micrô (tiếng của video khi bạn giữ nút chụp để quay; chỉ thu trong lúc giữ nút, video chỉ nằm
 trên máy, không tải lên đám mây và không gửi cho bạn bè), ảnh (chọn ảnh để nhập), vị trí khi đang dùng app (gắn nơi
 chốn; với "Vị trí trực tiếp" cũng dùng khi đang chia sẻ, qua một dịch vụ tiền cảnh loại vị trí, luôn có thông báo, chạy
-tiếp khi bạn rời app cho tới khi hết thời hạn bạn chọn hoặc bạn bấm Dừng; dịch vụ chỉ được bật khi app đang mở, nên Mori
-không xin quyền "vị trí nền" (`ACCESS_BACKGROUND_LOCATION`)), thông báo (lời nhắc bạn tự bật; thông báo đang chia sẻ vị trí), Internet. Mỗi quyền chỉ được hỏi khi cần và đổi được trong cài đặt của máy.
+tiếp khi bạn rời app cho tới khi hết thời hạn bạn chọn hoặc bạn bấm Dừng), vị trí "Luôn luôn" (`ACCESS_BACKGROUND_LOCATION`;
+chỉ cho "Hành trình", chỉ xin sau màn giải thích khi bạn tự bật; để Mori ghi tiếp sau khi khởi động lại máy; không cho
+phép thì Mori chỉ ghi khi bạn đã mở app), thông báo (lời nhắc bạn tự bật; thông báo đang chia sẻ vị trí), Internet. Mỗi quyền chỉ được hỏi khi cần và đổi được trong cài đặt của máy.
 
 ## 4. Bạn kiểm soát
 
@@ -78,6 +80,7 @@ không xin quyền "vị trí nền" (`ACCESS_BACKGROUND_LOCATION`)), thông bá
   trên thông báo để tắt với mọi người;
   vị trí của bạn bị xoá ngay. Chặn hay gỡ kết bạn cũng chấm dứt việc xem vị trí.
 - Tắt "Nơi chụp với bạn bè" (Quyền riêng tư): các ký ức đã chia sẻ được gửi lại không kèm toạ độ.
+- Tắt hoặc tạm dừng "Hành trình" (Bản đồ → Hành trình, hoặc nút trên thông báo); chọn ai xem đường đi; "Xoá lịch sử hành trình" xoá mọi ngày đã ghi trên máy và trên đám mây (cả bản đã khớp và bản đã chia sẻ cho bạn bè). Xoá tài khoản cũng xoá chúng.
 - Xoá một ký ức (trên máy, và bản trên đám mây nếu bạn bật đồng bộ; các lần chia sẻ ký ức đó cho bạn bè được thu hồi).
 - **Xoá tài khoản** trong app: xem `account-deletion.md`. Ký ức trên máy được giữ lại.
 

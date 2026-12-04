@@ -78,7 +78,30 @@ data class SettingsUiState(
     val signedOut: Boolean = false,
     /** Row/Đồng bộ ký ức (UI16 D1): off by default. */
     val sync: SyncStatus = SyncStatus.Off,
+    /** Owner 2026-12-03 (Dung lượng redesign): what the memories are made of, and the phone's space. */
+    val breakdown: StorageBreakdown? = null,
+    /** Bytes the last "Dọn" freed (for its animation); null before any clean-up. */
+    val freedBytes: Long? = null,
 )
+
+/** Mori's memories by kind, and the phone's free and total space (bytes). */
+@Immutable
+data class StorageBreakdown(val photos: Long, val videos: Long, val data: Long, val deviceFree: Long, val deviceTotal: Long) {
+    val memories get() = photos + videos + data
+}
+
+/** Sorts the files under [dir] into photos, videos and the rest (index, voice, other). Pure JVM. */
+fun storageKinds(dir: File): Triple<Long, Long, Long> {
+    var photos = 0L; var videos = 0L; var data = 0L
+    dir.walkTopDown().filter { it.isFile }.forEach { f ->
+        when (f.extension.lowercase()) {
+            "jpg", "jpeg", "png", "webp", "heic" -> photos += f.length()
+            "mp4", "mov", "webm", "3gp" -> videos += f.length()
+            else -> data += f.length()
+        }
+    }
+    return Triple(photos, videos, data)
+}
 
 /** Total size of the regular files under [dir] (0 when it does not exist). Pure JVM. */
 fun directorySize(dir: File): Long = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
@@ -143,6 +166,12 @@ class SettingsViewModel(
             val email = auth.account()?.email
             val bytes = withContext(io) { directorySize(memoriesDir) }
             local.update { it.copy(email = email, storageBytes = bytes) }
+            val breakdown = withContext(io) {
+                val (photos, videos, data) = storageKinds(memoriesDir)
+                val stat = runCatching { android.os.StatFs(memoriesDir.path) }.getOrNull()
+                StorageBreakdown(photos, videos, data, stat?.availableBytes ?: 0L, stat?.totalBytes ?: 0L)
+            }
+            local.update { it.copy(breakdown = breakdown) }
             measureCache()
         }
         syncStatus?.let { flow -> viewModelScope.launch { flow.collect { status -> local.update { it.copy(sync = status) } } } }
@@ -157,10 +186,12 @@ class SettingsViewModel(
     /** "Dọn bộ nhớ tạm": shared copies, exports and the like; never memories, never a capture in progress. */
     fun clearCache() {
         val dir = cacheDir ?: return
-        local.update { it.copy(cacheBytes = null) }
+        val before = local.value.cacheBytes ?: 0L
+        local.update { it.copy(cacheBytes = null, freedBytes = null) }
         viewModelScope.launch {
             withContext(io) { clearableCache(dir).forEach { it.deleteRecursively() } }
             measureCache()
+            local.update { it.copy(freedBytes = (before - (it.cacheBytes ?: 0L)).coerceAtLeast(0L)) }
         }
     }
 

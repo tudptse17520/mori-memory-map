@@ -36,15 +36,19 @@ class SafetyViewModelTest {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         val c = Friend("a_c", "c", "C")
         val d = Friend("a_d", "d", "D")
-        val people = People(listOf(person, c, d))
+        val people = People(listOf(person.copy(closeFriend = true), c.copy(closeFriend = true), d,
+            Friend("a_e", "e", "E", closeFriend = true, chatAccess = ChatAccess.BlockedByMe)))
         val committed = mutableMapOf<String, String>()
         val sent = mutableListOf<String>()
         var offline = true
+        var postedPlace: Pair<Double?, Double?>? = null
         val album = object : com.mori.memorymap.feature.map.MapAlbum {
-            override suspend fun viewers(id: String) = FriendsResult.Ok(committed.values.toSet())
+            override suspend fun publication(id: String) = FriendsResult.Ok(
+                com.mori.memorymap.feature.map.MapPublication(committed.values.toSet(), hasLocation = false))
             override suspend fun publish(draft: ShareDraft, group: Audience, viewers: Set<String>): FriendsResult<Unit> {
                 assertEquals("photo", draft.memoryId)
                 if (offline) return FriendsResult.Failed(CloudFailure.Offline)
+                postedPlace = draft.latitude to draft.longitude
                 committed.clear()
                 for (uid in viewers) committed[uid] = uid
                 sent += viewers
@@ -58,18 +62,23 @@ class SafetyViewModelTest {
                 return true
             }
         }
-        val vm = MemoryRecipients(people, Safety().apply { values = SafetyLists(close = setOf("b", "c")) }, memories,
-            album, scope, Dispatchers.Unconfined)
+        val vm = MemoryRecipients(people, memories, album, scope, Dispatchers.Unconfined)
         val memory = Memory("photo", 10, "cover.jpg", location = MemoryLocation(1.0, 2.0, null))
         vm.open(Audience.CloseFriends, null)
-        assertEquals(listOf(person, c), vm.state.value.friends)
+        assertEquals(listOf(person.copy(closeFriend = true), c.copy(closeFriend = true)), vm.state.value.friends)
         assertTrue(vm.state.value.selected.isEmpty())
         vm.toggle("d"); vm.toggle("b"); vm.dismiss()
         assertTrue(committed.isEmpty())
         vm.open(Audience.CloseFriends, null)
         vm.toggle("b"); vm.toggle("c")
         var saves = 0
-        vm.confirm(null) { saves++ }; vm.confirm(null) { saves++ }
+        vm.finishPicking(hasPlace = true)
+        assertEquals(0, saves)
+        assertTrue(sent.isEmpty())
+        assertNull(vm.state.value.group)
+        assertEquals(setOf("b", "c"), vm.state.value.draft?.viewers)
+        vm.sendDraft(hasPlace = true) { saves++ }
+        vm.sendDraft(hasPlace = true) { saves++ }
         assertEquals(1, saves); assertTrue(sent.isEmpty())
         vm.saved(memory)
         assertEquals(CloudFailure.Offline, vm.state.value.failure)
@@ -77,13 +86,16 @@ class SafetyViewModelTest {
         offline = false
         vm.confirm(memory) { fail() }
         assertEquals(listOf("b", "c"), sent)
+        assertEquals(null to null, postedPlace)
         assertEquals(Audience.CloseFriends, audience)
         vm.open(Audience.Friends, memory.copy(audience = audience))
-        assertEquals(listOf(person, c, d), vm.state.value.friends)
+        assertEquals(listOf(person.copy(closeFriend = true), c.copy(closeFriend = true), d), vm.state.value.friends)
         assertEquals(setOf("b", "c"), vm.state.value.selected)
         vm.toggle("b")
+        vm.includeLocation(true)
         vm.confirm(memory.copy(audience = audience)) { fail() }
         assertEquals(setOf("c"), committed.values.toSet())
+        assertEquals(1.0 to 2.0, postedPlace)
         vm.open(Audience.Private, memory.copy(audience = audience))
         vm.confirm(memory.copy(audience = audience)) { fail() }
         assertTrue(committed.isEmpty()); assertEquals(Audience.Private, audience)

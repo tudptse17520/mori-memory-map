@@ -9,7 +9,6 @@ import com.mori.memorymap.feature.memory.formatTimelineDay
 import com.mori.memorymap.navigation.AppNavigator
 import com.mori.memorymap.navigation.AppRoute
 import java.io.File
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -38,38 +37,35 @@ class TimelineTest {
     }
 
     @Test
-    fun theNewestYearIsShownWithItsMonthsAndMemoriesNewestFirst() {
+    fun theDefaultShowsAllYearsAndKeepsOldMonthsAfterNewEntriesArrive() {
         val list = listOf(memory("sep", at(2026, 9, 22)), memory("oct-early", at(2026, 10, 1)),
             memory("old", at(2024, 3, 2)), memory("oct-late", at(2026, 10, 4)))
         val ready = timelineOf(list, null, zone) as TimelineContent.Ready
         assertEquals(listOf(2026, 2024), ready.years)
-        assertEquals(2026, ready.selectedYear)
-        assertEquals(listOf(10, 9), ready.months.map { it.month })
+        assertNull(ready.selectedYear)
+        assertEquals(listOf(10, 9, 3), ready.months.map { it.month })
         assertEquals(listOf("oct-late", "oct-early"), ids(ready.months[0]))
         assertEquals(listOf("sep"), ids(ready.months[1]))
+        assertEquals(listOf("old"), ids(ready.months[2]))
     }
 
     @Test
     fun aSelectedYearIsKeptOnlyWhileItHasMemories() {
         val list = listOf(memory("a", at(2026, 1, 5)), memory("b", at(2024, 12, 31)))
         assertEquals(2024, (timelineOf(list, 2024, zone) as TimelineContent.Ready).selectedYear)
-        assertEquals(2026, (timelineOf(list, 2019, zone) as TimelineContent.Ready).selectedYear)
+        assertNull((timelineOf(list, 2019, zone) as TimelineContent.Ready).selectedYear)
     }
 
     @Test
     fun monthsFollowTheDeviceZoneAndEqualTimesKeepAStableOrder() {
-        val newYearEve = Instant.parse("2025-12-31T23:30:00Z").toEpochMilli()
-        val memories = listOf(memory("z", newYearEve), memory("y", newYearEve))
-        val utc = timelineOf(memories, null, ZoneId.of("UTC")) as TimelineContent.Ready
-        val local = timelineOf(memories, null, zone) as TimelineContent.Ready
-
-        assertEquals(listOf(2025), utc.years)
-        assertEquals(12, utc.months.single().month)
-        assertEquals(listOf(2026), local.years)
-        assertEquals(1, local.months.single().month)
-        assertEquals(listOf("y", "z"), ids(utc.months.single()))
-        assertEquals(listOf("y", "z"), ids(local.months.single()))
-        assertEquals("01 Thg 1", formatTimelineDay(newYearEve, zone, java.util.Locale.forLanguageTag("vi")))
+        // 31 Dec 2025 23:30 in Ho Chi Minh City is 31 Dec 16:30 UTC: still December 2025 here.
+        val newYearEve = LocalDateTime.of(2025, 12, 31, 23, 30).atZone(zone).toInstant().toEpochMilli()
+        val ready = timelineOf(listOf(memory("z", newYearEve), memory("y", newYearEve)), null, zone)
+            as TimelineContent.Ready
+        assertEquals(listOf(2025), ready.years)
+        assertEquals(12, ready.months.single().month)
+        assertEquals(listOf("y", "z"), ids(ready.months.single()))
+        assertEquals("31 Thg 12", formatTimelineDay(newYearEve, zone, java.util.Locale("vi")))
     }
 
     private class FakeRepository(list: List<Memory>?) : MemoryRepository {

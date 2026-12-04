@@ -373,7 +373,8 @@ private fun BoothTile(mode: BoothMode, selected: Boolean, plus: Boolean, choose:
             val ink = if (selected) Ink.warm else Ink.globalSecondaryText
             Canvas(Modifier.size(32.dp).graphicsLayer { rotationZ = tilt }) {
                 val rows = mode.count / mode.columns
-                val cell = when (mode) { BoothMode.Single -> 15.dp; BoothMode.Strip -> 6.dp; BoothMode.Grid -> 9.dp }.toPx()
+                val cell = when (mode) { BoothMode.Single -> 15.dp; BoothMode.Strip -> 6.dp; BoothMode.Grid -> 9.dp
+                    BoothMode.Cuts4 -> 5.dp; BoothMode.Duo -> 9.dp; BoothMode.Six -> 6.dp }.toPx()
                 val gap = 1.5.dp.toPx()
                 val w = mode.columns * (cell + gap) + gap
                 val h = rows * (cell + gap) + gap * 2

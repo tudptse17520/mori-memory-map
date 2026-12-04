@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.mori.memorymap.designsystem.MoriSheetGlyph
 import com.mori.memorymap.designsystem.SheetGlyph
 import com.mori.memorymap.designsystem.moriPress
+import com.mori.memorymap.designsystem.glyphTint
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -116,7 +117,8 @@ internal fun TopBar(state: CaptureUiState, onClose: () -> Unit, onNavigate: (Cap
             .semantics { contentDescription = friends }) {
             Row(Modifier.clearAndSetSemantics { }.padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.nav_icon_friends), null, Modifier.size(20.dp))
+                Image(painterResource(R.drawable.nav_icon_friends), null, Modifier.size(20.dp),
+                    colorFilter = glyphTint(R.drawable.nav_icon_friends))
                 Text(friends, color = CameraText, style = MoriTypography.button)
             }
         }

@@ -1,5 +1,6 @@
 package com.mori.memorymap.feature.friends
 
+import android.util.LruCache
 import android.graphics.BitmapFactory
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
@@ -20,9 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mori.memorymap.designsystem.MoriColorPrimitives
+import com.mori.memorymap.R
 import com.mori.memorymap.designsystem.MoriMotion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,6 +48,19 @@ fun avatarHues(name: String): Pair<Color, Color> {
     return palette[Math.floorMod(name.trim().lowercase().hashCode(), palette.size)]
 }
 
+private val decodedAvatars by lazy { LruCache<ByteArray, ImageBitmap>(28) }
+
+internal val CloseFriendGreen = Color(0xFF55DDB0)
+private val CloseFriendInk = Color(0xFF153D35)
+
+@Composable
+internal fun CloseFriendStar(modifier: Modifier = Modifier) {
+    Box(modifier.size(20.dp).background(CloseFriendGreen, CircleShape), contentAlignment = Alignment.Center) {
+        Image(painterResource(R.drawable.mori_close_friend_star), stringResource(R.string.friends_close_label),
+            Modifier.size(13.dp), colorFilter = ColorFilter.tint(CloseFriendInk))
+    }
+}
+
 /**
  * A friend's photo (owner 2026-11-16: friends see each other's photo, and a new one shows at once): decoded off the main
  * thread, cross-faded when it changes ([version] = when it changed); without a photo, their initial on their colours.
@@ -51,9 +69,10 @@ fun avatarHues(name: String): Pair<Color, Color> {
 @Composable
 internal fun FriendAvatar(name: String, photo: ByteArray?, version: Long, size: Dp, modifier: Modifier = Modifier,
     ring: Boolean = false, birthday: Boolean = false) {
-    val bitmap by produceState<ImageBitmap?>(null, version, photo) {
+    val bitmap by produceState(photo?.let(decodedAvatars::get), version, photo) {
         value = if (photo == null) null else withContext(Dispatchers.Default) {
-            runCatching { BitmapFactory.decodeByteArray(photo, 0, photo.size)?.asImageBitmap() }.getOrNull()
+            decodedAvatars.get(photo) ?: BitmapFactory.decodeByteArray(photo, 0, photo.size)?.asImageBitmap()
+                ?.also { decodedAvatars.put(photo, it) }
         }
     }
     Box(modifier.size(size).clearAndSetSemantics { }) {
@@ -67,8 +86,11 @@ internal fun FriendAvatar(name: String, photo: ByteArray?, version: Long, size: 
                 else {
                     val (a, b) = avatarHues(name)
                     Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(a, b))), contentAlignment = Alignment.Center) {
-                        Text(name.trim().take(1).uppercase().ifEmpty { "?" }, color = Color.White,
+                        val initial = name.trim().take(1).uppercase()
+                        if (initial.isNotEmpty()) Text(initial, color = Color.White,
                             style = TextStyle(fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.SemiBold))
+                        else Image(painterResource(R.drawable.line_icon_user_round), null, Modifier.size(size * .48f),
+                            colorFilter = ColorFilter.tint(Color.White))
                     }
                 }
             }

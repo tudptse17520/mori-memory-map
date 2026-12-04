@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Mori's bottom-bar line icons (owner request 2026-11-11: modern icons; the Profile rows use `line_icon_*` drawables). A 24-unit grid, rounded
- * 2-unit strokes, drawn as vectors so they stay crisp at any size and take any tint. The shapes follow Lucide
+ * 2.35-unit strokes, drawn as vectors so they stay crisp at any size and take any tint. The shapes follow Lucide
  * (https://lucide.dev, ISC licence, credited in the licences page). Each tab icon also has a [fill] shape: the selected
  * tab shows it softly behind its outline.
  */
@@ -43,7 +43,7 @@ private fun builder() = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight 
 /** Outlines in black: a tint recolours them, and the rounded caps and joins keep the soft Mori look. */
 internal fun line(vararg paths: String): ImageVector = builder().apply {
     paths.forEach { d ->
-        addPath(PathParser().parsePathString(d).toNodes(), fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 2f,
+        addPath(PathParser().parsePathString(d).toNodes(), fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 2.35f,
             strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
     }
 }.build()

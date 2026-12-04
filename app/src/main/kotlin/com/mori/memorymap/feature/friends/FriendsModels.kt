@@ -9,7 +9,8 @@ import java.security.SecureRandom
 data class Friend(val pairId: String, val uid: String, val name: String, val sharedCount: Int = 0,
     /** The friend shows the Mori+ badge (their Mori+ is on and they allow friends to see it). */
     val plus: Boolean = false,
-    val chatAccess: ChatAccess = ChatAccess.Open)
+    val chatAccess: ChatAccess = ChatAccess.Open,
+    val closeFriend: Boolean = false)
 
 enum class ChatAccess { Open, BlockedByMe, Unavailable }
 

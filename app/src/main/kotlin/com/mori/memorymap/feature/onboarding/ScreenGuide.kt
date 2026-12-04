@@ -37,10 +37,28 @@ import kotlinx.coroutines.delay
 internal class ScreenGuideProgress(context: Context, private val account: String?) {
     private val prefs = context.getSharedPreferences("screen-guides-v1", Context.MODE_PRIVATE)
     private val scope = "seen/${account ?: "signed-out"}/"
+    private val firstSession = "new-account-guide/$account"
+    private val replayAll = scope + "replay-all"
     var revision by mutableIntStateOf(0)
         private set
 
     fun seen(surface: String): Boolean = prefs.getBoolean(scope + surface, false)
+
+    fun replayRequested(surface: String): Boolean = prefs.getBoolean(scope + "replay/$surface", false)
+
+    fun authenticated(created: Boolean) {
+        if (account == null) return
+        prefs.edit().putBoolean(firstSession, created).apply {
+            if (!created) prefs.all.keys.filter { it.startsWith(scope + "replay/") || it == replayAll }
+                .forEach(::remove)
+        }.apply()
+        revision++
+    }
+
+    fun shouldOffer(surface: String, replayOnly: Boolean = false): Boolean = shouldOfferScreenGuide(
+        automatic = account != null && (prefs.getBoolean(firstSession, false) || prefs.getBoolean(replayAll, false)),
+        replay = replayRequested(surface), finished = seen(surface), replayOnly = replayOnly,
+    )
 
     fun completed(surface: String, lesson: String, shared: Boolean): Boolean =
         !prefs.getBoolean(scope + "replay/$surface", false) &&
@@ -67,12 +85,19 @@ internal class ScreenGuideProgress(context: Context, private val account: String
         revision++
     }
 
-    fun replayAll() {
+    fun replayAll(home: String) {
         val saved = prefs.all.keys.filter { it.startsWith(scope) }
-        prefs.edit().apply { saved.forEach(::remove) }.apply()
+        prefs.edit().apply {
+            saved.forEach(::remove)
+            putBoolean(scope + "replay/$home", true)
+            putBoolean(replayAll, true)
+        }.apply()
         revision++
     }
 }
+
+internal fun shouldOfferScreenGuide(automatic: Boolean, replay: Boolean, finished: Boolean, replayOnly: Boolean): Boolean =
+    !finished && (replay || automatic && !replayOnly)
 
 internal enum class GuideKind(@StringRes val description: Int) {
     Action(R.string.guide_action), Field(R.string.guide_field), Choice(R.string.guide_choice),
@@ -144,9 +169,10 @@ private fun Modifier.registerGuideAnchor(
 }
 
 @Composable
-internal fun GuidedScreen(surface: String, enabled: Boolean, onlyLesson: String? = null,
+internal fun GuidedScreen(surface: String, enabled: Boolean, onlyLesson: String? = null, replayOnly: Boolean = false,
     onFinished: () -> Unit = {}, content: @Composable () -> Unit) {
-    GuidedSurface(surface, enabled, panel = false, onlyLesson = onlyLesson, onFinished = onFinished, content = content)
+    GuidedSurface(surface, enabled, panel = false, onlyLesson = onlyLesson, replayOnly = replayOnly,
+        onFinished = onFinished, content = content)
 }
 
 @Composable
@@ -161,10 +187,13 @@ internal fun GuidedPanel(surface: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun GuidedSurface(surface: String, enabled: Boolean, panel: Boolean, onlyLesson: String? = null,
+    replayOnly: Boolean = false,
     onFinished: () -> Unit = {}, content: @Composable () -> Unit) {
     val progress = LocalScreenGuideProgress.current
     val revision = progress?.revision
-    val pending = remember(progress, surface, revision, enabled) { progress?.seen(surface) == false }
+    val pending = remember(progress, surface, revision, enabled, replayOnly) {
+        progress?.shouldOffer(surface, replayOnly) == true
+    }
     val targets = remember(progress, surface) { Targets() }
     var origin by remember { mutableStateOf(Offset.Zero) }
     var viewport by remember { mutableStateOf(IntSize.Zero) }

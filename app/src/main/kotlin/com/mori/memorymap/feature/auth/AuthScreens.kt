@@ -187,7 +187,8 @@ internal fun ForgotPasswordScreen(
     OnSuccess(viewModel, state.submit.succeeded) { viewModel.requestedEmail?.let(onRequested) }
     val submit = { if (viewModel.submit()) keyboard?.hide() }
     AuthScaffold(backdrop, contentSpacing = 24.dp, topBar = { AuthTopBar(R.string.forgot_top_title, onBack) }) {
-        Image(painterResource(R.drawable.auth_icon_lock_large), contentDescription = null, Modifier.moriEntrance(EntranceStyle.Pop).size(48.dp))
+        Image(painterResource(R.drawable.auth_icon_lock_large), contentDescription = null, Modifier.moriEntrance(EntranceStyle.Pop).size(48.dp),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MoriColorPrimitives.warm))
         AuthHeading(R.string.forgot_title, R.string.forgot_body)
         AuthField(viewModel.email, R.string.hint_email, R.drawable.auth_icon_user, backdrop,
             errorText(state.errors[ForgotPasswordViewModel.EMAIL], R.string.error_email_required), busy,
@@ -223,7 +224,8 @@ internal fun ResetLinkSentScreen(viewModel: ResetLinkSentViewModel, onBackToLogi
 @Composable
 private fun SuccessBadge(backdrop: CoreBackdropHandle) {
     val content: @Composable BoxScope.() -> Unit = {
-        Image(painterResource(R.drawable.reset_check_icon), contentDescription = null, Modifier.padding(16.dp).size(40.dp))
+        Image(painterResource(R.drawable.reset_check_icon), contentDescription = null, Modifier.padding(16.dp).size(40.dp),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MoriColorPrimitives.deepWarm))
     }
     Box(Modifier.moriEntrance(EntranceStyle.Pop)) { MoriCoreInteractiveBadge(backdrop, unavailable = { content() }, Modifier.clearAndSetSemantics {}, content = content) }
 }

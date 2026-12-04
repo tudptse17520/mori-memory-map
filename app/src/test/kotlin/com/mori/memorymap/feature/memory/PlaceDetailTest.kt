@@ -19,19 +19,22 @@ class PlaceDetailTest {
 
     @Test
     fun houseNumberAndStreetComeFirst() {
-        assertEquals("123 Võ Văn Ngân, Linh Chiểu", placeDetailOf(AddressBits("123", "Võ Văn Ngân", "123"), areas))
-        assertEquals("Võ Văn Ngân, Linh Chiểu", placeDetailOf(AddressBits(null, "Võ Văn Ngân"), areas))
+        assertEquals("123 Võ Văn Ngân, Linh Chiểu, Thủ Đức, Hồ Chí Minh",
+            placeDetailOf(AddressBits("123", "Võ Văn Ngân", "123"), areas))
+        assertEquals("Võ Văn Ngân, Linh Chiểu, Thủ Đức, Hồ Chí Minh",
+            placeDetailOf(AddressBits(null, "Võ Văn Ngân"), areas))
     }
 
     @Test
     fun aNamedPlaceIsUsedWithoutAStreet() {
-        assertEquals("Vincom Thủ Đức, Linh Chiểu", placeDetailOf(AddressBits(feature = "Vincom Thủ Đức"), areas))
+        assertEquals("Vincom Thủ Đức, Linh Chiểu, Hồ Chí Minh", placeDetailOf(AddressBits(feature = "Vincom Thủ Đức"), areas))
     }
 
     @Test
     fun theAddressLineIsTheLastResort() {
-        val line = "Hẻm 12 Hoàng Diệu 2, Linh Chiểu, Thủ Đức, Hồ Chí Minh, Việt Nam"
-        assertEquals("Hẻm 12 Hoàng Diệu 2, Linh Chiểu", placeDetailOf(AddressBits(addressLine = line), areas))
+        val line = "15 Hẻm 12 Hoàng Diệu 2, Khu phố 3, Linh Chiểu, Thủ Đức, Hồ Chí Minh, Việt Nam"
+        assertEquals("15 Hẻm 12 Hoàng Diệu 2, Khu phố 3, Linh Chiểu, Thủ Đức, Hồ Chí Minh",
+            placeDetailOf(AddressBits("15", "Hẻm 12 Hoàng Diệu 2", addressLine = line, country = "Việt Nam"), areas))
     }
 
     @Test
@@ -44,8 +47,17 @@ class PlaceDetailTest {
     }
 
     @Test
+    fun aCodeOrCountryIsNotAnExactAddress() {
+        assertNull(placeDetailOf(AddressBits(feature = "7P2H+X4 Hồ Chí Minh",
+            addressLine = "10.84910, 106.77100, Việt Nam", country = "Việt Nam"), areas))
+        assertEquals("Thủ Đức, Hồ Chí Minh", placeNameOf(PlaceParts("7P2H+X4 Hồ Chí Minh", "Thủ Đức", null, "Hồ Chí Minh")))
+        assertEquals("123 Võ Văn Ngân, Linh Chiểu, Thủ Đức, Hồ Chí Minh",
+            placeDetailOf(AddressBits("123", "123 Võ Văn Ngân"), areas))
+    }
+
+    @Test
     fun theAreaIsNotRepeated() {
-        assertEquals("Linh Chiểu Plaza, Thủ Đức", placeDetailOf(AddressBits(feature = "Linh Chiểu Plaza"), areas))
+        assertEquals("Linh Chiểu Plaza, Thủ Đức, Hồ Chí Minh", placeDetailOf(AddressBits(feature = "Linh Chiểu Plaza"), areas))
     }
 
     private fun repository() = LocalMemoryRepository(File(folder.root, "memories"), CaptureStore(File(folder.root, "capture")))

@@ -60,12 +60,14 @@ data class ChatMessage(
     val voiceMillis: Long = 0,
     val voiceParts: Long = 0,
     val voiceOwner: String? = null,
+    /** Owner 2026-12-03: the sender changed the text after sending ("Đã chỉnh sửa"). */
+    val edited: Boolean = false,
 ) {
     val hasVoice: Boolean get() = voice != null || voiceParts > 0
 
     override fun equals(other: Any?): Boolean = other is ChatMessage && other.id == id && other.text == text &&
         other.pending == pending && other.sentAtMillis == sentAtMillis && other.reactions == reactions &&
-        other.voiceMillis == voiceMillis && other.recalled == recalled && other.replyTo == replyTo && other.shareId == shareId && (other.photo == null) == (photo == null)
+        other.voiceMillis == voiceMillis && other.edited == edited && other.recalled == recalled && other.replyTo == replyTo && other.shareId == shareId && (other.photo == null) == (photo == null)
     override fun hashCode(): Int = id.hashCode()
 }
 
@@ -188,7 +190,8 @@ class FirestoreChatRepository(
             replyTo = doc.getString("replyTo"), shareId = doc.getString("shareId"), shareTitle = doc.getString("shareTitle"),
             voiceParts = doc.getLong("voiceParts") ?: 0, voiceOwner = doc.getString("fromUid"),
             voice = doc.getBlob("voice")?.toBytes(), voiceMillis = doc.getLong("voiceMillis") ?: 0L,
-            photo = doc.getBlob("photo")?.toBytes(), reactions = reactions, myReaction = reactions[me])
+            photo = doc.getBlob("photo")?.toBytes(), reactions = reactions, myReaction = reactions[me],
+            edited = doc.getTimestamp("editedAt") != null)
     }
 
     override fun lastMessages(pairIds: Set<String>): Flow<Map<String, ChatMessage>> {
@@ -468,7 +471,9 @@ class ChatViewModel(
 ) : ViewModel(scope) {
     private val replyKey = "replyTo.$pairId"
     val draft = TextFieldState()
-    private val local = MutableStateFlow(ChatUiState(replyTo = drafts?.get(replyKey)?.takeIf { it.isNotEmpty() }))
+    private val cachedPerson = friends.cachedProfile(pairId)
+    private val local = MutableStateFlow(ChatUiState(friendName = cachedPerson?.name, profile = cachedPerson,
+        replyTo = drafts?.get(replyKey)?.takeIf { it.isNotEmpty() }))
     private val messageWindow = MutableStateFlow(200L)
     private var jumpWork: kotlinx.coroutines.Job? = null
     private var previousReply: ReplyAttempt? = null
@@ -574,7 +579,9 @@ class ChatViewModel(
 
     init {
         viewModelScope.launch {
-            friends.chatAccess(pairId).collect { access -> local.update { it.copy(access = access) } }
+            friends.chatAccess(pairId).collect { access -> local.update {
+                it.copy(access = access, profile = it.profile.takeIf { access == ChatAccess.Open })
+            } }
         }
         viewModelScope.launch {
             messageWindow.collectLatest { window -> chat.messages(pairId, window).collect { feed ->
@@ -588,11 +595,13 @@ class ChatViewModel(
             } }
         }
         viewModelScope.launch {
-            val friend = (friends.overview() as? FriendsResult.Ok)?.value?.conversations?.firstOrNull { it.pairId == pairId }
-            local.update { it.copy(friendName = friend?.name) }
+            val friend = if (cachedPerson != null) null else
+                (friends.overview() as? FriendsResult.Ok)?.value?.conversations?.firstOrNull { it.pairId == pairId }
+            val otherUid = cachedPerson?.uid ?: friend?.uid
+            if (friend != null) local.update { it.copy(friendName = friend.name) }
             // Their photo and name as they change them (owner 2026-11-16: a new photo shows at once).
-            if (friend != null) friends.profiles(setOf(friend.uid)).collect { profiles ->
-                local.update { it.copy(profile = profiles[friend.uid]) }
+            if (otherUid != null) friends.profiles(setOf(otherUid)).collect { profiles ->
+                profiles[otherUid]?.let { profile -> local.update { if (it.access == ChatAccess.Open) it.copy(profile = profile) else it } }
             }
         }
         viewModelScope.launch {

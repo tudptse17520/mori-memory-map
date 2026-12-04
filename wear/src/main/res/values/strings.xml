@@ -125,5 +125,9 @@
     <string name="feature_duo">Bản đồ đôi</string>
     <string name="feature_flames">Ngọn lửa chuỗi ngày</string>
     <string name="feature_games">Trò chơi ký ức</string>
+    <string name="feature_look">Giao diện của bạn</string>
+    <string name="feature_cameraStudio">Trang trí camera</string>
+    <string name="feature_groupChats">Chat nhóm</string>
+    <string name="feature_moriTap">Mori Tap (kết bạn NFC)</string>
     <string name="error_link_denied">Chưa tạo được mã: luật Firestore mới chưa được đăng. Chạy lại publish-admin trên laptop, đồng hồ sẽ tự thử lại.</string>
 </resources>

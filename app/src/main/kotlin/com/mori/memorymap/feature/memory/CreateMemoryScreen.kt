@@ -1,8 +1,5 @@
 package com.mori.memorymap.feature.memory
 
-import com.mori.memorymap.feature.onboarding.guideAnchor
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -18,10 +15,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,9 +35,11 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -53,12 +54,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -67,7 +72,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -76,15 +80,18 @@ import androidx.core.location.LocationManagerCompat
 import com.mori.memorymap.R
 import com.mori.memorymap.designsystem.CoreBackdropHandle
 import com.mori.memorymap.designsystem.CoreSurface
-import com.mori.memorymap.designsystem.CoreUnavailableAction
+import com.mori.memorymap.designsystem.EntranceStyle
 import com.mori.memorymap.designsystem.MoriColorPrimitives
-import com.mori.memorymap.designsystem.MoriCoreButton
 import com.mori.memorymap.designsystem.MoriCoreGlassPanel
-import com.mori.memorymap.designsystem.MoriCoreSoftCapsule
+import com.mori.memorymap.designsystem.MoriEntranceHost
+import com.mori.memorymap.designsystem.MoriGhostButton
+import com.mori.memorymap.designsystem.MoriPrimaryAction
 import com.mori.memorymap.designsystem.MoriShapes
 import com.mori.memorymap.designsystem.MoriTypography
 import com.mori.memorymap.designsystem.coreBackdropOverscan
 import com.mori.memorymap.designsystem.coreBackdropSource
+import com.mori.memorymap.designsystem.moriEntrance
+import com.mori.memorymap.designsystem.moriPress
 import com.mori.memorymap.designsystem.rememberCoreBackdrop
 import com.mori.memorymap.designsystem.glyphTint
 import com.mori.memorymap.feature.auth.AuthField
@@ -95,7 +102,6 @@ import com.mori.memorymap.feature.onboarding.windowAnchoredCalmBackground
 import com.mori.memorymap.feature.permission.AndroidPermissionAccess
 import com.mori.memorymap.feature.permission.LocationPermission
 import com.mori.memorymap.feature.permission.PermissionGrant
-import java.util.Locale
 import androidx.compose.foundation.border
 import com.mori.memorymap.feature.settings.SettingsRowFallback
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,6 +111,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 
 /** Where B.5 Create Memory 32:545 leads besides back/save. */
 enum class CreateMemoryDestination { Audience }
@@ -128,7 +135,7 @@ internal fun CreateMemoryScreen(
     val state by viewModel.state.collectAsState()
     LaunchedEffect(state.capturedAtMillis) { if (state.capturedAtMillis == null) onMissing() }
     val recipientState by recipients.state.collectAsState()
-    MemoryRecipientSheet(recipients, state.saved, state.location != null) { viewModel.save(withDetails = true) }
+    MemoryRecipientSheet(recipients, state.saved, state.location != null, stageOnly = true) { viewModel.save(withDetails = true) }
     LaunchedEffect(state.saved, recipientState.group) {
         state.saved?.let { if (recipientState.group == null) onSaved() else recipients.saved(it) }
     }
@@ -163,112 +170,168 @@ internal fun CreateMemoryScreen(
             }
         }
     }
-    val content = rememberCoreBackdrop()
-    val footer = rememberCoreBackdrop()
+    val backdrop = rememberCoreBackdrop()
+    val locationLookup by viewModel.placeLookup.collectAsState()
+    val draft = recipientState.draft
+    val save = { viewModel.save(withDetails = true) }
+    val submit = { if (draft == null) save() else recipients.sendDraft(state.location != null, save) }
     Column(Modifier.fillMaxSize().windowAnchoredCalmBackground()
         .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
         .windowInsetsPadding(WindowInsets.ime.only(WindowInsetsSides.Bottom))) {
-        // Top navigation 32:549: back 44 + Title "Tạo ký ức".
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val back = stringResource(R.string.memory_back)
-            Box(Modifier.size(44.dp).clickable(role = Role.Button, onClick = onBack).semantics { contentDescription = back },
-                contentAlignment = Alignment.Center) {
-                Image(painterResource(R.drawable.auth_icon_back), null, Modifier.size(24.dp),
-                    colorFilter = glyphTint(R.drawable.auth_icon_back))
+        MoriEntranceHost {
+            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 18.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val back = stringResource(R.string.memory_back)
+                val press = remember { MutableInteractionSource() }
+                Box(Modifier.size(48.dp).moriPress(press).clip(CircleShape).background(MoriColorPrimitives.surface)
+                    .clickable(press, indication = null, role = Role.Button, onClick = onBack)
+                    .semantics { contentDescription = back }, contentAlignment = Alignment.Center) {
+                    Image(painterResource(R.drawable.auth_icon_back), null, Modifier.size(23.dp),
+                        colorFilter = glyphTint(R.drawable.auth_icon_back))
+                }
+                Text(stringResource(R.string.memory_create_title), Modifier.semantics { heading() },
+                    color = MoriColorPrimitives.globalText, style = MoriTypography.h2)
             }
-            Text(stringResource(R.string.memory_create_title), Modifier.semantics { heading() },
-                color = MoriColorPrimitives.globalText, style = MoriTypography.title)
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val viewport = maxHeight
-            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Box(Modifier.matchParentSize().coreBackdropOverscan().coreBackdropSource(content, 0)
-                    .windowAnchoredCalmBackground())
-                Column(Modifier.fillMaxWidth().heightIn(min = viewport).padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (bitmap != null) {
-                        Image(bitmap.asImageBitmap(), stringResource(R.string.preview_photo), Modifier.fillMaxWidth()
-                            .height(126.dp).clip(RoundedCornerShape(MoriShapes.radius20)), contentScale = ContentScale.Crop)
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val wide = maxWidth >= 690.dp
+                val viewport = maxHeight
+                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.matchParentSize().coreBackdropOverscan().coreBackdropSource(backdrop, 0)
+                        .windowAnchoredCalmBackground())
+                    val body = Modifier.widthIn(max = if (wide) 1060.dp else 560.dp).fillMaxWidth()
+                        .heightIn(min = viewport).padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 20.dp)
+                    val editor: @Composable () -> Unit = {
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Column(Modifier.moriEntrance(order = 1).editorSurface(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                EditorHeading(R.string.memory_editor_story)
+                                AuthField(viewModel.title, R.string.memory_title_placeholder, R.drawable.line_icon_stamp,
+                                    backdrop, error = null, readOnly = false, imeAction = ImeAction.Next, onImeAction = {},
+                                    label = R.string.memory_title_label, capitalization = KeyboardCapitalization.Sentences)
+                                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                    .background(MoriColorPrimitives.cream).padding(12.dp)) {
+                                    MemoryNoteField(viewModel.note)
+                                }
+                            }
+                            EditorLocation(state, locationLookup, Modifier.moriEntrance(order = 2),
+                                onAdd = onLocationRow, onRemove = viewModel::removeLocation)
+                            AnimatedVisibility(state.familiar != null, enter = fadeIn(MoriMotion.smartAnimate()) +
+                                expandVertically(MoriMotion.soft()), exit = fadeOut() + shrinkVertically()) {
+                                state.familiar?.let { FamiliarPlaceCard(it, viewModel::photoOf, backdrop) }
+                            }
+                            Column(Modifier.moriEntrance(order = 3).editorSurface(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                EditorHeading(R.string.memory_editor_privacy)
+                                PrivacyBadge(backdrop, draft?.group ?: state.audience, onChange = { group ->
+                                    if (group == Audience.Private) recipients.keepPrivate() else recipients.open(group, null)
+                                })
+                                Crossfade(draft != null, animationSpec = MoriMotion.smartAnimate(), label = "memory privacy") { shared ->
+                                    val message = when {
+                                        !shared -> R.string.audience_private_line
+                                        draft?.includeLocation == true && state.location != null -> R.string.recipient_pin
+                                        else -> R.string.recipient_no_pin
+                                    }
+                                    Text(stringResource(message), style = MoriTypography.secondary, color = MoriColorPrimitives.globalSecondaryText)
+                                }
+                            }
+                            if (state.saveFailed) {
+                                Text(stringResource(R.string.memory_save_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                    color = MoriColorPrimitives.warm, style = MoriTypography.caption)
+                            }
+                        }
                     }
-                    AuthField(viewModel.title, R.string.memory_title_placeholder, R.drawable.auth_icon_user, content,
-                        error = null, readOnly = false, imeAction = ImeAction.Next, onImeAction = {},
-                        label = R.string.memory_title_label, capitalization = KeyboardCapitalization.Sentences)
-                    DetailRow(content, formatCaptureDay(at, full = true), formatCaptureTime(at), R.drawable.memory_icon_clock,
-                        onClick = null)
-                    val location = state.location
-                    val (line1, line2) = when {
-                        state.locating -> stringResource(R.string.memory_location_locating) to null
-                        location != null -> stringResource(R.string.memory_location_attached) to
-                            formatCoordinates(location)
-                        state.locationProblem == LocationProblem.PermissionDenied ->
-                            stringResource(R.string.memory_location_add) to stringResource(R.string.memory_location_denied)
-                        state.locationProblem == LocationProblem.Unavailable ->
-                            stringResource(R.string.memory_location_add) to stringResource(R.string.memory_location_unavailable)
-                        else -> stringResource(R.string.memory_location_add) to stringResource(R.string.memory_location_hint)
+                    val hero: @Composable () -> Unit = {
+                        EditorCover(bitmap?.asImageBitmap(), at, Modifier.moriEntrance(EntranceStyle.Pop, order = 0))
                     }
-                    DetailRow(content, line1, line2, R.drawable.memory_icon_pin, onClick = onLocationRow,
-                        state = stringResource(if (location != null) R.string.memory_location_state_on
-                            else R.string.memory_location_state_off))
-                    // UI20 5, Figma 37 "You Are Here Again": the place was saved before; said once, softly, under it.
-                    AnimatedVisibility(state.familiar != null, enter = fadeIn(MoriMotion.smartAnimate()) +
-                        expandVertically(MoriMotion.soft()), exit = fadeOut() + shrinkVertically()) {
-                        state.familiar?.let { FamiliarPlaceCard(it, viewModel::photoOf, content) }
-                    }
-                    MemoryNoteField(viewModel.note)
-                    PrivacyBadge(content, state.audience, onChange = { group -> if (group != Audience.Private) recipients.open(group, null) })
-                    if (state.saveFailed) {
-                        Text(stringResource(R.string.memory_save_failed), Modifier.semantics {
-                            liveRegion = LiveRegionMode.Polite
-                        }, color = MoriColorPrimitives.warm, style = MoriTypography.caption)
+                    if (wide) {
+                        Row(body, horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Top) {
+                            Box(Modifier.weight(0.9f)) { hero() }
+                            Box(Modifier.weight(1.1f)) { editor() }
+                        }
+                    } else {
+                        Column(body, verticalArrangement = Arrangement.spacedBy(14.dp)) { hero(); editor() }
                     }
                 }
             }
-        }
-        // Fixed save footer 46:1934: white, privacy reminder (lock 14 + "Chỉ mình tôi"), CTA "Tạo ký ức". The white
-        // fill is the CTA's backdrop source as a sibling (never a parent of the glass that samples it).
-        Box(Modifier.fillMaxWidth()) {
-        Box(Modifier.matchParentSize().coreBackdropSource(footer, 0).background(MoriColorPrimitives.surface))
-        // Figma 46:1934 is 124 dp tall from the top (12 + 16 + 8 + CTA 52), leaving 36 dp under the CTA that include the
-        // home-indicator area: the footer stays white to the screen edge, max(36 dp, navigation bar + 12 dp) below.
-        val navBottom = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
-        Column(Modifier.fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = maxOf(36.dp, navBottom + 12.dp)), verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            val create = stringResource(R.string.memory_create_cta)
-            MoriCoreButton(create, { viewModel.save(withDetails = true) }, footer, unavailable = {
-                CoreUnavailableAction(create, MoriColorPrimitives.warm, { viewModel.save(withDetails = true) })
-            }, modifier = Modifier.fillMaxWidth())
-        }
+            val create = if (draft == null) stringResource(R.string.memory_create_cta)
+                else pluralStringResource(R.plurals.recipient_send_to, draft.viewers.size, draft.viewers.size)
+            Box(Modifier.fillMaxWidth().background(MoriColorPrimitives.surface)
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                .padding(horizontal = 18.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+                MoriPrimaryAction(create, submit, Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+                    icon = if (draft == null) R.drawable.line_icon_check else R.drawable.line_icon_send)
+            }
         }
     }
 }
 
-/** Row/date and Row/location (Mori Glass / Elevated, radius 16, padding 16): two lines + 24 dp icon. */
 @Composable
-private fun DetailRow(
-    backdrop: CoreBackdropHandle,
-    line1: String,
-    line2: String?,
-    icon: Int,
-    onClick: (() -> Unit)?,
-    state: String? = null,
-) {
-    val content: @Composable BoxScope.() -> Unit = {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(line1, color = MoriColorPrimitives.globalText, style = MoriTypography.body)
-                if (line2 != null) Text(line2, color = MoriColorPrimitives.globalSecondaryText, style = MoriTypography.secondary)
-            }
-            Image(painterResource(icon), null, Modifier.size(24.dp), colorFilter = glyphTint(icon))
+private fun EditorCover(bitmap: ImageBitmap?, at: Long, modifier: Modifier) {
+    val shape = RoundedCornerShape(26.dp)
+    Box(modifier.fillMaxWidth().aspectRatio(1.65f).clip(shape)
+        .background(Brush.linearGradient(listOf(MoriColorPrimitives.softWarm, MoriColorPrimitives.surface)))) {
+        if (bitmap != null) {
+            Image(bitmap, stringResource(R.string.preview_photo), Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                0.32f to Color.Transparent, 1f to Color.Black.copy(alpha = .78f))))
+        } else {
+            Image(painterResource(R.drawable.line_icon_camera), null, Modifier.align(Alignment.Center).size(32.dp),
+                colorFilter = ColorFilter.tint(MoriColorPrimitives.warm))
+        }
+        val ink = if (bitmap == null) MoriColorPrimitives.globalText else Color.White
+        Row(Modifier.align(Alignment.BottomStart).padding(15.dp).semantics(mergeDescendants = true) { },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Image(painterResource(R.drawable.memory_icon_clock), null, Modifier.size(19.dp), colorFilter = ColorFilter.tint(ink))
+            Text("${formatCaptureDay(at, full = true)} · ${formatCaptureTime(at)}",
+                color = ink, style = MoriTypography.caption)
         }
     }
-    val interaction = if (onClick != null) Modifier.guideAnchor(line1, body = line2).clickable(role = Role.Button, onClick = onClick)
-        .semantics(mergeDescendants = true) { if (state != null) stateDescription = state } else Modifier
-        .semantics(mergeDescendants = true) { }
-    MoriCoreGlassPanel(CoreSurface.Elevated, backdrop, MoriShapes.radius16, unavailable = { content() },
-        Modifier.fillMaxWidth().then(interaction), content = content)
+}
+
+@Composable
+private fun Modifier.editorSurface(): Modifier {
+    val shape = RoundedCornerShape(23.dp)
+    return fillMaxWidth().background(MoriColorPrimitives.surface, shape)
+        .border(1.dp, MoriColorPrimitives.warm.copy(alpha = .13f), shape).padding(14.dp)
+}
+
+@Composable
+private fun EditorHeading(id: Int) {
+    Text(stringResource(id), Modifier.semantics { heading() }, color = MoriColorPrimitives.globalText,
+        style = MoriTypography.title)
+}
+
+@Composable
+private fun EditorLocation(
+    state: MemoryComposerUiState, lookup: PlaceLookup, modifier: Modifier, onAdd: () -> Unit, onRemove: () -> Unit,
+) {
+    val attached = state.location != null
+    val description = when {
+        state.locating -> stringResource(R.string.memory_location_locating)
+        attached -> placeLabel(lookup)
+        state.locationProblem == LocationProblem.PermissionDenied -> stringResource(R.string.memory_location_denied)
+        state.locationProblem == LocationProblem.Unavailable -> stringResource(R.string.memory_location_unavailable)
+        else -> stringResource(R.string.memory_location_hint)
+    }
+    val action = if (attached) R.string.suggest_remove_location else R.string.memory_location_add
+    Column(modifier.editorSurface(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).background(MoriColorPrimitives.softWarm, RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.memory_icon_pin), null, Modifier.size(22.dp),
+                    colorFilter = ColorFilter.tint(MoriColorPrimitives.warm))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                EditorHeading(R.string.memory_editor_location)
+                // Place names off: the line says so and a tap asks the one-time question again (owner 2026-12-03).
+                val askable = Modifier.askPlaceNames(LocalPlaceNameControl.current, attached && lookup == PlaceLookup.Disabled)
+                Crossfade(description, animationSpec = MoriMotion.smartAnimate(), label = "memory address") { text ->
+                    Text(text, askable.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MoriColorPrimitives.globalSecondaryText, style = MoriTypography.secondary)
+                }
+            }
+        }
+        MoriGhostButton(stringResource(action), if (attached) onRemove else onAdd,
+            Modifier.fillMaxWidth(), enabled = !state.locating)
+    }
 }
 
 /** "Thêm vài dòng về hôm nay…" 32:575: plain Secondary text area (no surface), multi-line. */
@@ -285,10 +348,6 @@ internal fun MemoryNoteField(note: TextFieldState) {
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2), cursorBrush = SolidColor(MoriColorPrimitives.warm))
     }
 }
-
-internal fun formatCoordinates(location: MemoryLocation): String =
-    String.format(Locale.ROOT, "%.5f, %.5f", location.latitude, location.longitude) +
-        (location.accuracyMeters?.let { String.format(Locale.ROOT, " · ±%d m", it.toInt()) } ?: "")
 
 /**
  * One fix from the OS, asked from each enabled provider in turn until one answers (GPS first when precise location is

@@ -43,6 +43,9 @@ class FriendsViewModel(private val repository: FriendsRepository, private val ch
     scope: CoroutineScope = defaultScope(), private val options: ConversationOptionsStore? = null) : ViewModel(scope) {
     private val mutable = MutableStateFlow<Loaded<FriendsOverview>>(Loaded.Loading)
     val state: StateFlow<Loaded<FriendsOverview>> = mutable.asStateFlow()
+    private val sync = MutableStateFlow(false)
+    val reconnecting = sync.asStateFlow()
+    private var refreshJob: kotlinx.coroutines.Job? = null
 
     val search = TextFieldState()
     private val inbox = MutableStateFlow(InboxFolder.Chats)
@@ -78,10 +81,21 @@ class FriendsViewModel(private val repository: FriendsRepository, private val ch
 
     /** On every resume: friends may have accepted, shared or removed in the meantime. */
     fun refresh() {
-        viewModelScope.launch {
-            mutable.value = when (val result = repository.overview()) {
-                is FriendsResult.Ok -> Loaded.Ready(result.value)
-                is FriendsResult.Failed -> Loaded.Failed(result.failure)
+        if (refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch {
+            var result = repository.overview()
+            if (result is FriendsResult.Failed && result.failure == CloudFailure.Offline) {
+                sync.value = true
+                kotlinx.coroutines.delay(450)
+                result = repository.overview()
+            }
+            when (result) {
+                is FriendsResult.Ok -> { mutable.value = Loaded.Ready(result.value); sync.value = false }
+                is FriendsResult.Failed -> {
+                    val showOld = result.failure == CloudFailure.Offline && mutable.value is Loaded.Ready
+                    sync.value = showOld
+                    if (!showOld) mutable.value = Loaded.Failed(result.failure)
+                }
             }
         }
     }

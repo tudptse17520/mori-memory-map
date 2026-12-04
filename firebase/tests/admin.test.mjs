@@ -116,6 +116,20 @@ test('app control: read by all, written by admins in shape', async () => {
   await deny('unlinked watch cannot change the schedule', () => updateDoc(doc(db('stranger'), 'config/app'), {
     maintenanceWindow, updatedAt: serverTimestamp(), updatedBy: 'stranger',
   }))
+  const calendarOccasions = { '2027-09-03': { vi: 'Nghỉ Quốc khánh', en: 'National Day break', kind: 'PublicSchedule' } }
+  await allow('web admin publishes a public calendar update', () =>
+    setDoc(doc(db('owner'), 'config/app'), { ...scheduled(), calendarOccasions }))
+  await deny('calendar updates require a map', () =>
+    setDoc(doc(db('owner'), 'config/app'), { ...scheduled(), calendarOccasions: ['invalid'] }))
+  const watch = doc(env.authenticatedContext('watch', {
+    firebase: { sign_in_provider: 'anonymous' },
+  }).firestore(), 'config/app')
+  await deny('linked watch cannot change the public calendar', () => updateDoc(watch, {
+    calendarOccasions: {}, updatedAt: serverTimestamp(), updatedBy: 'watch',
+  }))
+  await allow('linked watch can still update maintenance with a calendar published', () => updateDoc(watch, {
+    maintenanceWindow, updatedAt: serverTimestamp(), updatedBy: 'watch',
+  }))
   await deny('minimum version is a whole number', () => setDoc(doc(db('owner'), 'config/app'), { ...good(), minVersionCode: '18' }))
   await deny('announcement audience is all or plus', () => setDoc(doc(db('owner'), 'config/app'), { ...good(), announcement: { ...good().announcement, audience: 'vip' } }))
   await allow('no announcement is fine', () => setDoc(doc(db('owner'), 'config/app'), { ...good(), announcement: null }))

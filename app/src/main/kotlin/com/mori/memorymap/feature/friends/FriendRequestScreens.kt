@@ -101,9 +101,14 @@ import kotlinx.coroutines.launch
 
 // ---------- 35 Invite ----------
 
+internal enum class InviteMethod { Qr, Code, Link }
+
 /** One-time invitations can be shared as a code or a link. Opening one still requires confirmation. */
 @Composable
-internal fun InviteScreen(viewModel: InviteViewModel, onBack: () -> Unit) {
+internal fun InviteScreen(
+    viewModel: InviteViewModel, onBack: () -> Unit, onMoriTap: (() -> Unit)? = null, method: InviteMethod? = null,
+    onInviteMethod: ((InviteMethod) -> Unit)? = null,
+) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     val template = stringResource(R.string.friends_invite_message)
@@ -160,10 +165,10 @@ internal fun InviteScreen(viewModel: InviteViewModel, onBack: () -> Unit) {
                 onClick = onBack)
         }) { backdrop ->
             if (redeemed is RedeemResult.Sent) {
-                Heading(stringResource(R.string.friends_redeem_sent_title))
+                InviteMethodHeading(InviteGlyph.Check, R.string.friends_redeem_sent_title)
                 InfoCard(redeemed.inviterName, stringResource(R.string.friends_redeem_sent_body), backdrop)
             } else {
-                Heading(stringResource(R.string.friends_redeem_not_usable_title))
+                InviteMethodHeading(InviteGlyph.Retry, R.string.friends_redeem_not_usable_title)
                 InfoCard(stringResource(R.string.friends_redeem_not_usable_card),
                     stringResource(R.string.friends_redeem_not_usable_body), backdrop)
             }
@@ -172,12 +177,29 @@ internal fun InviteScreen(viewModel: InviteViewModel, onBack: () -> Unit) {
     }
     FriendsFrame(stringResource(R.string.friends_invite_title), onBack) { backdrop ->
         if (state.fromLink) {
+            InviteIcon(InviteGlyph.Code, large = true)
             InviteCodeForm(viewModel, state, backdrop)
             return@FriendsFrame
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { Heading(stringResource(R.string.friends_invite_heading)) }
-            InviteQrIcon { qrOpen = true }
+        if (method == null && onMoriTap != null && onInviteMethod != null) {
+            InviteHub(onMoriTap, onInviteMethod)
+            return@FriendsFrame
+        }
+        if (method == InviteMethod.Qr) {
+            InviteMethodHeading(InviteGlyph.Qr, R.string.mori_tap_method_qr, R.string.friends_invite_qr_note)
+            Button(stringResource(R.string.invite_qr_mine), backdrop, enabled = project != null) { qrOpen = true }
+            if (project != null) Button(stringResource(R.string.invite_qr_read), backdrop, primary = false) {
+                qrError = false
+                pickQr.launch("image/*")
+            }
+            if (qrError) Status(stringResource(R.string.invite_qr_bad_image))
+            return@FriendsFrame
+        }
+        if (method == InviteMethod.Code) {
+            InviteMethodHeading(InviteGlyph.Code, R.string.friends_invite_code_method)
+            InviteCodeForm(viewModel, state, backdrop)
+        } else {
+            InviteMethodHeading(InviteGlyph.Link, R.string.mori_tap_method_share, R.string.friends_invite_link_note)
         }
         GlassCard(backdrop) {
             Text(stringResource(R.string.friends_my_code), color = MoriColorPrimitives.globalText, style = MoriTypography.title)
@@ -204,26 +226,20 @@ internal fun InviteScreen(viewModel: InviteViewModel, onBack: () -> Unit) {
                 Secondary(stringResource(R.string.friends_code_none))
             }
         }
-        if (project != null) Button(stringResource(R.string.invite_qr_read), backdrop, primary = false) {
-            qrError = false
-            pickQr.launch("image/*")
-        }
-        if (qrError) Status(stringResource(R.string.invite_qr_bad_image))
         val invite = state.invite
         if (invite == null) {
             Button(stringResource(if (state.creating) R.string.friends_creating else R.string.friends_create_code), backdrop,
                 enabled = !state.creating, onClick = viewModel::createInvite)
-        } else {
-            if (link != null) Button(linkLabel, backdrop) { copy(link, linkLabel, R.string.invite_link_copied) }
-            feedback?.let { Status(stringResource(it)) }
-            Button(chooser, backdrop, primary = link == null) {
+        } else if (method != InviteMethod.Code) {
+            Button(chooser, backdrop) {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, listOfNotNull(inviteMessage(invite.code, template), link).joinToString("\n"))
                 context.startActivity(Intent.createChooser(send, chooser).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
+            if (link != null) Button(linkLabel, backdrop, primary = false) { copy(link, linkLabel, R.string.invite_link_copied) }
         }
+        feedback?.let { Status(stringResource(it)) }
         state.createFailed?.let { Status(stringResource(friendsFailureText(it))) }
-        InviteCodeForm(viewModel, state, backdrop)
     }
 }
 

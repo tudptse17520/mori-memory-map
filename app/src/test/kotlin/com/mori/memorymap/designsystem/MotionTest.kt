@@ -33,6 +33,7 @@ class MotionTest {
     fun theSharedButtonsUseThePressFeedback() {
         val src = File(System.getProperty("user.dir")!!, "src/main/kotlin/com/mori/memorymap/designsystem")
         assertEquals(2, Regex("""\.moriPress\(""").findAll(File(src, "MoriCoreControls.kt").readText()).count())
+        assertTrue(File(src, "MoriPrimaryAction.kt").readText().contains("interaction.collectIsPressedAsState()"))
         assertTrue(File(src, "MoriDestructiveButton.kt").readText().contains(".moriPress(interactionSource)"))
     }
 }

@@ -9,6 +9,17 @@ import org.junit.Test
 
 class AppControlTest {
     @Test
+    fun groupChatsAndMoriTapFollowTheAdminSwitches() {
+        // Owner 2026-12-03: Admin and the app stay in sync; absent means on, false pauses the feature.
+        assertTrue(AppControl.parse(mapOf("flags" to emptyMap<String, Boolean>())).enabled(CoreFeatureFlags.GROUP_CHATS))
+        val off = AppControl.parse(mapOf("flags" to mapOf(CoreFeatureFlags.GROUP_CHATS to false, CoreFeatureFlags.MORI_TAP to false)))
+        assertFalse(off.enabled(CoreFeatureFlags.GROUP_CHATS))
+        assertFalse(off.enabled(CoreFeatureFlags.MORI_TAP))
+        assertEquals("groupChats", CoreFeatureFlags.GROUP_CHATS) // the key admin/src/pages/live/LiveControl.tsx writes
+        assertEquals("moriTap", CoreFeatureFlags.MORI_TAP)
+    }
+
+    @Test
     fun maintenanceStartsOnScheduleAndUnlocksAtTheEndEvenWithACachedConfiguration() {
         val control = AppControl.parse(mapOf("maintenanceWindow" to mapOf(
             "startsAt" to 10_000L, "endsAt" to 20_000L, "kind" to "upgrade",

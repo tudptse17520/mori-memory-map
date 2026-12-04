@@ -102,6 +102,8 @@ class Ui20HarnessActivity : ComponentActivity() {
             RouteArgument.MemoryId -> session.firstMemoryId
             RouteArgument.FriendPair -> session.pairId
             RouteArgument.ShareId -> session.sharedId
+            RouteArgument.PublishedMemory -> "latest"
+            RouteArgument.GroupChatId -> return
             RouteArgument.Email -> "Đã ẩn trong kiểm thử"
             RouteArgument.CaptureFile -> withContext(Dispatchers.IO) {
                 val file = session.local.captures.newFile()

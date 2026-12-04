@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friends_close_label">Bạn thân</string>
+    <string name="friends_retry_connection">Đang mất kết nối · Thử lại</string>
+    <string name="published_friends">Ký ức bạn bè</string>
+    <string name="published_swipe">Vuốt lên để xem ký ức tiếp theo</string>
+    <string name="published_swipe_short">Vuốt lên để xem tiếp</string>
+    <string name="published_next">Ký ức tiếp theo</string>
+    <string name="published_page">%1$d / %2$d</string>
+    <string name="published_reply">Nhắn tin</string>
+    <string name="published_reply_to">Nhắn cho %1$s</string>
+    <string name="published_loading">Đang tải…</string>
+    <string name="published_empty">Chưa có ký ức nào được chia sẻ với bạn.</string>
+    <string name="published_open_map">Xem trên bản đồ</string>
+    <string name="published_map_short">Bản đồ</string>
+    <string name="published_viewers">Người đã xem</string>
+    <string name="published_no_views">Chưa có ai xem ký ức này.</string>
+    <string name="memory_publish_hide_map">Đang hiện trên bản đồ</string>
+    <string name="memory_publish_show_map">Hiện trên bản đồ</string>
+    <plurals name="published_view_count">
+        <item quantity="other">%1$d người đã xem</item>
+    </plurals>
+</resources>

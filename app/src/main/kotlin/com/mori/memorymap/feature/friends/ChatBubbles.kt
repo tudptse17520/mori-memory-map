@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Brush
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.mori.memorymap.feature.memory.rememberSharedPhoto
 import android.net.Uri
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
@@ -45,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
@@ -105,7 +105,9 @@ internal fun chatPhotoBytes(context: Context, uri: Uri): ByteArray? = runCatchin
 internal fun ChatBubble(message: ChatMessage, fresh: Boolean, theme: ChatTheme = ChatThemes.first(),
     quick: List<String> = DefaultQuickReactions, excerpt: String?, canReply: Boolean,
     loadVoice: suspend (java.io.File) -> Unit, onReply: () -> Unit, onRemove: (Boolean) -> Unit, onReact: (String?) -> Unit,
-    onQuote: () -> Unit = {}, onMemoryQuote: () -> Unit = {}, canReact: Boolean = true) {
+    onQuote: () -> Unit = {}, onMemoryQuote: () -> Unit = {}, canReact: Boolean = true,
+    /** Owner 2026-12-03 (a messenger's runs): first/last of my or their consecutive messages shape the corners. */
+    first: Boolean = true, last: Boolean = true) {
     // Owner 2026-11-16: the chat's theme colours the bubbles; its quick reactions are the ones offered.
     val reactions = quick.ifEmpty { DefaultQuickReactions }
     val themed = theme.mine.isNotEmpty()
@@ -120,7 +122,10 @@ internal fun ChatBubble(message: ChatMessage, fresh: Boolean, theme: ChatTheme =
     var viewing by remember(message.id) { mutableStateOf(false) }
     if (viewing) message.photo?.let { ChatPhotoViewer(it) { viewing = false } }
     val swipe = rememberReplySwipe(message.id, message.fromMe, canReply, onReply)
-    val bubble = RoundedCornerShape(MoriShapes.radius20)
+    val big = MoriShapes.radius20
+    val small = 6.dp
+    val bubble = if (message.fromMe) RoundedCornerShape(big, if (first) big else small, if (last) big else small, big)
+        else RoundedCornerShape(if (first) big else small, big, big, if (last) big else small)
     val ink = if (message.fromMe) (if (themed) theme.mineInk else Color.White) else (if (themed) theme.theirsInk else MoriColorPrimitives.globalText)
     // A message that is only one to three emoji shows big, without a bubble (like a sticker).
     val bigEmoji = message.photo == null && !message.hasVoice && message.shareId == null && excerpt == null && isOnlyEmoji(message.text)
@@ -165,14 +170,26 @@ internal fun ChatBubble(message: ChatMessage, fresh: Boolean, theme: ChatTheme =
                 }
                 if (message.hasVoice) VoicePlayback(message.id, message.voiceMillis, ink, onHold = { options = !message.pending }, load = loadVoice)
                 message.photo?.let { bytes ->
-                    val bitmap = remember(message.id) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
-                    if (bitmap != null) Image(bitmap.asImageBitmap(), stringResource(R.string.chat_photo),
-                        Modifier.widthIn(max = 260.dp).height(220.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
+                    val shape = RoundedCornerShape(14.dp)
+                    val photo = rememberSharedPhoto(bytes)
+                    Box(Modifier.widthIn(max = 260.dp).fillMaxWidth().height(220.dp).clip(shape)) {
+                        if (photo != null) Image(photo, stringResource(R.string.chat_photo), Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop)
+                        else Box(Modifier.matchParentSize().background(MoriColorPrimitives.softWarm))
+                    }
                 }
                 if (message.recalled) Text(stringResource(R.string.chat_recalled), color = ink, style = MoriTypography.secondary)
                 else if (bigEmoji) Text(message.text, fontSize = 44.sp)
-                else if (message.text.isNotEmpty()) Text(message.text, color = ink, style = MoriTypography.body)
-                Text(if (message.pending) stringResource(R.string.chat_sending) else time.orEmpty(),
+                else if (message.text.isNotEmpty()) {
+                    // Owner 2026-12-03: a link opens the app or page it points to.
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val linked = remember(message.text, ink) {
+                        androidx.compose.ui.text.buildAnnotatedString { appendLinked(message.text, ink, context) }
+                    }
+                    Text(linked, color = ink, style = MoriTypography.body)
+                }
+                Text(if (message.pending) stringResource(R.string.chat_sending)
+                    else listOfNotNull(time, if (message.edited) stringResource(R.string.groups_edited) else null).joinToString(" · "),
                     color = if (bigEmoji) (if (theme.dark) Color.White.copy(alpha = 0.7f) else MoriColorPrimitives.globalSecondaryText)
                         else ink.copy(alpha = 0.75f), style = MoriTypography.caption)
             }
@@ -185,7 +202,7 @@ internal fun ChatBubble(message: ChatMessage, fresh: Boolean, theme: ChatTheme =
                     }
                 }
             }
-            if (options) ChatRemovalSheet(canReact && message.fromMe && !message.recalled, true, false, { options = false }, onRemove)
+            if (options) ChatMessageOptions(message, canReact && message.fromMe && !message.recalled, { options = false }, onRemove)
             if (reacting && canReact && !message.recalled) ChatPanel({ reacting = false }, "chat-reactions") {
                 ChatAction(reply, enabled = canReply) { reacting = false; onReply() }
                 Row(Modifier.widthIn(max = 300.dp).horizontalScroll(rememberScrollState())

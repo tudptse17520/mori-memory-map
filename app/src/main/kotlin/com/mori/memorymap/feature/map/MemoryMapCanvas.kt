@@ -51,6 +51,8 @@ data class MemoryMapCanvasState(
     val unreadFriends: Set<String> = emptySet(),
     val receivedEmoji: Map<String, String> = emptyMap(),
     val sentEmoji: Map<String, String> = emptyMap(),
+    /** The roads recorded on this device and shared by friends (owner request 2026-12-03). */
+    val journey: com.mori.memorymap.feature.journey.JourneyMapState = com.mori.memorymap.feature.journey.JourneyMapState(),
 )
 
 /**
@@ -70,7 +72,7 @@ class MemoryMapCanvasEvents(
     val onStatus: (MapStatus) -> Unit = {},
     /** A live friend's avatar was tapped (Mori+). */
     val onFriendSelected: (uid: String) -> Unit = {},
-    /** A friend's shared memory was tapped (its share id). */
+    /** The selected group contains published photos from friends and may include the account's local memories. */
     val onMapPhotosSelected: (own: List<String>, friends: List<String>) -> Unit = { _, _ -> },
     /** The camera started (true) or stopped (false) moving, for any reason (audit B5: the glass rests meanwhile). */
     val onMovingChanged: (Boolean) -> Unit = {},
@@ -79,7 +81,7 @@ class MemoryMapCanvasEvents(
 /**
  * Provider-independent map slot of B.1 Memory Map 32:354. The screen only knows this contract: [IllustrationMapCanvas]
  * when the build has no map key, otherwise the MapLibre adapter on the Vietmap style (UI09). A real map draws
- * [MemoryMapCanvasState.pins] as Marker/Photo 10:229 with the memory's own photo (no clustering yet: UI09.7).
+ * [MemoryMapCanvasState.pins] and shared pins as photos that group when their markers would overlap.
  */
 interface MemoryMapCanvas {
     /** False for the illustration: the screen then says "minh hoạ" and draws no pins of its own. */

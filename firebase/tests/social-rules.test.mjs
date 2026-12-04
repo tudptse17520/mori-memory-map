@@ -1,13 +1,12 @@
 // 2026-11-12 reactions, replies, chat photos, message reactions: emulator tests for firebase/firestore.rules (project
 // demo-mori-social on the Firestore emulator 127.0.0.1:8080; a separate project id, so no app data is touched).
 //   MORI_RULES=<repo>/firebase/firestore.rules MORI_OUT=<file>.json node --test social-rules.test.mjs
-import { rejects } from 'node:assert/strict';
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(process.env.MORI_TEST_PACKAGE || new URL('./package.json', import.meta.url));
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, getDocs, getDocsFromServer, collection, query, where, writeBatch, setDoc, updateDoc, deleteDoc, serverTimestamp, deleteField, Bytes } = require('firebase/firestore');
+const { doc, getDoc, getDocs, collection, query, where, writeBatch, setDoc, updateDoc, deleteDoc, serverTimestamp, deleteField, Bytes } = require('firebase/firestore');
 
 let env;
 const results = [];
@@ -62,6 +61,56 @@ test('map pins require the selected viewer and current circle membership', async
   await assertSucceeds(deleteDoc(pin(A, 'closePins')));
 });
 
+test('a location-free publication has an audience and private, deduplicated view receipts', async () => {
+  await friends(AB);
+  await friends('alice_carol');
+  const publication = (uid, circle = 'friendsPins') => doc(db(uid), `mapAlbums/alice/${circle}/photo`);
+  const receipt = (uid, viewer = B) => doc(db(uid), 'publishedMemoryViews', `alice:photo:${viewer}`);
+  const photo = Bytes.fromUint8Array(new Uint8Array([1, 2, 3]));
+  const post = { viewers: [B], name: 'Alice', capturedAt: 1, title: null, place: null, photo };
+  const view = (actor = B, circle = 'friendsPins') => ({
+    ownerUid: A, fromUid: actor, memoryId: 'photo', circle, viewedAt: serverTimestamp(),
+  });
+  await assertSucceeds(setDoc(publication(A), post));
+  await assertFails(setDoc(publication(A), { ...post, place: 'Private place' }));
+  const { photo: unused, ...withoutPhoto } = post;
+  await assertFails(setDoc(publication(A), withoutPhoto));
+  const received = await assertSucceeds(getDoc(publication(B)));
+  if ('location' in received.data() || received.data().place !== null) throw new Error('location leaked');
+  await assertFails(getDoc(publication(C)));
+  const publicationReaction = (actor) => ({
+    ownerUid: A, fromUid: actor, memoryId: 'photo', circle: 'friendsPins', emoji: '❤️', createdAt: serverTimestamp(),
+  });
+  await assertSucceeds(setDoc(doc(db(B), 'mapMemoryReactions', 'alice:photo:bob'), publicationReaction(B)));
+  await assertFails(setDoc(doc(db(C), 'mapMemoryReactions', 'alice:photo:carol'), publicationReaction(C)));
+  const replyPath = `conversations/${AB}/messages/publication-reply`;
+  await assertSucceeds(setDoc(doc(db(B), replyPath), {
+    fromUid: B, text: 'Đẹp quá!', shareId: 'mappin_photo', createdAt: serverTimestamp(),
+  }));
+  const reply = await assertSucceeds(getDoc(doc(db(A), replyPath)));
+  if (reply.data().shareId !== 'mappin_photo') throw new Error('publication reply lost its reference');
+  await assertFails(setDoc(receipt(A, A), view(A)));
+  await assertFails(setDoc(receipt(C, C), view(C)));
+  await assertFails(setDoc(receipt(C), view(B)));
+  await assertSucceeds(setDoc(receipt(B), view()));
+  await assertSucceeds(setDoc(receipt(B), view()));
+  const list = (uid, field) => getDocs(query(collection(db(uid), 'publishedMemoryViews'), where(field, '==', A),
+    where('memoryId', '==', 'photo')));
+  const views = await assertSucceeds(list(A, 'ownerUid'));
+  if (views.size !== 1) throw new Error('views were duplicated');
+  await assertFails(list(B, 'ownerUid'));
+  await assertFails(getDoc(receipt(C)));
+  await assertSucceeds(deleteDoc(publication(A)));
+  await assertFails(setDoc(receipt(B), view()));
+  await assertSucceeds(setDoc(publication(A, 'closePins'), { ...post, viewers: [B, C] }));
+  await assertFails(setDoc(receipt(B), view(B, 'closePins')));
+  await seed('users/alice/closeFriends/bob', { createdAt: new Date() });
+  await assertSucceeds(setDoc(receipt(B), view(B, 'closePins')));
+  await assertSucceeds(deleteDoc(doc(db(A), 'users/alice/closeFriends/bob')));
+  await assertFails(setDoc(receipt(B), view(B, 'closePins')));
+  await assertSucceeds(deleteDoc(receipt(A)));
+});
+
 test('map reactions only expose the recipient and author, and respect current pin access', async () => {
   const pin = (circle) => doc(db(A), `mapAlbums/${A}/${circle}/first`);
   const users = [B, C];
@@ -70,7 +119,7 @@ test('map reactions only expose the recipient and author, and respect current pi
   const row = (uid, circle = 'friendsPins', override = {}) => ({
     ownerUid: A, fromUid: uid, memoryId: 'first', emoji: '❤️', circle, createdAt: serverTimestamp(), ...override,
   });
-  const by = (uid, field, value) => getDocsFromServer(query(collection(db(uid), 'mapMemoryReactions'), where(field, '==', value)));
+  const by = (uid, field, value) => getDocs(query(collection(db(uid), 'mapMemoryReactions'), where(field, '==', value)));
   await friends(AB);
   await friends('alice_carol');
   await assertSucceeds(setDoc(pin('friendsPins'), pinData));
@@ -82,7 +131,7 @@ test('map reactions only expose the recipient and author, and respect current pi
   await assertFails(getDoc(reactionDoc(null)));
   await assertSucceeds(by(A, 'ownerUid', A));
   await assertSucceeds(by(B, 'fromUid', B));
-  await rejects(by(C, 'ownerUid', A), { code: 'permission-denied' });
+  await assertFails(by(C, 'ownerUid', A));
   await assertFails(getDocs(collection(db(A), 'mapMemoryReactions')));
   await assertFails(setDoc(reactionDoc(C), row(B)));
   await assertFails(setDoc(reactionDoc(A, A), row(A)));

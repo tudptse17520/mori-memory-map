@@ -66,6 +66,23 @@ fun Modifier.moriPress(interactionSource: InteractionSource, enabled: Boolean = 
     return graphicsLayer { scaleX = scale; scaleY = scale }
 }
 
+/** The glyph gets a small spring response while its tap target stays fixed. */
+@Composable
+internal fun Modifier.moriIconPress(source: InteractionSource, tilt: Boolean = false): Modifier {
+    val pressed by source.collectIsPressedAsState()
+    val response = animateFloatAsState(
+        if (pressed) 1f else 0f,
+        if (pressed) MoriMotion.stiff() else spring(dampingRatio = .63f, stiffness = 570f),
+        label = "iconPress",
+    )
+    return graphicsLayer {
+        val progress = response.value
+        scaleX = 1f - .13f * progress
+        scaleY = scaleX
+        if (tilt) rotationZ = -7f * progress
+    }
+}
+
 /** The system's own key-press haptic; it follows the user's "touch feedback" setting (off: nothing). */
 @Composable
 fun rememberPressHaptic(): () -> Unit {

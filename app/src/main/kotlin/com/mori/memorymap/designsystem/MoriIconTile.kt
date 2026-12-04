@@ -5,20 +5,19 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -74,7 +73,7 @@ enum class MoriTileHue(
 @Immutable
 data class MoriTileIcon(@DrawableRes val icon: Int, val hue: MoriTileHue)
 
-private val TileShape = RoundedCornerShape(11.dp)
+private val TileShape = RoundedCornerShape(13.dp)
 private val TileEdge = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0f)))
 private val TileEdgeDark = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0f)))
 
@@ -82,18 +81,17 @@ private val TileEdgeDark = Brush.verticalGradient(listOf(Color.White.copy(alpha 
 @Composable
 fun MoriIconTile(tile: MoriTileIcon, modifier: Modifier = Modifier, useFeatureColour: Boolean = false,
     interaction: InteractionSource? = null) {
-    val pressed = interaction?.collectIsPressedAsState()?.value == true
-    val tilt by animateFloatAsState(if (pressed && animatorScale() != 0f) 1f else 0f, MoriMotion.stiff(), label = "featureIcon")
     val ink = if (useFeatureColour) tile.hue.featureInk else tile.hue.iconColour
     val fill = if (useFeatureColour) tile.hue.featureFill else tile.hue.fill
-    Box(modifier.size(36.dp).graphicsLayer {
-        scaleX = 1f - .10f * tilt
-        scaleY = scaleX
-        rotationZ = -8f * tilt
+    val iconMotion = if (interaction == null) Modifier else Modifier.moriIconPress(interaction, tilt = true)
+    Box(modifier.size(36.dp).drawBehind {
+        val edge = 2.dp.toPx()
+        drawRoundRect(ink.copy(alpha = if (MoriPalette.dark) .25f else .17f),
+            topLeft = Offset(0f, edge), size = size, cornerRadius = CornerRadius(13.dp.toPx()))
     }.background(fill, TileShape)
         .border(1.dp, if (MoriPalette.dark) TileEdgeDark else TileEdge, TileShape)
         .clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-        Image(painterResource(tile.icon), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(ink))
+        Image(painterResource(tile.icon), null, Modifier.size(20.dp).then(iconMotion), colorFilter = ColorFilter.tint(ink))
     }
 }
 

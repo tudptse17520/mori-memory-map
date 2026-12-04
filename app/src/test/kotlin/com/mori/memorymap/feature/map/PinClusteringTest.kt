@@ -26,14 +26,31 @@ class PinClusteringTest {
     }
 
     @Test
-    fun pinsOnOneSpotStayTogetherBelowTheMaxZoomAndSeparateAtIt() {
+    fun pinsOnOneSpotStayTogetherEvenAtMaximumZoom() {
         val pins = (1..3).map { pin("s$it", 10.8507, 106.7719, at = it.toLong()) }
-        val below = clusterPins(pins, 15.0)
-        assertEquals(1, below.size)
-        assertEquals(3, below.single().pins.size)
-        assertEquals("s3", below.single().lead.memoryId) // newest first
-        assertEquals("s3+3", below.single().key)
-        assertEquals(3, clusterPins(pins, CLUSTER_MAX_ZOOM).size)
+        for (zoom in listOf(4.0, 15.0, 16.0, 20.0)) {
+            val cluster = clusterPins(pins, zoom).single()
+            assertEquals(listOf("s3", "s2", "s1"), cluster.pins.map { it.memoryId })
+            assertEquals("s3+3", cluster.key)
+        }
+    }
+
+    @Test
+    fun friendAndOwnPhotosShareOneCountAndNewestCover() {
+        val mine = pin("mine", 10.0, 106.0, 20)
+        val older = FriendMemoryPin("friend/old", "Mori", 10.0, 106.0, 10, null, null).asClusterPin()
+        val newest = FriendMemoryPin("friend/new", "Mori", 10.0001, 106.0001, 30, null, null).asClusterPin()
+        val cluster = clusterPins(listOf(older, mine, newest), 17.5).single()
+        assertEquals(newest, cluster.lead)
+        assertEquals(listOf(newest, mine, older), cluster.pins)
+        assertEquals(2, clusterPins(listOf(older, mine, newest), 20.0).size)
+    }
+
+    @Test
+    fun photoBoxesWhichTouchAtTheDateLineStillGroup() {
+        val east = pin("east", 0.0, 179.99990, 1)
+        val west = pin("west", 0.0, -179.99990, 2)
+        assertEquals(west, clusterPins(listOf(east, west), 17.5).single().lead)
     }
 
     @Test
