@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -97,7 +98,7 @@ internal fun PhotoPreviewScreen(
     val state by viewModel.state.collectAsState()
     LaunchedEffect(state.capturedAtMillis) { if (state.capturedAtMillis == null) onMissing() }
     val recipientState by recipients.state.collectAsState()
-    MemoryRecipientSheet(recipients, state.saved, state.location != null, onAddPlace = {
+    MemoryRecipientSheet(recipients, state.saved, state.location != null, stageOnly = true, onAddPlace = {
         recipients.dismiss(); onNavigate(PreviewDestination.CreateMemory)
     }) { viewModel.save(withDetails = false) }
     LaunchedEffect(state.saved, recipientState.group) {
@@ -130,6 +131,12 @@ internal fun PhotoPreviewScreen(
     // settles from 94 % with the soft spring and fades in, the sheet rises; animator scale 0 shows the end state.
     val enter = remember { Animatable(0f) }
     var options by remember { mutableStateOf(false) }
+    val draft = recipientState.draft
+    val save = { viewModel.save(withDetails = false) }
+    val send = {
+        if (draft == null) recipients.open(Audience.Friends, null)
+        else recipients.sendDraft(state.location != null, save)
+    }
     // A clip cannot be added to another memory yet (audit B3): the action is offered for photos only.
     val addLabel = stringResource(R.string.preview_add_to_memory)
     if (options) {
@@ -179,11 +186,13 @@ internal fun PhotoPreviewScreen(
             .padding(bottom = maxOf(navBottom, 8.dp)).graphicsLayer {
                 translationY = (1f - enter.value) * 48.dp.toPx()
             }) {
-            Column(Modifier.fillMaxWidth().heightIn(max = panelHeight).verticalScroll(rememberScrollState())
+            Column(Modifier.fillMaxWidth().heightIn(max = panelHeight + 54.dp)
                 .padding(if (cover) 9.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
+              Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(gap)) {
                 val audience = @Composable {
-                    PrivacyPill(state.audience, onPick = { group ->
-                        if (group != Audience.Private) recipients.open(group, null)
+                    PrivacyPill(draft?.group ?: state.audience, onPick = { group ->
+                        if (group == Audience.Private) recipients.keepPrivate() else recipients.open(group, null)
                     })
                 }
                 val date = @Composable {
@@ -202,15 +211,17 @@ internal fun PhotoPreviewScreen(
                         audience()
                     }
                 }
+                if (cover) Box(Modifier.align(Alignment.CenterHorizontally)) { audience() }
+                if (draft != null) {
+                    val summary = if (draft.includeLocation && state.location != null) R.string.recipient_pin else R.string.recipient_no_pin
+                    Text(stringResource(summary), style = MoriTypography.caption, color = MoriColorPrimitives.cameraSecondaryText)
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PreviewAction(CameraSurface.PreviewAction, R.drawable.preview_icon_retake, R.string.preview_retake,
                         MoriColorPrimitives.cameraAction, Modifier.weight(1f), onClick = retake)
-                    PreviewAction(CameraSurface.Warm, R.drawable.preview_icon_save, R.string.preview_save,
-                        com.mori.memorymap.designsystem.MoriPreviewColors.saveContent, Modifier.weight(1f), edge = CameraLightEdge) {
-                        viewModel.save(withDetails = false)
-                    }
+                    PreviewAction(CameraSurface.PreviewAction, R.drawable.preview_icon_save, R.string.preview_save_private,
+                        MoriColorPrimitives.cameraAction, Modifier.weight(1f), onClick = { recipients.keepPrivate(); save() })
                 }
-                if (cover) Box(Modifier.align(Alignment.CenterHorizontally)) { audience() }
                 val extraShape = RoundedCornerShape(18.dp)
                 val divider = MoriColorPrimitives.cameraSecondaryText.copy(alpha = .16f)
                 if (!cover) Column(Modifier.fillMaxWidth().clip(extraShape).border(1.dp, divider, extraShape)) {
@@ -229,6 +240,11 @@ internal fun PhotoPreviewScreen(
                         .semantics { liveRegion = LiveRegionMode.Polite }, color = MoriColorPrimitives.cameraAction,
                         style = MoriTypography.caption)
                 }
+              }
+              val sendLabel = if (draft == null) stringResource(R.string.recipient_send)
+                  else pluralStringResource(R.plurals.recipient_send_to, draft.viewers.size, draft.viewers.size)
+              com.mori.memorymap.designsystem.MoriPrimaryAction(sendLabel, send,
+                  Modifier.fillMaxWidth(), icon = R.drawable.line_icon_send)
             }
         }
       }
@@ -261,8 +277,7 @@ private fun PreviewIconButton(icon: Int, label: String, onClick: () -> Unit) {
 @Composable
 private fun PrivacyPill(audience: com.mori.memorymap.feature.memory.Audience,
     onPick: (com.mori.memorymap.feature.memory.Audience) -> Unit) {
-    // Owner 2026-11-18: the pill shows who will see this memory and chooses it for real (it only explained before, and
-    // always said "Chỉ mình tôi"): the same sheet as "Tạo ký ức mới"; Lưu saves with the choice. Sinks under the finger.
+    // The pill changes the recipient draft. Only the send action submits it.
     var open by remember { mutableStateOf(false) }
     if (open) com.mori.memorymap.feature.memory.AudienceSheet(audience, R.string.audience_sheet_title,
         onPick = { onPick(it); open = false }, onDismiss = { open = false })
