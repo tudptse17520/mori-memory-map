@@ -112,10 +112,11 @@ service cloud.firestore {
     }
 
     function validControl(d) {
-      return d.keys().hasOnly(['maintenance', 'maintenanceMessage', 'minVersionCode', 'flags', 'announcement', 'updatedAt', 'updatedBy', 'maintenanceWindow'])
+      return d.keys().hasOnly(['maintenance', 'maintenanceMessage', 'minVersionCode', 'flags', 'announcement', 'updatedAt', 'updatedBy', 'maintenanceWindow', 'calendarOccasions'])
         && d.keys().hasAll(['maintenance', 'maintenanceMessage', 'minVersionCode', 'flags', 'announcement', 'updatedAt', 'updatedBy'])
         && d.maintenance is bool
         && validMaintenanceWindow(d.get('maintenanceWindow', null))
+        && d.get('calendarOccasions', {}) is map && d.get('calendarOccasions', {}).size() <= 400
         && d.maintenanceMessage is string && d.maintenanceMessage.size() <= 300
         && d.minVersionCode is int && d.minVersionCode >= 0 && d.minVersionCode <= 1000000
         && d.flags is map && d.flags.size() <= 40
@@ -126,7 +127,9 @@ service cloud.firestore {
 
     match /config/{id} {
       allow read: if true;
-      allow create, update: if isAdmin() && id == 'app' && validControl(request.resource.data);
+      allow create, update: if isAdmin() && id == 'app' && validControl(request.resource.data)
+        && (isPersonAdmin() || request.resource.data.get('calendarOccasions', {}) == (
+          resource == null ? {} : resource.data.get('calendarOccasions', {})));
       allow delete: if false;
     }
 
@@ -385,6 +388,31 @@ service cloud.firestore {
           && memoryId.matches('^[A-Za-z0-9_-]{1,64}$')
           && validMemory(request.resource.data);
       }
+
+      // ---------- users/{uid}/journeys/{day} (owner request and decision 2026-12-03) ----------
+      // The road the user recorded on one day ("yyyy-MM-dd"), as encoded polyline text with times. Only the user.
+      match /journeys/{day} {
+        function validJourney(d) {
+          return d.keys().hasOnly(['path', 'points', 'metres', 'startedAt', 'endedAt', 'version', 'updatedAt'])
+            && d.keys().hasAll(['path', 'points', 'metres', 'startedAt', 'endedAt', 'version', 'updatedAt'])
+            && d.path is string && d.path.size() <= 300000
+            && d.points is int && d.points >= 0
+            && d.metres is int && d.metres >= 0
+            && d.startedAt is int && d.endedAt is int && d.startedAt <= d.endedAt
+            && d.version == 1
+            && d.updatedAt == request.time;
+        }
+        allow read, delete: if signedIn() && me() == uid;
+        allow create, update: if signedIn() && me() == uid
+          && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && validJourney(request.resource.data);
+      }
+
+      // The road snapped to the streets by the map-matching function (server only); the user reads and may delete it.
+      match /journeyMatches/{day} {
+        allow read, delete: if signedIn() && me() == uid;
+        allow create, update: if false;
+      }
     }
 
     // ---------- invites/{code} ----------
@@ -432,6 +460,74 @@ service cloud.firestore {
       allow delete: if signedIn() && get(invite(code)).data.inviterUid == me();
     }
 
+    function tapSession(token) {
+      return /databases/$(database)/documents/moriTapSessions/$(token);
+    }
+
+    function tapToken(token) { return token is string && token.matches('^[0-9a-f]{48}$'); }
+    function tapUid(uid) { return uid is string && uid.matches('^[A-Za-z0-9]{1,128}$'); }
+    function tapPreview(uid, preview) {
+      let profile = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+      return preview == {'name': profile.displayName, 'avatar': profile.get('avatar', null)};
+    }
+
+    // The random ID lets the Reader claim a session by blind update. It does not grant any read access.
+    match /moriTapSessions/{token} {
+      function member(d) { return me() == d.owner || me() == d.peer; }
+      function live(d) { return d.phase == 'open' && request.time < d.createdAt + duration.value(60, 's'); }
+      function claim(a, b, changes) {
+        return a.peer == null && tapUid(me()) && me() != a.owner && b.peer == me()
+          && changes.hasOnly(['peer', 'peerPreview', 'updatedAt'])
+          && unblocked(a.owner, me()) && tapPreview(me(), b.peerPreview);
+      }
+      function confirm(a, b, changes) {
+        let own = me() == a.owner ? 'ownerConfirmed' : 'peerConfirmed';
+        let other = me() == a.owner ? 'peerConfirmed' : 'ownerConfirmed';
+        let pair = friendship(pairOf(a.owner, a.peer));
+        return a.peer != null && member(a) && !a[own] && b[own] && unblocked(a.owner, a.peer)
+          && (!a[other]
+            ? changes.hasOnly([own, 'updatedAt'])
+            : changes.hasOnly([own, 'phase', 'ownerPreview', 'peerPreview', 'updatedAt'])
+              && b.phase == 'connected' && b.ownerPreview == null && b.peerPreview == null
+              && !exists(pair) && getAfter(pair).data.inviteCode == token);
+      }
+      function cancel(a, b, changes) {
+        return member(a) && changes.hasOnly(['phase', 'ownerPreview', 'peerPreview', 'updatedAt'])
+          && b.phase == 'cancelled' && b.ownerPreview == null && b.peerPreview == null;
+      }
+
+      allow get: if signedIn() && member(resource.data)
+        && (live(resource.data) && (resource.data.peer == null || unblocked(resource.data.owner, resource.data.peer))
+          || resource.data.phase != 'open' && request.time < resource.data.createdAt + duration.value(120, 's'));
+      allow list, delete: if false;
+      allow create: if signedIn() && tapUid(me()) && tapToken(token)
+        && request.resource.data == {
+          'owner': me(), 'peer': null,
+          'ownerPreview': request.resource.data.ownerPreview, 'peerPreview': null,
+          'ownerConfirmed': false, 'peerConfirmed': false,
+          'phase': 'open', 'createdAt': request.time, 'updatedAt': request.time
+        } && tapPreview(me(), request.resource.data.ownerPreview);
+      allow update: if signedIn() && resource.data.phase == 'open' && request.resource.data.updatedAt == request.time
+        && (cancel(resource.data, request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
+          || live(resource.data)
+            && (claim(resource.data, request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
+              || confirm(resource.data, request.resource.data, request.resource.data.diff(resource.data).affectedKeys())));
+    }
+
+    // Mori Tap by bumping (owner 2026-12-03): a phone that feels a bump writes its one-use session code with the
+    // server time and a key of a coarse area cell plus a two-second slot; phones that bumped in the same cell and slot read each other's
+    // code and claim it like an NFC read. No uid is stored; nothing is ever changed or removed by clients.
+    match /moriTapBumps/{bump} {
+      allow create: if signedIn() && bump.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['token', 'key', 'at'])
+        && request.resource.data.token is string && request.resource.data.token.matches('^[0-9a-f]{48}$')
+        && request.resource.data.key is string && request.resource.data.key.matches('^[0-9a-z]{1,8}-[0-9]{1,13}$')
+        && request.resource.data.at == request.time;
+      allow list: if signedIn() && request.query.limit <= 20;
+      allow get: if signedIn();
+      allow update, delete: if false;
+    }
+
     // ---------- friendships/{pairId} ----------
     match /friendships/{pairId} {
       function validRequest(d) {
@@ -458,8 +554,30 @@ service cloud.firestore {
           && getAfter(invite(d.inviteCode)).data.usedBy == me();
       }
 
+      function validTap(d) {
+        let path = tapSession(d.inviteCode);
+        let before = get(path).data;
+        let after = getAfter(path).data;
+        return before.phase == 'open' && after.phase == 'connected' && after.updatedAt == request.time
+          && before.peer != null && before.owner != before.peer && me() in [before.owner, before.peer]
+          && before.ownerConfirmed != before.peerConfirmed && after.ownerConfirmed && after.peerConfirmed
+          && request.time < before.createdAt + duration.value(60, 's') && unblocked(before.owner, before.peer)
+          && pairId == pairOf(before.owner, before.peer)
+          && d == {
+            'uids': before.owner < before.peer ? [before.owner, before.peer] : [before.peer, before.owner],
+            'inviterUid': before.owner, 'inviteeUid': before.peer,
+            'inviterName': before.ownerPreview.name, 'inviteeName': before.peerPreview.name,
+            'inviteCode': d.inviteCode, 'status': 'accepted',
+            'createdAt': request.time, 'updatedAt': request.time
+          };
+      }
+
       allow read: if signedIn() && me() in resource.data.uids;
-      allow create: if signedIn() && validRequest(request.resource.data);
+      // A participant can check for a missing canonical pair without widening access to existing records.
+      allow get: if signedIn() && resource == null && tapUid(me())
+        && pairId.matches('^(' + me() + '_[A-Za-z0-9]{1,128}|[A-Za-z0-9]{1,128}_' + me() + ')$');
+      allow create: if signedIn() && (tapToken(request.resource.data.inviteCode)
+        ? validTap(request.resource.data) : validRequest(request.resource.data));
       // Only the inviter accepts; nobody can change who is in the pair or when it was made.
       allow update: if signedIn()
         && resource.data.inviterUid == me()
@@ -472,8 +590,267 @@ service cloud.firestore {
       allow delete: if signedIn() && me() in resource.data.uids;
     }
 
+    // Group conversation access exists only while the account is a current member.
+    function groupRoom(id) {
+      return /databases/$(database)/documents/groupChats/$(id);
+    }
+
+    function groupMember(room) { return signedIn() && me() in room.memberIds; }
+    function groupManager(room) { return groupMember(room) && (me() == room.owner || me() in room.moderators); }
+    function groupInvite(id, user) {
+      let key = id + ':' + user;
+      return /databases/$(database)/documents/groupChatInvites/$(key);
+    }
+    function groupReaddBlock(id, user) {
+      let key = id + ':' + user;
+      return /databases/$(database)/documents/groupChatReaddBlocks/$(key);
+    }
+    function groupReactionRecord(id, message, user) {
+      let key = id + ':' + message + ':' + user;
+      return /databases/$(database)/documents/groupChatReactionRecords/$(key);
+    }
+
+    match /groupChats/{id} {
+      function validRoom(d) {
+        return d.keys().hasOnly(['name', 'owner', 'memberIds', 'members', 'moderators', 'createdAt',
+            'membersCanInvite', 'membersCanWrite', 'showHistory', 'pinnedMessage', 'theme', 'quick', 'photo'])
+          && nameOk(d.name) && d.owner is string && d.createdAt is timestamp
+          && d.get('theme', 'mori') is string && d.get('theme', 'mori').size() <= 32
+          && d.get('quick', 'x') is string && d.get('quick', 'x').size() > 0 && d.get('quick', 'x').size() <= 16
+          && (d.get('photo', null) == null || (d.photo is bytes && d.photo.size() <= 40960))
+          && d.membersCanInvite is bool && d.membersCanWrite is bool && d.showHistory is bool
+          && nullableString(d.pinnedMessage, 64)
+          && d.memberIds is list && d.members is map && d.moderators is list
+          && d.memberIds.size() <= 100 && d.memberIds.size() == d.members.size()
+          && d.memberIds.toSet() == d.members.keys().toSet()
+          && d.moderators.toSet().size() == d.moderators.size()
+          && d.memberIds.hasAll(d.moderators) && !(d.owner in d.moderators) && d.owner in d.memberIds;
+      }
+      function validNewMember(d) {
+        return d is map && d.keys().hasOnly(['name', 'joinedAt'])
+          && nameOk(d.name) && d.joinedAt == request.time;
+      }
+      function verifiedFriendName(uid, name) {
+        let pair = get(friendship(pairOf(me(), uid))).data;
+        let profile = /databases/$(database)/documents/users/$(uid);
+        let current = exists(profile) ? get(profile).data.get('displayName', null) : null;
+        return name == (current != null ? current : (pair.inviterUid == uid ? pair.inviterName : pair.inviteeName));
+      }
+      function addsFriend(before, after) {
+        let target = after.memberIds[after.memberIds.size() - 1];
+        return groupMember(before) && (before.membersCanInvite || groupManager(before))
+          && !(target in before.memberIds) && after.memberIds == before.memberIds.concat([target])
+          && after.members.diff(before.members).affectedKeys().hasOnly([target])
+          && after.diff(before).affectedKeys().hasOnly(['members', 'memberIds'])
+          && validNewMember(after.members[target]) && acceptedPair(pairOf(me(), target))
+          && verifiedFriendName(target, after.members[target].name)
+          && !exists(groupReaddBlock(id, target));
+      }
+      function joins(before, after) {
+        let invite = groupInvite(id, me());
+        return !(me() in before.memberIds)
+          && after.members.diff(before.members).affectedKeys().hasOnly([me()])
+          && after.memberIds.size() == before.memberIds.size() + 1 && me() in after.memberIds
+          && validNewMember(after.members[me()])
+          && after.diff(before).affectedKeys().hasOnly(['memberIds', 'members'])
+          && exists(invite) && !existsAfter(invite)
+          && get(invite).data.roomId == id && get(invite).data.targetUid == me()
+          && get(invite).data.fromUid in before.memberIds
+          && request.time < get(invite).data.createdAt + duration.value(7, 'd')
+          && acceptedPair(pairOf(get(invite).data.fromUid, me()));
+      }
+      function removes(before, after) {
+        let removed = before.memberIds.toSet().difference(after.memberIds.toSet());
+        return groupMember(before) && removed.size() == 1
+          && !(before.owner in removed)
+          && (me() in removed || (groupManager(before) &&
+            (me() == before.owner || !before.moderators.hasAny(removed))))
+          && before.memberIds.hasAll(after.memberIds)
+          && before.moderators.toSet().difference(removed) == after.moderators.toSet()
+          && after.members.diff(before.members).affectedKeys().hasOnly(removed)
+          && after.diff(before).affectedKeys().hasOnly(['memberIds', 'members', 'moderators']);
+      }
+      function manages(before, after) {
+        return groupManager(before) && (
+          after.diff(before).affectedKeys().hasOnly(['name', 'membersCanInvite', 'membersCanWrite', 'showHistory', 'pinnedMessage'])
+          || (me() == before.owner && after.diff(before).affectedKeys().hasOnly(['owner', 'moderators'])));
+      }
+      // Any member may change the group's look (theme, quick reaction, photo), as in a group messenger.
+      function restyles(before, after) {
+        return groupMember(before) && after.diff(before).affectedKeys().hasOnly(['theme', 'quick', 'photo']);
+      }
+      function ownerWithdraws(before, after) {
+        return groupManager(before) && before.owner == me() && after.owner != me()
+          && !(me() in after.memberIds)
+          && before.memberIds.toSet().difference(after.memberIds.toSet()) == [me()].toSet()
+          && before.memberIds.hasAll(after.memberIds)
+          && after.moderators.toSet() == before.moderators.toSet().difference([after.owner].toSet())
+          && after.members.diff(before.members).affectedKeys().hasOnly([me()])
+          && after.diff(before).affectedKeys().hasOnly(['owner', 'members', 'memberIds', 'moderators']);
+      }
+      allow read: if groupMember(resource.data);
+      allow create: if signedIn() && id.matches('^[A-Za-z0-9]{20}$')
+        && validRoom(request.resource.data) && request.resource.data.owner == me()
+        && request.resource.data.memberIds.size() == 2 && request.resource.data.memberIds[0] == me()
+        && request.resource.data.moderators == []
+        && request.resource.data.pinnedMessage == null && request.resource.data.createdAt == request.time
+        && validNewMember(request.resource.data.members[me()])
+        && validNewMember(request.resource.data.members[request.resource.data.memberIds[1]])
+        && acceptedPair(pairOf(me(), request.resource.data.memberIds[1]))
+        && verifiedFriendName(request.resource.data.memberIds[1],
+          request.resource.data.members[request.resource.data.memberIds[1]].name);
+      allow update: if signedIn() && validRoom(request.resource.data)
+        && (joins(resource.data, request.resource.data) || addsFriend(resource.data, request.resource.data)
+          || removes(resource.data, request.resource.data) || ownerWithdraws(resource.data, request.resource.data)
+          || manages(resource.data, request.resource.data) || restyles(resource.data, request.resource.data));
+      allow delete: if groupManager(resource.data) && resource.data.owner == me() && resource.data.memberIds.size() == 1;
+
+      match /messages/{message} {
+        function room() { return get(groupRoom(id)).data; }
+        function sees(d) {
+          let group = room();
+          return groupMember(group) && (group.showHistory || d.createdAt >= group.members[me()].joinedAt);
+        }
+        function canSend(group) {
+          return groupMember(group) && group.memberIds.size() >= 2 && (group.membersCanWrite || groupManager(group));
+        }
+        function validText(d) {
+          return d.text is string && d.text.size() > 0 && d.text.size() <= 2000;
+        }
+        function optionOk(o, i) { return o.size() <= i || (o[i] is string && o[i].size() > 0 && o[i].size() <= 80); }
+        function validPoll(p) {
+          return p is map && p.keys().hasOnly(['options', 'multi']) && p.multi is bool
+            && p.options is list && p.options.size() >= 2 && p.options.size() <= 10
+            && optionOk(p.options, 0) && optionOk(p.options, 1) && optionOk(p.options, 2) && optionOk(p.options, 3)
+            && optionOk(p.options, 4) && optionOk(p.options, 5) && optionOk(p.options, 6) && optionOk(p.options, 7)
+            && optionOk(p.options, 8) && optionOk(p.options, 9);
+        }
+        // A message is text (≤ 2000), a small photo (text may then be empty), or a poll whose question is the text.
+        function validBody(d) {
+          let photo = d.get('photo', null);
+          let poll = d.get('poll', null);
+          return d.text is string && (validText(d) || (d.text == '' && photo is bytes))
+            && (photo == null || (photo is bytes && photo.size() <= 92160))
+            && (poll == null || (validPoll(poll) && photo == null && d.get('votes', {}) == {}))
+            && (poll != null || d.get('votes', null) == null);
+        }
+        function voteOk(v, n, i) { return v.size() <= i || (v[i] is int && v[i] >= 0 && v[i] < n); }
+        function votes(before, after) {
+          let n = before.poll.options.size();
+          let mine = after.votes.get(me(), null);
+          return before.get('poll', null) != null && after.diff(before).affectedKeys().hasOnly(['votes'])
+            && after.votes is map && after.votes.diff(before.get('votes', {})).affectedKeys().hasOnly([me()])
+            && (mine == null || (mine is list && mine.size() >= 1 && mine.size() <= n
+              && (before.poll.multi || mine.size() == 1)
+              && voteOk(mine, n, 0) && voteOk(mine, n, 1) && voteOk(mine, n, 2) && voteOk(mine, n, 3) && voteOk(mine, n, 4)
+              && voteOk(mine, n, 5) && voteOk(mine, n, 6) && voteOk(mine, n, 7) && voteOk(mine, n, 8) && voteOk(mine, n, 9)));
+        }
+        function ownReactionOnly(before, after) {
+          return after.diff(before).affectedKeys().hasOnly(['reactions'])
+            && after.reactions is map && after.reactions.diff(before.reactions).affectedKeys().hasOnly([me()]);
+        }
+        function setsReaction(before, after) {
+          return ownReactionOnly(before, after) && me() in after.reactions
+            && after.reactions[me()] is string && after.reactions[me()].size() > 0
+            && after.reactions[me()].size() <= 16 && existsAfter(groupReactionRecord(id, message, me()));
+        }
+        function removesReaction(before, after) {
+          let record = groupReactionRecord(id, message, me());
+          return ownReactionOnly(before, after) && !(me() in after.reactions)
+            && exists(record) && !existsAfter(record);
+        }
+        allow read: if sees(resource.data);
+        allow get: if resource == null && groupMember(room());
+        allow get: if resource == null && signedIn() && exists(groupReactionRecord(id, message, me()));
+        allow create: if signedIn() && canSend(room()) && message.matches('^[A-Za-z0-9]{20}$')
+          && request.resource.data.keys().hasOnly(['fromUid', 'author', 'text', 'createdAt', 'editedAt', 'replyTo', 'reactions',
+            'photo', 'poll', 'votes'])
+          && request.resource.data.fromUid == me() && request.resource.data.author == room().members[me()].name
+          && request.resource.data.createdAt == request.time && request.resource.data.editedAt == null
+          && request.resource.data.reactions == {} && nullableString(request.resource.data.replyTo, 64)
+          && validBody(request.resource.data);
+        allow update: if signedIn() && (
+          removesReaction(resource.data, request.resource.data)
+          || (sees(resource.data) && (setsReaction(resource.data, request.resource.data)
+            || votes(resource.data, request.resource.data)
+            || (resource.data.fromUid == me() && canSend(room())
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+              && validText(request.resource.data) && request.resource.data.editedAt == request.time))));
+        allow delete: if signedIn() && sees(resource.data) && (resource.data.fromUid == me() || groupManager(room()));
+      }
+
+      // How far each member has read ("Đã xem"): only the member writes their own, stamped by the server.
+      match /reads/{uid} {
+        function group() { return get(groupRoom(id)).data; }
+        allow read: if groupMember(group());
+        allow create, update: if signedIn() && uid == me() && groupMember(group())
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+        allow delete: if signedIn() && uid == me();
+      }
+
+      // Nicknames inside the group: any member names any current member, as in a group messenger.
+      match /nicknames/{uid} {
+        function group() { return get(groupRoom(id)).data; }
+        allow read: if groupMember(group());
+        allow create, update: if groupMember(group()) && uid in group().memberIds
+          && request.resource.data.keys().hasOnly(['nick', 'by', 'at'])
+          && request.resource.data.nick is string && request.resource.data.nick.size() > 0
+          && request.resource.data.nick.size() <= 40 && request.resource.data.by == me()
+          && request.resource.data.at == request.time;
+        allow delete: if groupMember(group()) || (signedIn() && uid == me());
+      }
+    }
+
+    match /groupChatReaddBlocks/{id} {
+      function valid(d) {
+        return d.keys().hasOnly(['roomId', 'uid', 'createdAt'])
+          && d.uid == me() && d.roomId is string && d.roomId.matches('^[A-Za-z0-9]{20}$')
+          && id == d.roomId + ':' + me() && d.createdAt == request.time
+          && groupMember(get(groupRoom(d.roomId)).data) && !groupMember(getAfter(groupRoom(d.roomId)).data);
+      }
+      allow create, update: if signedIn() && valid(request.resource.data);
+      allow read, delete: if signedIn() && resource.data.uid == me();
+    }
+
+    match /groupChatReactionRecords/{key} {
+      function postPath(d) {
+        return /databases/$(database)/documents/groupChats/$(d.roomId)/messages/$(d.messageId);
+      }
+      function valid(d) {
+        return d.keys().hasOnly(['roomId', 'messageId', 'fromUid'])
+          && d.fromUid == me() && d.roomId is string && d.roomId.matches('^[A-Za-z0-9]{20}$')
+          && d.messageId is string && d.messageId.matches('^[A-Za-z0-9]{20}$')
+          && key == d.roomId + ':' + d.messageId + ':' + me()
+          && groupMember(get(groupRoom(d.roomId)).data) && getAfter(postPath(d)).data.reactions[me()] is string;
+      }
+      allow create, update: if signedIn() && valid(request.resource.data);
+      allow read: if signedIn() && resource.data.fromUid == me();
+      allow delete: if signedIn() && resource.data.fromUid == me()
+        && (!existsAfter(postPath(resource.data)) || !(me() in getAfter(postPath(resource.data)).data.reactions));
+    }
+
+    match /groupChatInvites/{inviteId} {
+      function canInvite(d) {
+        let room = get(groupRoom(d.roomId)).data;
+        return groupMember(room) && (room.membersCanInvite || groupManager(room))
+          && !(d.targetUid in room.memberIds) && d.roomName == room.name
+          && d.fromName == room.members[me()].name;
+      }
+      allow read, delete: if signedIn() && resource.data.targetUid == me();
+      allow read, delete: if signedIn() && resource.data.fromUid == me();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(
+          ['roomId', 'roomName', 'targetUid', 'fromUid', 'fromName', 'createdAt'])
+        && request.resource.data.roomId is string && request.resource.data.roomId.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.targetUid is string && request.resource.data.targetUid.matches('^[A-Za-z0-9_-]{1,128}$')
+        && inviteId == request.resource.data.roomId + ':' + request.resource.data.targetUid
+        && request.resource.data.fromUid == me() && request.resource.data.targetUid != me()
+        && request.resource.data.createdAt == request.time
+        && acceptedPair(pairOf(me(), request.resource.data.targetUid)) && canInvite(request.resource.data);
+      allow update: if false;
+    }
+
     // ---------- shares/{shareId} ----------
-    // Per-memory map visibility. Chat shares live in a different collection.
+    // Per-memory publication. A point is present only when its owner opts into the map.
     match /mapAlbums/{owner}/{circle}/{memory} {
       function supported() { return circle in ['friendsPins', 'closePins']; }
       function ownerAccess() { return signedIn() && me() == owner && supported(); }
@@ -484,16 +861,63 @@ service cloud.firestore {
       }
       function validPin(d) {
         return memory.matches('^[A-Za-z0-9_-]{1,64}$')
-          && d.keys().hasAll(['viewers','location','capturedAt','name','title','place'])
+          && d.keys().hasAll(['viewers','capturedAt','name','title','place'])
           && d.keys().hasOnly(['viewers','location','capturedAt','name','title','place','photo'])
           && d.viewers is list && d.viewers.size() > 0
-          && coordinates(d.location) && d.capturedAt is int && nameOk(d.name)
+          && (('location' in d) ? coordinates(d.location) : (d.place == null && 'photo' in d))
+          && d.capturedAt is int && nameOk(d.name)
           && nullableString(d.title,200) && nullableString(d.place,200)
           && (!('photo' in d) || (d.photo is bytes && d.photo.size() <= 92160));
       }
       allow read: if ownerAccess() || viewerAccess();
       allow create, update: if ownerAccess() && validPin(request.resource.data);
       allow delete: if ownerAccess();
+    }
+
+    // ---------- journeyShares/{owner}/{circle}/{day} (owner decision 2026-12-03: friends may see the road) ----------
+    // A day's road the owner shows to the listed friends: circle "friends" (all friends) or "close" (close friends
+    // only), the last few days only. The circle is in the path so a friend's list query can be checked.
+    match /journeyShares/{owner}/{circle}/{day} {
+      function supported() { return circle in ['friends', 'close']; }
+      function viewerAccess() {
+        return signedIn() && supported() && me() in resource.data.viewers
+          && acceptedPair(pairOf(owner, me()))
+          && (circle == 'friends' || exists(/databases/$(database)/documents/users/$(owner)/closeFriends/$(me())));
+      }
+      function validShare(d) {
+        return supported() && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.keys().hasOnly(['viewers', 'name', 'path', 'metres', 'startedAt', 'endedAt', 'updatedAt'])
+          && d.keys().hasAll(['viewers', 'name', 'path', 'metres', 'startedAt', 'endedAt', 'updatedAt'])
+          && d.viewers is list && d.viewers.size() > 0 && d.viewers.size() <= 500 && !(owner in d.viewers)
+          && nameOk(d.name)
+          && d.path is string && d.path.size() <= 300000
+          && d.metres is int && d.metres >= 0
+          && d.startedAt is int && d.endedAt is int && d.startedAt <= d.endedAt
+          && d.updatedAt == request.time;
+      }
+      allow read: if (signedIn() && me() == owner && supported()) || viewerAccess();
+      allow create, update: if signedIn() && me() == owner && validShare(request.resource.data);
+      allow delete: if signedIn() && me() == owner && supported();
+    }
+
+    match /publishedMemoryViews/{view} {
+      function participant(d) {
+        return signedIn() && (d.ownerUid == me() || d.fromUid == me());
+      }
+      function canView(d) {
+        let memory = /databases/$(database)/documents/mapAlbums/$(d.ownerUid)/$(d.circle)/$(d.memoryId);
+        return signedIn() && d.keys().hasOnly(['ownerUid','memoryId','fromUid','circle','viewedAt'])
+          && d.fromUid == me() && d.ownerUid != me() && d.ownerUid is string
+          && d.ownerUid.matches('^[A-Za-z0-9_-]{1,128}$')
+          && d.memoryId is string && d.memoryId.matches('^[A-Za-z0-9_-]{1,64}$')
+          && d.circle in ['friendsPins','closePins']
+          && view == d.ownerUid + ':' + d.memoryId + ':' + me()
+          && d.viewedAt == request.time && acceptedPair(pairOf(d.ownerUid, me()))
+          && me() in get(memory).data.viewers
+          && (d.circle == 'friendsPins' || exists(/databases/$(database)/documents/users/$(d.ownerUid)/closeFriends/$(me())));
+      }
+      allow read, delete: if participant(resource.data);
+      allow create, update: if canView(request.resource.data);
     }
 
     match /mapMemoryReactions/{reaction} {
@@ -602,6 +1026,37 @@ service cloud.firestore {
       allow delete: if signedIn() && member();
     }
 
+    // "Đã xem" and "Đang nhập…" in a conversation (owner 2026-12-03): each friend stamps only their own marker.
+    match /conversations/{pairId}/presence/{uid} {
+      function stamp(k) {
+        return !(k in request.resource.data) || request.resource.data[k] == request.time
+          || (resource != null && resource.data.get(k, null) == request.resource.data[k]);
+      }
+      allow read: if signedIn() && pairId.split('_').hasAny([me()]) && chatHistoryPair(pairId);
+      allow create, update: if signedIn() && uid == me() && pairId.split('_').hasAny([me()]) && acceptedPair(pairId)
+        && request.resource.data.keys().hasOnly(['readAt', 'typingAt']) && stamp('readAt') && stamp('typingAt');
+      allow delete: if signedIn() && uid == me();
+    }
+
+    // Nicknames in a conversation: either friend names either of the two, 1–40 characters.
+    match /conversations/{pairId}/nicknames/{uid} {
+      allow read: if signedIn() && pairId.split('_').hasAny([me()]) && chatHistoryPair(pairId);
+      allow create, update: if signedIn() && pairId.split('_').hasAny([me()]) && pairId.split('_').hasAny([uid])
+        && acceptedPair(pairId) && request.resource.data.keys().hasOnly(['nick', 'by', 'at'])
+        && request.resource.data.nick is string && request.resource.data.nick.size() >= 1
+        && request.resource.data.nick.size() <= 40 && request.resource.data.by == me()
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && pairId.split('_').hasAny([me()]);
+    }
+
+    // "Đang hoạt động": when I last had Mori open, seen only by accepted friends; I can switch it off (delete).
+    match /presence/{uid} {
+      allow get: if signedIn() && (uid == me() || acceptedPair(pairOf(me(), uid)));
+      allow create, update: if signedIn() && uid == me() && request.resource.data.keys().hasOnly(['activeAt'])
+        && request.resource.data.activeAt == request.time;
+      allow delete: if signedIn() && uid == me();
+    }
+
     match /users/{uid}/chatDevices/{device} {
       allow read, delete: if signedIn() && me() == uid;
       allow create, update: if signedIn() && me() == uid && device.matches('^[a-f0-9]{64}$')
@@ -688,6 +1143,14 @@ service cloud.firestore {
         && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([me()])
         && (!(me() in request.resource.data.reactions) || (request.resource.data.reactions[me()] is string
             && request.resource.data.reactions[me()].size() >= 1 && request.resource.data.reactions[me()].size() <= 32));
+      // Edit (owner 2026-12-03, as in a messenger): the sender changes the text within 15 minutes; voice notes stay as sent.
+      allow update: if signedIn() && member() && acceptedPair(pairId)
+        && resource.data.fromUid == me() && resource.data.get('recalled', false) == false
+        && !resource.data.keys().hasAny(['voice', 'voiceParts'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 2000 && request.resource.data.editedAt == request.time
+        && request.time < resource.data.createdAt + duration.value(15, 'm');
       // Replace the original payload atomically. Only its sender can recall it.
       allow update: if signedIn() && member() && acceptedPair(pairId)
         && resource.data.fromUid == me() && request.resource.data.fromUid == me()
