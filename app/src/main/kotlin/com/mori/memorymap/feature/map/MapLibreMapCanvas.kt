@@ -1,5 +1,7 @@
 package com.mori.memorymap.feature.map
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import android.annotation.SuppressLint
 import android.content.ComponentCallbacks2
 import android.content.Context
@@ -37,7 +39,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -126,11 +127,19 @@ class MapLibreMapCanvas(
                 onCreate(null)
             }
         }
-        val pinRepaints = remember { IntArray(1) }
+        val pinRepaints = remember { intArrayOf(PIN_REPAINT_LIMIT) }
         val bridge = remember { MapBackdropInvalidations() }
         // Zoom the clusters were made for, in quarter steps so small camera moves do not rebuild the markers.
         var clusterZoom by remember { mutableDoubleStateOf(Double.NaN) }
         val clusters = remember { arrayOf(emptyList<PinCluster>()) }
+        val placedRoute = remember { arrayOf<RouteGeometry?>(null) }
+        val friendById = remember(state.friendMemories) { state.friendMemories.associateBy { it.asClusterPin().memoryId } }
+        val currentFriendById by rememberUpdatedState(friendById)
+        val photoPins = remember(state.pins, friendById) { state.pins + friendById.values.map { it.asClusterPin() } }
+        val motion = com.mori.memorymap.designsystem.animatorScale() != 0f
+        val animatedPhotos = remember { hashSetOf<String>() }
+        // Owner 2026-12-03 (map motion): the first time the pins show, they drop in from above with a bounce, once.
+        val dropPending = remember { booleanArrayOf(true) }
         val photos = remember { LruCache<String, Bitmap>(64) }
         val uploaded = remember(loadedStyle) { mutableMapOf<String, PinAppearance>() }
         val pinImage = remember { BitmapFactory.decodeResource(context.resources, R.drawable.map_marker_pin) }
@@ -196,15 +205,19 @@ class MapLibreMapCanvas(
             // in view → one more frame, at most PIN_REPAINT_LIMIT times per pin update (a pin hidden for another
             // reason cannot loop).
             mapView.addOnDidBecomeIdleListener {
+                if (pinRepaints[0] >= PIN_REPAINT_LIMIT) return@addOnDidBecomeIdleListener
                 val m = map ?: return@addOnDidBecomeIdleListener
                 if (loadedStyle?.getLayer(PIN_LAYER) == null) return@addOnDidBecomeIdleListener
                 val region = m.projection.visibleRegion.latLngBounds
                 val inView = clusters[0].count { region.contains(LatLng(it.lead.latitude, it.lead.longitude)) }
-                val drawn = m.queryRenderedFeatures(
+                val drawn = if (inView == 0) 0 else m.queryRenderedFeatures(
                     RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat()), PIN_LAYER).size
                 if (pinsNeedRepaint(inView, drawn, pinRepaints[0])) {
                     pinRepaints[0]++
                     m.triggerRepaint()
+                } else {
+                    // Once the current source has rendered, ordinary panning doesn't require inspecting its pins.
+                    pinRepaints[0] = PIN_REPAINT_LIMIT
                 }
             }
             mapView.addOnDidFailLoadingMapListener { message ->
@@ -240,23 +253,21 @@ class MapLibreMapCanvas(
                         currentEvents.onFriendSelected(uid)
                         return@addOnMapClickListener true
                     }
-                    val peers = m.queryRenderedFeatures(screen, FRIEND_MEMORY_LAYER)
-                        .mapNotNull { it.getStringProperty(FRIEND_MEMORY_ID) }.distinct()
                     val key = m.queryRenderedFeatures(screen, PIN_LAYER).firstOrNull()?.getStringProperty(PIN_ID)
-                    val hit = clusters[0].firstOrNull { it.key == key }
+                    val hit = clusters[0].firstOrNull { it.key == key } ?: return@addOnMapClickListener false
                     // The view the user opened a memory or a cluster from is kept, also when it was the automatic
                     // first view: Back from Detail (a new map) returns to exactly this camera (UI13 C, phone finding).
-                    if (hit != null) currentEvents.onCameraMoved(screenCamera(m, mapView))
+                    currentEvents.onCameraMoved(screenCamera(m, mapView))
+                    val peers = hit.pins.mapNotNull { currentFriendById[it.memoryId]?.shareId }
+                    val mine = hit.pins.mapNotNull { pin -> pin.memoryId.takeUnless { it.startsWith(FRIEND_CLUSTER_PREFIX) } }
                     if (peers.isNotEmpty()) {
-                        currentEvents.onMapPhotosSelected(hit?.pins.orEmpty().map { it.memoryId }, peers)
-                        return@addOnMapClickListener true
+                        currentEvents.onMapPhotosSelected(mine, peers)
+                    } else if (mine.size == 1) {
+                        currentEvents.onMarkerSelected(mine.single())
+                    } else if (mine.isNotEmpty()) {
+                        currentEvents.onClusterSelected(mine)
                     }
-                    when {
-                        hit == null -> Unit
-                        hit.isSingle -> currentEvents.onMarkerSelected(hit.lead.memoryId)
-                        else -> currentEvents.onClusterSelected(hit.pins.map { it.memoryId })
-                    }
-                    hit != null
+                    true
                 }
                 clusterZoom = floor(m.cameraPosition.zoom * 4) / 4
                 map = m
@@ -276,18 +287,27 @@ class MapLibreMapCanvas(
         // Pins (and their photo markers, decoded off the main thread) follow the store and the zoom.
         val ownerProfile = remember(context) { com.mori.memorymap.feature.profile.ProfileExtrasStore.of(context) }
         val ownerVersion by ownerProfile.avatarVersion.collectAsState()
-        LaunchedEffect(loadedStyle, state.pins, clusterZoom, ownerVersion, state.receivedEmoji) {
+        // The lines between memories and where each photo sits on them, shared by the thread and the photos so they
+        // move together (owner request 2026-12-04).
+        val route by androidx.compose.runtime.produceState(RouteGeometry.Empty, state.pins, state.journey.tracks) {
+            value = withContext(Dispatchers.IO) { routeGeometry(state.pins, state.journey.tracks) }
+        }
+        LaunchedEffect(loadedStyle, photoPins, friendById, clusterZoom, ownerVersion, state.receivedEmoji,
+            state.sentEmoji, state.unreadFriends, motion, route) {
             val styleNow = loadedStyle ?: return@LaunchedEffect
             if (clusterZoom.isNaN()) return@LaunchedEffect
             val density = context.resources.displayMetrics.density * OWN_PIN_SCALE
             val me = context.getString(R.string.map_pin_me)
-            val grouped = withContext(Dispatchers.Default) { clusterPins(state.pins, clusterZoom) }
+            val grouped = withContext(Dispatchers.Default) { clusterPins(photoPins, clusterZoom) }
+            val newlyShared = state.unreadFriends - animatedPhotos
             val appearances = grouped.associate { group ->
-                val emoji = group.pins.firstNotNullOfOrNull { state.receivedEmoji[it.memoryId] }
-                group.key to PinAppearance(group.lead.video, ownerVersion, me, density, emoji)
+                val friend = friendById[group.lead.memoryId]
+                val emoji = if (friend == null) state.receivedEmoji[group.lead.memoryId] else state.sentEmoji[friend.shareId]
+                val unread = group.pins.any { pin -> friendById[pin.memoryId]?.shareId?.let(state.unreadFriends::contains) == true }
+                group.key to PinAppearance(group.lead.video, ownerVersion, me, density, emoji, friend, unread)
             }
             val changed = grouped.filter { uploaded[it.key] != appearances[it.key] }
-            if (changed.isEmpty() && clusters[0] == grouped && styleNow.getSource(PIN_SOURCE) != null) return@LaunchedEffect
+            if (changed.isEmpty() && clusters[0] == grouped && placedRoute[0] === route && styleNow.getSource(PIN_SOURCE) != null) return@LaunchedEffect
             val images = withContext(Dispatchers.IO) {
                 val avatar = if (changed.isNotEmpty() && ownerProfile.avatarFile.isFile)
                     decodeSampled(ownerProfile.avatarFile, (32 * density).roundToInt()) else null
@@ -295,51 +315,103 @@ class MapLibreMapCanvas(
                     ensureActive()
                     val id = cluster.lead.memoryId
                     val photoKey = "$id:$density"
-                    val bitmap = photos.get(photoKey) ?: photo(id)?.let { decodeSampled(it, (PHOTO_DP * density).roundToInt()) }
-                        ?.also { photos.put(photoKey, it) }
-                    val image = if (cluster.isSingle) memoryMarkerBitmap(context, bitmap, pinImage, cluster.lead.video)
-                    else clusterMarkerBitmap(context, bitmap, clusterCountLabel(cluster.pins.size), cluster.lead.video)
-                    val ink = Canvas(image)
-                    authorStamp(ink, 3 * density, 65 * density, density, me, avatar, 0xFF314BA8.toInt())
-                    appearances[cluster.key]?.emoji?.let { reactionStamp(ink, 13 * density, 14 * density, density, it) }
+                    val look = appearances.getValue(cluster.key)
+                    val image = look.friend?.let { friend ->
+                        friendMemoryMarkerBitmap(friend, context.resources.displayMetrics, cluster.pins.size, look.unread, look.emoji)
+                    } ?: run {
+                        val bitmap = photos.get(photoKey) ?: photo(id)?.let { decodeSampled(it, (PHOTO_DP * density).roundToInt()) }
+                            ?.also { photos.put(photoKey, it) }
+                        val card = if (cluster.isSingle) memoryMarkerBitmap(context, bitmap, pinImage, cluster.lead.video)
+                            else clusterMarkerBitmap(context, bitmap, clusterCountLabel(cluster.pins.size), cluster.lead.video)
+                        val ink = Canvas(card)
+                        authorStamp(ink, 3 * density, 65 * density, density, me, avatar, 0xFF314BA8.toInt())
+                        look.emoji?.let { reactionStamp(ink, 13 * density, 14 * density, density, it) }
+                        if (look.unread) drawUnreadMemoryDot(ink, 61 * density, 33 * density, density)
+                        card
+                    }
                     (PIN_IMAGE_PREFIX + cluster.key) to image
                 }
             }
             if (loadedStyle !== styleNow || !styleNow.isFullyLoaded) return@LaunchedEffect
             if (images.isNotEmpty()) styleNow.addImages(HashMap(images))
             changed.forEach { uploaded[it.key] = appearances.getValue(it.key) }
-            if (clusters[0] == grouped && styleNow.getSource(PIN_SOURCE) != null) {
+            if (clusters[0] == grouped && placedRoute[0] === route && newlyShared.isEmpty() && styleNow.getSource(PIN_SOURCE) != null) {
                 map?.triggerRepaint()
                 return@LaunchedEffect
             }
-            val features = grouped.map { cluster ->
+            val features = grouped.mapIndexed { index, cluster ->
                 Feature.fromGeometry(Point.fromLngLat(cluster.lead.longitude, cluster.lead.latitude)).apply {
                     addStringProperty(PIN_ID, cluster.key)
                     addStringProperty(PIN_ICON, PIN_IMAGE_PREFIX + cluster.key)
+                    addNumberProperty(PIN_PRIORITY, grouped.size - index)
+                    addBooleanProperty(PIN_ARRIVING, cluster.pins.any { pin ->
+                        friendById[pin.memoryId]?.shareId?.let(newlyShared::contains) == true
+                    })
+                    // On the thread: where (the newest of its memories on a line) and the thread's colour there.
+                    val phase = cluster.pins.mapNotNull { route.phases[it.memoryId] }.maxOrNull()
+                    addNumberProperty(MAP_PIN_PHASE, phase ?: -1f)
+                    addStringProperty(MAP_PIN_TINT, hexRgb(threadColorAt(phase ?: 0f)))
                 }
             }
             clusters[0] = grouped
+            placedRoute[0] = route
             val collection = FeatureCollection.fromFeatures(features)
             val source = styleNow.getSourceAs<GeoJsonSource>(PIN_SOURCE)
             if (source == null) {
                 styleNow.addSource(GeoJsonSource(PIN_SOURCE, collection))
-                styleNow.addLayer(SymbolLayer(PIN_LAYER, PIN_SOURCE).withProperties(
+                val layer = SymbolLayer(PIN_LAYER, PIN_SOURCE).withProperties(
                     PropertyFactory.iconImage(Expression.get(PIN_ICON)),
                     PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
                     PropertyFactory.iconAllowOverlap(true),
                     PropertyFactory.iconIgnorePlacement(true),
-                ))
+                    PropertyFactory.symbolSortKey(Expression.get(PIN_PRIORITY)),
+                )
+                if (styleNow.getLayer(LIVE_LAYER) != null) styleNow.addLayerBelow(layer, LIVE_LAYER) else styleNow.addLayer(layer)
+                styleNow.addPinThreadLayers(PIN_SOURCE, PIN_LAYER)
             } else {
                 source.setGeoJson(collection)
             }
+            (uploaded.keys - appearances.keys).forEach { key ->
+                uploaded.remove(key)
+                styleNow.removeImage(PIN_IMAGE_PREFIX + key)
+            }
             pinRepaints[0] = 0
+            animatedPhotos.retainAll(state.unreadFriends)
+            animatedPhotos.addAll(newlyShared)
             map?.triggerRepaint()
+            val layer = styleNow.getLayerAs<SymbolLayer>(PIN_LAYER)
+            layer?.setProperties(PropertyFactory.iconSize(1f))
+            if (motion && dropPending[0] && features.isNotEmpty() && layer != null) {
+                dropPending[0] = false
+                val lift = 28f * context.resources.displayMetrics.density
+                try {
+                    Animatable(0f).animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .52f, stiffness = 240f)) {
+                        layer.setProperties(PropertyFactory.iconSize(.4f + .6f * value),
+                            PropertyFactory.iconTranslate(arrayOf(0f, -lift * (1f - value))))
+                    }
+                } finally {
+                    if (loadedStyle === styleNow) layer.setProperties(PropertyFactory.iconSize(1f), PropertyFactory.iconTranslate(arrayOf(0f, 0f)))
+                }
+            } else dropPending[0] = dropPending[0] && features.isEmpty()
+            if (motion && newlyShared.isNotEmpty() && layer != null) {
+                val animating = Expression.eq(Expression.get(PIN_ARRIVING), Expression.literal(true))
+                try {
+                    Animatable(.87f).animateTo(1f, tween(330)) {
+                        layer.setProperties(PropertyFactory.iconSize(
+                            Expression.switchCase(animating, Expression.literal(value), Expression.literal(1f)),
+                        ))
+                    }
+                } finally {
+                    if (loadedStyle === styleNow) layer.setProperties(PropertyFactory.iconSize(1f))
+                }
+            }
         }
 
         // Lines between the photos, drawn in and travelled by a light (owner request 2026-11-11).
-        MemoryRouteLayers(map, loadedStyle, state.pins)
-        // Memories friends shared with their place (2026-11-17), then live friends gliding above everything (Mori+).
-        FriendMemoryLayers(map, loadedStyle, state.friendMemories, state.unreadFriends, state.sentEmoji)
+        // The roads really taken (owner request 2026-12-03), under the lines between memories.
+        com.mori.memorymap.feature.journey.JourneyLayers(map, loadedStyle, state.journey)
+        MemoryRouteLayers(map, loadedStyle, route)
+        // Live friends glide above the shared photo layer (Mori+).
         LiveFriendLayers(map, loadedStyle, state.friends)
 
         // UI20 4a: the tiles follow the palette (snapshot read: a switch re-runs this on the loaded style), and the
@@ -526,6 +598,8 @@ class MapLibreMapCanvas(
         const val PIN_LAYER = MAP_PIN_LAYER
         const val PIN_ID = "id"
         const val PIN_ICON = "icon"
+        const val PIN_PRIORITY = "priority"
+        const val PIN_ARRIVING = "arriving"
         const val PIN_IMAGE_PREFIX = "mori-pin-"
         const val PHOTO_DP = 64f
         // First-camera fit: marker 88 dp tall above its point; top clears the controls (to 251 dp) plus a marker.
@@ -537,7 +611,8 @@ class MapLibreMapCanvas(
 }
 
 private const val OWN_PIN_SCALE = 1.00f
-private data class PinAppearance(val video: Boolean, val avatarVersion: Long, val author: String, val density: Float, val emoji: String?)
+private data class PinAppearance(val video: Boolean, val avatarVersion: Long, val author: String, val density: Float,
+    val emoji: String?, val friend: FriendMemoryPin?, val unread: Boolean)
 
 /** Native invalidations still reach Android. The extra Compose signal is needed only when the glass samples the map. */
 private class MapBackdropInvalidations {
@@ -617,14 +692,19 @@ internal fun clusterMarkerBitmap(context: Context, photo: Bitmap?, count: String
     val canvas = Canvas(out)
     drawPhotoFrame(canvas, RectF(4 * d, 12 * d, 68 * d, 76 * d), photo, d)
     if (video) drawPlayBadge(canvas, 36 * d, 44 * d, d)
+    drawMemoryClusterCount(canvas, 72 * d, 0f, count, d)
+    return out
+}
+
+internal fun drawMemoryClusterCount(canvas: Canvas, right: Float, top: Float, count: String, d: Float) {
     val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFFFFFFF.toInt()
         textSize = 12 * d
-        typeface = ResourcesCompat.getFont(context, R.font.inter_medium)
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
         textAlign = Paint.Align.CENTER
     }
     val width = maxOf(32 * d, text.measureText(count) + 16 * d)
-    val badge = RectF(72 * d - width, 0f, 72 * d, 28 * d)
+    val badge = RectF(right - width, top, right, top + 28 * d)
     val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFCF4E39.toInt()
         setShadowLayer(9 * d, 0f, 5 * d, 0x1A683F30)
@@ -632,7 +712,13 @@ internal fun clusterMarkerBitmap(context: Context, photo: Bitmap?, count: String
     canvas.drawRoundRect(badge, 12 * d, 12 * d, fill)
     val font = text.fontMetrics
     canvas.drawText(count, badge.centerX(), badge.centerY() - (font.ascent + font.descent) / 2, text)
-    return out
+}
+
+internal fun drawUnreadMemoryDot(canvas: Canvas, x: Float, y: Float, d: Float) {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    canvas.drawCircle(x, y, 7 * d, paint)
+    paint.color = 0xFFE75166.toInt()
+    canvas.drawCircle(x, y, 4.8f * d, paint)
 }
 
 /**
