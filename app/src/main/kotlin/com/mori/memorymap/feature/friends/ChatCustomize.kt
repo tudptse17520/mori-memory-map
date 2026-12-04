@@ -185,7 +185,7 @@ private fun MoriSheet(title: Int, onDismiss: () -> Unit, content: @Composable ()
 
 /** Every theme as a small live preview (its background, a bubble of each side, its motif); the chosen one ringed. */
 @Composable
-private fun ThemeSheet(chosen: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun ThemeSheet(chosen: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val view = LocalView.current
     MoriSheet(R.string.chat_style_theme, onDismiss) {
         LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxWidth().heightIn(max = 520.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
