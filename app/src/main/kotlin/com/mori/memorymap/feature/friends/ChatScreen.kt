@@ -14,7 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.text.style.TextAlign
@@ -53,6 +54,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +72,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -81,11 +85,14 @@ import com.mori.memorymap.R
 import com.mori.memorymap.designsystem.MoriColorPrimitives
 import com.mori.memorymap.designsystem.MoriShapes
 import com.mori.memorymap.designsystem.MoriTypography
+import com.mori.memorymap.designsystem.MoriSheetGlyph
+import com.mori.memorymap.designsystem.SheetGlyph
 import com.mori.memorymap.designsystem.coreBackdropOverscan
 import com.mori.memorymap.designsystem.coreBackdropSource
 import com.mori.memorymap.designsystem.moriSkeleton
 import com.mori.memorymap.designsystem.rememberCoreBackdrop
 import com.mori.memorymap.feature.memory.formatCaptureTime
+import com.mori.memorymap.feature.memory.rememberSharedPhoto
 import com.mori.memorymap.feature.onboarding.calmBackground
 import com.mori.memorymap.feature.settings.SettingsTopNavigation
 
@@ -99,10 +106,41 @@ import com.mori.memorymap.feature.settings.SettingsTopNavigation
 @Composable
 internal fun ChatScreen(viewModel: ChatViewModel, onBack: () -> Unit, onInfo: () -> Unit = {}, onSendMemory: () -> Unit = {},
     onOpenShare: (String) -> Unit = {}, onOpenMapQuote: (String, Boolean) -> Unit = { _, _ -> },
-    onManageBlocked: () -> Unit = {}, streakBadge: @Composable () -> Unit = {}) {
+    onManageBlocked: () -> Unit = {}, streakBadge: @Composable () -> Unit = {},
+    /** Owner 2026-12-03: seen, typing, edit, forward, search, photos, nicknames and active status (ChatExtras.kt). */
+    extras: ChatExtrasViewModel? = null, myUid: String? = null) {
     val state by viewModel.state.collectAsState()
     val backdrop = rememberCoreBackdrop()
-    val name = state.profile?.name ?: state.friendName
+    val more = extras?.state?.collectAsState()?.value
+    val name = state.profile?.uid?.let { more?.nicknames?.get(it) } ?: (state.profile?.name ?: state.friendName)
+    var searching by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var hit by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var panel by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<ChatMessage?>(null) }
+    var forwarding by remember { mutableStateOf<ChatMessage?>(null) }
+    val feedMessages = (state.feed as? ChatFeed.Ready)?.messages.orEmpty()
+    val matches = remember(feedMessages, query, searching) {
+        if (!searching || query.isBlank()) emptyList()
+        else feedMessages.filter { !it.recalled && foldWords(query) in foldWords(it.text) }.map { it.id }.asReversed()
+    }
+    LaunchedEffect(hit, matches) { matches.getOrNull(hit)?.let { viewModel.jumpToQuote("m:$it") } }
+    if (extras != null) {
+        // Typing: tell the friend while I write; reading: the newest message of theirs on screen; active while open.
+        LaunchedEffect(extras) {
+            androidx.compose.runtime.snapshotFlow { viewModel.draft.text.toString() }.collect { if (it.isNotEmpty()) extras.typing() }
+        }
+        val theirLatest = feedMessages.lastOrNull { !it.fromMe && !it.pending }?.sentAtMillis
+        LaunchedEffect(theirLatest) { extras.read(theirLatest) }
+        androidx.lifecycle.compose.LifecycleResumeEffect(extras) {
+            extras.visible(true)
+            onPauseOrDispose { extras.visible(false) }
+        }
+    }
+    val hooks = remember(extras) {
+        extras?.let { e -> ChatBubbleHooks(onEdit = { editing = it }, onForward = { e.loadTargets(); forwarding = it },
+            onCopied = { e.notice(R.string.groups_copied) }, onSticker = e::sendSticker) }
+    }
     val theme = state.style.theme
     // A new message (either side) with a word of the chat's effects rains its emoji or icon (owner 2026-11-16).
     var rain by remember { mutableStateOf<Pair<WordEffect, Int>?>(null) }
@@ -150,15 +188,37 @@ internal fun ChatScreen(viewModel: ChatViewModel, onBack: () -> Unit, onInfo: ()
         fresh.forEach { seen += it.id }
         fresh.lastOrNull()?.let { m -> wordEffectOf(m.text, state.style.effects)?.let { rain = it to ((rain?.second ?: 0) + 1) } }
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalChatTheme provides theme, LocalVoicePlaybackGroup provides voicePlaybackGroup) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalChatTheme provides theme, LocalVoicePlaybackGroup provides voicePlaybackGroup,
+        LocalChatBubbleHooks provides hooks) {
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.matchParentSize().coreBackdropOverscan().coreBackdropSource(backdrop, 0).then(
             if (theme.background.isEmpty()) Modifier.calmBackground() else Modifier.background(Brush.verticalGradient(theme.background))))
         ThemeDrift(theme, Modifier.matchParentSize())
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
             .imePadding()) {
-            ChatHeader(name, state.profile, theme, onBack, onInfo.takeIf { state.canSend },
-                if (state.canSend) streakBadge else ({}))
+            val headerInk = if (theme.dark) Color.White else MoriColorPrimitives.globalText
+            if (searching) Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                GroupSearchPill(query, { query = it; hit = 0 }, R.string.groups_search, Modifier.weight(1f),
+                    fill = theme.panelSurface, ink = theme.panelInk)
+                if (query.isNotBlank()) Text(if (matches.isEmpty()) "0/0" else "${hit + 1}/${matches.size}", color = headerInk,
+                    style = MoriTypography.caption)
+                GroupRoundIcon(stringResource(R.string.groups_search_older), R.drawable.line_icon_chevron_right,
+                    { if (hit < matches.lastIndex) hit++ }, ink = headerInk, enabled = hit < matches.size - 1, rotation = -90f)
+                GroupRoundIcon(stringResource(R.string.groups_search_newer), R.drawable.line_icon_chevron_right,
+                    { if (hit > 0) hit-- }, ink = headerInk, enabled = hit > 0, rotation = 90f)
+                GroupRoundIcon(stringResource(R.string.recipient_cancel), R.drawable.line_icon_x, { searching = false; query = "" }, ink = headerInk)
+            } else ChatHeader(name, state.profile, theme, onBack, onInfo.takeIf { state.canSend }, { compact ->
+                if (extras != null) {
+                    // On a narrow screen search stays in the "…" menu so the name keeps its room.
+                    if (!compact) GroupRoundIcon(stringResource(R.string.groups_search), R.drawable.line_icon_search, { searching = true; hit = 0 }, ink = headerInk)
+                    GroupRoundIcon(stringResource(R.string.chat_extras_title), R.drawable.line_icon_more, { panel = "menu" }, ink = headerInk)
+                }
+                if (state.canSend) streakBadge()
+            }, subtitle = more?.takeIf { it.showActive }?.friendActive?.let { activeMinutes(it, System.currentTimeMillis()) }?.let { minutes ->
+                if (minutes < 2) stringResource(R.string.chat_active_now) else if (minutes < 60) stringResource(R.string.chat_active_minutes, minutes)
+                else stringResource(R.string.chat_active_hours, minutes / 60)
+            })
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val feed = state.feed) {
                     ChatFeed.Loading -> Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -178,7 +238,10 @@ internal fun ChatScreen(viewModel: ChatViewModel, onBack: () -> Unit, onInfo: ()
                         Messages(items, name.orEmpty(), state.profile, state.style, viewModel::react, onOpenShare, viewModel::selectReply,
                             viewModel::removeMessage, viewModel::removeShare, viewModel::loadVoice, quote, !state.sending && state.canSend,
                             state.canSend,
-                            state.quoteJump, viewModel::jumpToQuote, viewModel::finishedQuoteJump, viewModel::selectMemoryReply, onOpenMapQuote)
+                            state.quoteJump, viewModel::jumpToQuote, viewModel::finishedQuoteJump, viewModel::selectMemoryReply, onOpenMapQuote,
+                            seenId = more?.let { seenMessage(feed.messages, it.friendRead) },
+                            typing = more != null && stillTyping(more.friendTyping, System.currentTimeMillis(),
+                                feed.messages.lastOrNull { !it.fromMe }?.sentAtMillis))
                     }
                 }
             }
@@ -224,6 +287,19 @@ internal fun ChatScreen(viewModel: ChatViewModel, onBack: () -> Unit, onInfo: ()
             }
         }
         WordRain(rain?.first, rain?.second ?: 0, Modifier.matchParentSize())
+        if (extras != null && more != null) {
+            ChatExtrasToast(more)
+            val friendUid = myUid?.let { me -> state.profile?.uid?.takeIf { it != me } }
+            when (panel) {
+                "menu" -> ChatExtrasMenu(more, onSearch = { searching = true; hit = 0 }, onMedia = { panel = "media" },
+                    onNicknames = { panel = "nicknames" }, onActive = extras::setShowActive) { if (panel == "menu") panel = null }
+                "media" -> ChatMediaPanel(feedMessages) { panel = null }
+                "nicknames" -> ChatNicknamesPanel(myUid, friendUid, state.profile?.name ?: state.friendName.orEmpty(), more,
+                    onSave = { uid, nick -> extras.nickname(uid, nick) }) { panel = null }
+            }
+            editing?.let { message -> ChatEditPanel(message, onSave = { extras.edit(message, it) }) { editing = null } }
+            forwarding?.let { message -> ChatForwardPanel(message, more, onSend = { extras.forward(message, it) }) { forwarding = null } }
+        }
         }
     }
 }
@@ -231,10 +307,14 @@ internal fun ChatScreen(viewModel: ChatViewModel, onBack: () -> Unit, onInfo: ()
 /** Back, the friend's photo and name (a tap opens their page), and the chat streak on the right. */
 @Composable
 private fun ChatHeader(name: String?, profile: FriendProfile?, theme: ChatTheme, onBack: () -> Unit, onInfo: (() -> Unit)?,
-    trailing: @Composable () -> Unit) {
+    trailing: @Composable (compact: Boolean) -> Unit, subtitle: String? = null) {
     val ink = if (theme.dark) Color.White else MoriColorPrimitives.globalText
     val back = stringResource(R.string.action_back)
     val info = stringResource(R.string.chat_info, name.orEmpty())
+    // Owner 2026-12-03 (every screen size): below 380 dp (a fold's cover, small phones) the header drops the
+    // search button and the chevron and uses a smaller photo, so the friend's name is never squeezed to "…".
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val compact = maxWidth < 380.dp
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onBack).semantics { contentDescription = back },
             contentAlignment = Alignment.Center) {
@@ -245,15 +325,24 @@ private fun ChatHeader(name: String?, profile: FriendProfile?, theme: ChatTheme,
             .then(if (onInfo == null) Modifier else Modifier.clickable(press, indication = null, role = Role.Button, onClick = onInfo)
                 .clearAndSetSemantics { contentDescription = info; role = Role.Button })
             .padding(vertical = 6.dp, horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FriendAvatar(name.orEmpty(), profile?.avatar, profile?.avatarAt ?: 0L, 40.dp)
-            Text(name ?: stringResource(R.string.chat_title), Modifier.weight(1f, fill = false), color = ink,
-                style = MoriTypography.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (onInfo != null) Image(painterResource(R.drawable.line_icon_chevron_right), null, Modifier.size(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)) {
+            Box {
+                FriendAvatar(name.orEmpty(), profile?.avatar, profile?.avatarAt ?: 0L, if (compact) 36.dp else 40.dp)
+                // "Đang hoạt động": a green dot on the photo, as in a messenger.
+                if (subtitle != null && subtitle == stringResource(R.string.chat_active_now)) Box(Modifier.align(Alignment.BottomEnd)
+                    .size(13.dp).background(Color.White, CircleShape).padding(2.dp).background(Color(0xFF31C76A), CircleShape))
+            }
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(name ?: stringResource(R.string.chat_title), color = ink,
+                    style = MoriTypography.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (subtitle != null) Text(subtitle, color = ink.copy(alpha = .65f), style = MoriTypography.caption, maxLines = 1)
+            }
+            if (onInfo != null && !compact) Image(painterResource(R.drawable.line_icon_chevron_right), null, Modifier.size(16.dp),
                 colorFilter = ColorFilter.tint(ink.copy(alpha = 0.6f)))
         }
-        trailing()
-        Spacer(Modifier.width(8.dp))
+        trailing(compact)
+        Spacer(Modifier.width(if (compact) 4.dp else 8.dp))
+    }
     }
 }
 
@@ -262,7 +351,8 @@ private fun Messages(items: List<ChatItem>, friendName: String, profile: FriendP
     onReact: (String, String?) -> Unit, onOpenShare: (String) -> Unit, onReply: (String) -> Unit,
     onRemove: (String, Boolean) -> Unit, onRemoveShare: (String) -> Unit, loadVoice: suspend (ChatMessage, java.io.File) -> Unit,
     quote: @Composable (String) -> String, canReply: Boolean, canReact: Boolean, jump: String?, onJump: (String) -> Unit,
-    onArrived: (String) -> Unit, onReplyMemory: (String) -> Unit, onOpenMapQuote: (String, Boolean) -> Unit) {
+    onArrived: (String) -> Unit, onReplyMemory: (String) -> Unit, onOpenMapQuote: (String, Boolean) -> Unit,
+    seenId: String? = null, typing: Boolean = false) {
     val ink = if (style.theme.dark) Color.White else MoriColorPrimitives.globalText
     if (items.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -298,15 +388,29 @@ private fun Messages(items: List<ChatItem>, friendName: String, profile: FriendP
             litKey = null
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(items, key = { it.key }) { item ->
+    // Owner 2026-12-03: consecutive messages of one side within three minutes form a run (tighter, joined corners).
+    val runs = remember(items) {
+        items.mapIndexed { i, item ->
+            fun side(x: ChatItem?) = (x as? ChatItem.Message)?.message?.let { it.fromMe to (it.sentAtMillis ?: Long.MAX_VALUE) }
+            val me = side(item)
+            val before = side(items.getOrNull(i - 1))
+            val after = side(items.getOrNull(i + 1))
+            fun joined(a: Pair<Boolean, Long>?, b: Pair<Boolean, Long>?) = a != null && b != null && a.first == b.first &&
+                kotlin.math.abs(b.second - a.second) <= 3 * 60_000L
+            !joined(before, me) to !joined(me, after)
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp)) {
+        itemsIndexed(items, key = { _, it -> it.key }) { index, item ->
+            val (runFirst, runLast) = runs.getOrElse(index) { true to true }
             val highlighted = if (item.key == litKey) Modifier.drawBehind {
                 drawRoundRect(style.theme.panelAccent.copy(alpha = .24f * glow.value), cornerRadius = CornerRadius(18.dp.toPx()))
             } else Modifier
-            Box(Modifier.fillMaxWidth().animateItem().then(highlighted)) {
+            Column(Modifier.fillMaxWidth().padding(top = if (index == 0) 0.dp else if (runFirst) 8.dp else 2.dp).animateItem().then(highlighted)) {
+            Box(Modifier.fillMaxWidth()) {
                 when (item) {
                     is ChatItem.Message -> ChatBubble(item.message, fresh = item.key !in first, style.theme, style.quick,
+                        first = runFirst, last = runLast,
                         excerpt = item.message.replyTo?.let { quote(it) }, canReply = canReply && !item.message.pending && !item.message.recalled,
                         loadVoice = { loadVoice(item.message, it) }, onReply = { onReply(item.message.id) },
                         onRemove = { onRemove(item.message.id, it) }, onReact = { onReact(item.message.id, it) },
@@ -322,6 +426,20 @@ private fun Messages(items: List<ChatItem>, friendName: String, profile: FriendP
                             onRemove = { onRemoveShare(item.share.id) }, onReply = { onReplyMemory(item.share.id) }) { onOpenShare(item.share.id) } }
                 }
             }
+            // "Đã xem": the friend's small photo under the last of my messages they have read (owner 2026-12-03).
+            androidx.compose.animation.AnimatedVisibility((item as? ChatItem.Message)?.message?.id == seenId && seenId != null,
+                Modifier.align(Alignment.End), enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically(),
+                exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkVertically()) {
+                val seen = stringResource(R.string.groups_seen_by, friendName)
+                Box(Modifier.padding(top = 3.dp, end = 4.dp).clearAndSetSemantics { contentDescription = seen }) {
+                    FriendAvatar(friendName, profile?.avatar, profile?.avatarAt ?: 0L, 16.dp)
+                }
+            }
+            }
+        }
+        if (typing) item(key = "typing") {
+            Box(Modifier.fillMaxWidth().animateItem()) { TypingBubble(style.theme) }
+            LaunchedEffect(Unit) { list.animateScrollToItem(items.size) }
         }
     }
 }
@@ -333,36 +451,54 @@ private fun BoxScope.MemoryBubble(share: SharedMemory, friendName: String, fresh
     var actions by remember(share.id) { mutableStateOf(false) }
     if (actions) ChatRemovalSheet(!share.incoming, share.incoming, true, { actions = false }) { onRemove() }
     val mine = !share.incoming
-    val title = share.title ?: stringResource(R.string.chat_memory_untitled)
+    val title = share.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.chat_memory_untitled)
     val label = stringResource(R.string.chat_memory_open, title)
     val reply = stringResource(R.string.chat_message_reply)
     val alignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart
     val swipe = rememberReplySwipe(share.id, mine, canReply, onReply)
     val press = remember { MutableInteractionSource() }
     val appear = remember { Animatable(if (fresh) 0f else 1f) }
+    val theme = LocalChatTheme.current
+    val accent = theme.accent.takeIf { it != Color.Unspecified } ?: MoriColorPrimitives.deepWarm
+    val paper = MoriColorPrimitives.surface
+    val fill = if (mine) accent.copy(alpha = .09f).compositeOver(paper) else paper
+    val shape = RoundedCornerShape(MoriShapes.radius20)
     LaunchedEffect(Unit) { if (appear.value < 1f) appear.animateTo(1f, MoriMotion.stiff()) }
-    ReplySwipeGlyph(swipe, LocalChatTheme.current, Modifier.align(alignment))
-    Column(Modifier.align(alignment).fillMaxWidth(0.72f).then(swipe.input)
+    ReplySwipeGlyph(swipe, theme, Modifier.align(alignment))
+    Column(Modifier.align(alignment).widthIn(max = 328.dp).fillMaxWidth(.80f).then(swipe.input)
         .graphicsLayer { val v = appear.value; alpha = v; scaleX = 0.85f + 0.15f * v; scaleY = scaleX
             translationX = swipe.shift.value
             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (mine) 1f else 0f, 1f) }
-        .moriPress(press).clip(RoundedCornerShape(MoriShapes.radius20))
-        .background(if (mine) MoriColorPrimitives.softWarm else MoriColorPrimitives.surface.copy(alpha = 0.92f))
-        .border(if (LocalChatTheme.current.mine.isEmpty()) 0.dp else 2.dp,
-            if (LocalChatTheme.current.mine.isEmpty()) Color.Transparent else LocalChatTheme.current.accent, RoundedCornerShape(MoriShapes.radius20))
+        .moriPress(press).clip(shape).background(fill).border(1.dp, accent.copy(alpha = .21f), shape)
         .combinedClickable(press, indication = null, role = Role.Button, onLongClick = { actions = true }, onClick = onOpen)
         .semantics {
             contentDescription = label
             if (canReply) customActions = listOf(CustomAccessibilityAction(reply) { onReply(); true })
         }) {
-        Text(if (mine) stringResource(R.string.chat_memory_mine) else stringResource(R.string.chat_memory_theirs, friendName),
-            Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 8.dp), color = MoriColorPrimitives.globalSecondaryText,
-            style = MoriTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Thumbnail(share.thumbnail, Modifier.fillMaxWidth().aspectRatio(4f / 3f))
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = MoriColorPrimitives.globalText, style = MoriTypography.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            share.placeName?.let { Text(it, color = MoriColorPrimitives.globalSecondaryText, style = MoriTypography.secondary, maxLines = 1,
-                overflow = TextOverflow.Ellipsis) }
+        if (share.thumbnail != null) BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val image = rememberSharedPhoto(share.thumbnail)
+            Box(Modifier.fillMaxWidth().height(minOf(maxWidth * .62f, 176.dp)).background(MoriColorPrimitives.softWarm)) {
+                if (image != null) Image(image, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (share.thumbnail == null) Image(painterResource(R.drawable.line_icon_image_plus), null,
+                Modifier.size(25.dp), colorFilter = ColorFilter.tint(accent))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(if (mine) stringResource(R.string.chat_memory_mine) else stringResource(R.string.chat_memory_theirs, friendName),
+                    color = MoriColorPrimitives.globalSecondaryText, style = MoriTypography.caption,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, color = MoriColorPrimitives.globalText, style = MoriTypography.button,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                share.placeName?.takeIf(String::isNotBlank)?.let { place ->
+                    Text(place, color = MoriColorPrimitives.globalSecondaryText, style = MoriTypography.caption,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Box(Modifier.size(31.dp).background(accent.copy(alpha = .10f), CircleShape), contentAlignment = Alignment.Center) {
+                MoriSheetGlyph(SheetGlyph.Right, accent, Modifier.size(16.dp))
+            }
         }
     }
 }
@@ -376,6 +512,9 @@ private fun Composer(viewModel: ChatViewModel, sending: Boolean, style: ChatStyl
     var more by remember { mutableStateOf(false) }
     var chooseQuick by remember { mutableStateOf(false) }
     if (chooseQuick) QuickSheet(style.quick, onSave = viewModel::setQuick, onDismiss = { chooseQuick = false })
+    val stickerSink = LocalChatBubbleHooks.current?.onSticker
+    var stickers by remember { mutableStateOf(false) }
+    if (stickers && stickerSink != null) StickerSheet(onPick = stickerSink) { stickers = false }
     // A photo from the system picker (no permission), made small for the chat (owner decision 2026-11-09).
     val pick = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -395,6 +534,7 @@ private fun Composer(viewModel: ChatViewModel, sending: Boolean, style: ChatStyl
                 MoreChoice(stringResource(R.string.chat_camera), R.drawable.permission_glyph_camera, attachments.first)
                 if (!replyingToMemory) MoreChoice(stringResource(R.string.chat_voice), R.drawable.line_icon_mic, attachments.second)
                 MoreChoice(stringResource(R.string.chat_send_memory), R.drawable.line_icon_map_pin) { more = false; onSendMemory() }
+                if (stickerSink != null) MoreChoice(stringResource(R.string.sticker_title), R.drawable.line_icon_heart) { more = false; stickers = true }
                 MoreChoice(stringResource(R.string.chat_send_photo), R.drawable.line_icon_image_plus) {
                     more = false
                     pick.launch(androidx.activity.result.PickVisualMediaRequest(
