@@ -8,7 +8,7 @@ import { Card, CardHead, Loading, PageHead, Segmented, Switch, useUi } from '../
 
 import { MaintenancePanel } from './MaintenancePanel'
 
-// The Mori+ features the app lets the admin pause; the keys match AppControl.flagOf in the app.
+// The features the app lets the admin pause: Mori+ (AppControl.flagOf) and the others (CoreFeatureFlags).
 export const FLAGS: { key: string; name: string; group: string }[] = [
   { key: 'world3d', name: 'Thế giới ký ức 3D', group: 'Bản đồ' }, { key: 'droneFlight', name: 'Bay qua ký ức', group: 'Bản đồ' },
   { key: 'trips', name: 'Chuyến đi tự động', group: 'Bản đồ' }, { key: 'artMap', name: 'Bản đồ nghệ thuật', group: 'Bản đồ' },
@@ -19,8 +19,15 @@ export const FLAGS: { key: string; name: string; group: string }[] = [
   { key: 'duo', name: 'Bản đồ đôi', group: 'Bạn bè' }, { key: 'flames', name: 'Ngọn lửa chuỗi ngày', group: 'Niềm vui' },
   { key: 'look', name: 'Giao diện của bạn', group: 'Niềm vui' },
   { key: 'cameraStudio', name: 'Trang trí camera', group: 'Niềm vui' },
+  // Not Mori+ (owner 2026-12-03: Admin follows every app feature): the keys match CoreFeatureFlags in the app.
+  { key: 'groupChats', name: 'Chat nhóm', group: 'Bạn bè · mọi người' },
+  { key: 'moriTap', name: 'Mori Tap (kết bạn NFC)', group: 'Bạn bè · mọi người' },
 ]
-export const VERSIONS = [{ code: 0, label: 'Không bắt buộc' }, { code: 15, label: '0.15.0' }, { code: 16, label: '0.16.2' }, { code: 17, label: '0.17.0' }, { code: 18, label: '0.18.0' }]
+/** Switches that are not Mori+ (the Mori+ page counts only the others). */
+export const CORE_FLAG_KEYS = ['groupChats', 'moriTap']
+export const PLUS_FLAGS = FLAGS.filter((f) => !CORE_FLAG_KEYS.includes(f.key))
+export const VERSIONS = [{ code: 0, label: 'Không bắt buộc' }, { code: 15, label: '0.15.0' }, { code: 16, label: '0.16.2' }, { code: 17, label: '0.17.0' }, { code: 18, label: '0.18.0' },
+  { code: 54, label: '0.19.35' }, { code: 59, label: '0.19.40' }, { code: 61, label: '0.19.42' }, { code: 63, label: '0.19.44' }, { code: 64, label: '0.19.45' }, { code: 65, label: '0.19.46' }, { code: 66, label: '0.19.47' }, { code: 67, label: '0.19.48' }, { code: 68, label: '0.19.49' }, { code: 69, label: '0.19.50' }, { code: 70, label: '0.19.51' }, { code: 71, label: '0.19.52' }, { code: 72, label: '0.19.53' }, { code: 73, label: '0.19.54' }, { code: 74, label: '0.19.55' }, { code: 75, label: '0.19.56' }, { code: 76, label: '0.19.57' }, { code: 77, label: '0.19.58' }, { code: 78, label: '0.19.59' }, { code: 79, label: '0.19.60' }, { code: 80, label: '0.19.61' }, { code: 81, label: '0.19.62' }, { code: 82, label: '0.19.63' }, { code: 83, label: '0.19.64' }, { code: 84, label: '0.19.65' }, { code: 85, label: '0.19.66' }, { code: 86, label: '0.19.67' }]
 
 export default function LiveControl(_: PageProps) {
   const live = useLiveState()
@@ -57,7 +64,7 @@ export default function LiveControl(_: PageProps) {
         </Card>
       </div>
       <Card className="span-12">
-        <CardHead title={<><Smartphone size={16} /> Tính năng Mori+</>} sub={`${FLAGS.length - off}/${FLAGS.length} đang mở · tắt một tính năng thì trong app hiện "Tạm dừng" và không mở được`} />
+        <CardHead title={<><Smartphone size={16} /> Tính năng</>} sub={`${FLAGS.length - off}/${FLAGS.length} đang mở · tắt một tính năng thì trong app hiện "Tạm dừng" và không mở được`} />
         <div className="grid" style={{ gap: 10 }}>
           {FLAGS.map((f) => {
             const on = c.flags[f.key] !== false
