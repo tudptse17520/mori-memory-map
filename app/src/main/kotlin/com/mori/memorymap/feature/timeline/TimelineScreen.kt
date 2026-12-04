@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -46,10 +47,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,15 +61,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mori.memorymap.R
 import com.mori.memorymap.designsystem.CoreBackdropHandle
 import com.mori.memorymap.designsystem.CoreSurface
-import com.mori.memorymap.designsystem.CoreUnavailableAction
 import com.mori.memorymap.designsystem.MoriColorPrimitives
 import com.mori.memorymap.designsystem.moriSkeleton
-import com.mori.memorymap.designsystem.MoriCoreButton
+import com.mori.memorymap.designsystem.MoriPrimaryAction
 import com.mori.memorymap.designsystem.MoriCoreGlassPanel
 import com.mori.memorymap.designsystem.MoriShapes
 import com.mori.memorymap.designsystem.moriSharedPhoto
@@ -84,7 +82,7 @@ import com.mori.memorymap.feature.map.MemoryFilterSheet
 import com.mori.memorymap.feature.map.MemoryToolbarAction
 import com.mori.memorymap.designsystem.MoriTileHue
 import com.mori.memorymap.feature.map.MainTab
-import com.mori.memorymap.feature.map.mainBottomNavHeight
+import com.mori.memorymap.feature.map.reserveBottomNavSpace
 import com.mori.memorymap.feature.memory.Memory
 import com.mori.memorymap.feature.memory.formatCaptureTime
 import com.mori.memorymap.feature.memory.formatTimelineDay
@@ -116,17 +114,15 @@ internal fun TimelineScreen(
     val applied by viewModel.filter.collectAsState()
     // Fixed backdrop source behind the list: cards move over it, so it stays the screen's background only.
     val backdrop = rememberCoreBackdrop()
-    // Measured, not the 100 % formula: at large font sizes the tab labels wrap and the navigation grows.
-    val density = LocalDensity.current
-    val minNav = mainBottomNavHeight()
-    var navHeight by remember { mutableStateOf(minNav) }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.matchParentSize().coreBackdropOverscan().coreBackdropSource(backdrop, 0).calmBackground())
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top)).reserveBottomNavSpace()) {
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 13.dp, bottom = 9.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Owner 2026-12-03: a bigger title with what the timeline holds under it.
                 Text(stringResource(R.string.timeline_title), Modifier.semantics { heading() },
-                    color = MoriColorPrimitives.globalText, style = MoriTypography.title)
+                    color = MoriColorPrimitives.globalText, style = MoriTypography.h1)
+                (content as? TimelineContent.Ready)?.let { TimelineSummary(it.months) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     MemoryToolbarAction(stringResource(R.string.calendar_title), R.drawable.streak_icon_calendar, MoriTileHue.Azure,
                         Modifier.weight(1f).guideAnchor(R.string.guide_timeline_calendar, R.string.guide_timeline_calendar_body),
@@ -143,14 +139,12 @@ internal fun TimelineScreen(
                 TimelineContent.Unavailable -> Text(stringResource(R.string.timeline_unavailable),
                     Modifier.padding(20.dp), color = MoriColorPrimitives.globalSecondaryText,
                     style = MoriTypography.secondary)
-                TimelineContent.Empty -> EmptyTimeline(backdrop, navHeight) { onSelect(MainTab.Capture) }
-                is TimelineContent.Ready -> TimelineList(state, viewModel, backdrop, navHeight, listState, onOpen)
+                TimelineContent.Empty -> EmptyTimeline(backdrop) { onSelect(MainTab.Capture) }
+                is TimelineContent.Ready -> TimelineList(state, viewModel, backdrop, listState, onOpen)
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter).onSizeChanged {
-            navHeight = maxOf(minNav, with(density) { it.height.toDp() })
-        }) {
-            MainBottomNav(MainTab.Timeline, backdrop, onSelect)
+        Box(Modifier.align(Alignment.BottomCenter)) {
+            MainBottomNav(MainTab.Timeline, onSelect)
         }
         val sheet by viewModel.filters.sheet.collectAsState()
         sheet?.let {
@@ -167,23 +161,29 @@ private fun TimelineList(
     state: TimelineContent.Ready,
     viewModel: TimelineViewModel,
     backdrop: CoreBackdropHandle,
-    navHeight: Dp,
     listState: LazyListState,
     onOpen: (Memory) -> Unit,
 ) {
     PrefetchCardPhotos(listState, remember(state.months) { state.months.flatMap { it.memories } }, viewModel::photo)
     // Content 42:1645: padding 20, gap 20; the end stays clear of the bottom navigation.
-    LazyColumn(Modifier.fillMaxWidth(), listState, contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp,
-        bottom = navHeight + 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        item(key = "years", contentType = "years") { YearChips(state, backdrop, viewModel::selectYear) }
+    // Owner 2026-12-03 redesign: a rail with day badges and cinematic photo cards (TimelineRail.kt). Cards already
+    // seen this visit do not rise again when scrolled back to.
+    val shown = remember { HashSet<String>() }
+    val zone = remember { java.time.ZoneId.systemDefault() }
+    // The rail runs down the memories (start padding 14 + half the rail 27 = 41 dp), filled to the reading line.
+    LazyColumn(Modifier.fillMaxWidth().timelineRail(listState, 41.dp), listState, contentPadding = PaddingValues(start = 14.dp, end = 18.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item(key = "years", contentType = "years") { TimelineYears(state, viewModel::selectYear) }
         for (month in state.months) {
             item(key = "month-${month.year}-${month.month}", contentType = "month") {
-                Text(stringResource(R.string.timeline_month, month.month), Modifier.semantics { heading() },
-                    color = MoriColorPrimitives.warm, style = MoriTypography.caption)
+                TimelineMonthHeader(month, showYear = state.selectedYear == null && state.years.size > 1)
             }
+            val starts = dayStarts(month.memories, zone)
             // UI17 I: a deleted or filtered-out card animates out, the others slide into place.
-            items(month.memories, key = { it.id }, contentType = { "memory" }) { memory ->
-                MemoryCard(memory, viewModel::photo, backdrop, onOpen, Modifier.animateItem(), glass = false)
+            itemsIndexed(month.memories, key = { _, m -> m.id }, contentType = { _, _ -> "memory" }) { index, memory ->
+                TimelineEntry(memory, viewModel::photo, dayStart = starts.getOrElse(index) { true },
+                    appear = memory.id !in shown, onShown = { shown += memory.id },
+                    onOpen = onOpen, modifier = Modifier.animateItem())
             }
         }
     }
@@ -191,12 +191,12 @@ private fun TimelineList(
 
 /** Filters 42:1646: one chip per year that has memories (Chip/Selected for the shown year), gap 8, 58 × 44. */
 @Composable
-private fun YearChips(state: TimelineContent.Ready, backdrop: CoreBackdropHandle, onSelect: (Int) -> Unit) {
+private fun YearChips(state: TimelineContent.Ready, backdrop: CoreBackdropHandle, onSelect: (Int?) -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (year in state.years) {
+        for (year in listOf(null) + state.years) {
             val selected = year == state.selectedYear
             val chip: @Composable BoxScope.() -> Unit = {
-                Text(year.toString(), Modifier.align(Alignment.Center).padding(horizontal = 12.dp),
+                Text(year?.toString() ?: stringResource(R.string.calendar_all_years), Modifier.align(Alignment.Center).padding(horizontal = 12.dp),
                     color = if (selected) MoriColorPrimitives.deepWarm else MoriColorPrimitives.globalSecondaryText,
                     style = MoriTypography.secondary, maxLines = 1)
             }
@@ -226,15 +226,8 @@ internal fun MemoryCard(
 ) {
     val day = stringResource(R.string.timeline_card_date, formatTimelineDay(memory.createdAtMillis),
         formatCaptureTime(memory.createdAtMillis))
-    // Card/Memory/Large subtitle (Figma "04 Thg 10 · Thủ Đức · cùng Minh"): the place name when known (UI10 D),
-    // else the same rounded-coordinate fallback as Detail.
-    val line = when {
-        memory.location != null && memory.placeName != null -> stringResource(R.string.timeline_card_place, day,
-            memory.placeName)
-        memory.location != null -> stringResource(R.string.timeline_card_place, day,
-            com.mori.memorymap.feature.memory.roundedMemoryLocation(memory.location))
-        else -> day
-    }
+    val line = if (memory.location != null) stringResource(R.string.timeline_card_place, day,
+        com.mori.memorymap.feature.memory.placeLabel(memory.placeDetail, memory.placeName)) else day
     val sleeping = memory.capsule != null && memory.capsule.openedAtMillis == null
     val title = if (sleeping) stringResource(R.string.capsule_card) else memory.title ?: stringResource(R.string.timeline_untitled)
     // UI12 C3 finding: the label is the card's own, so a card cut by the screen edge (its text off screen) is still
@@ -288,13 +281,14 @@ internal fun memoryCardLabel(title: String, line: String): String = "$title, $li
  * illustration (Selected glass, radius 32, 184 high, camera icon 64), H1, Secondary and Button/Primary "Mở camera".
  */
 @Composable
-private fun EmptyTimeline(backdrop: CoreBackdropHandle, navHeight: Dp, onCamera: () -> Unit) {
+private fun EmptyTimeline(backdrop: CoreBackdropHandle, onCamera: () -> Unit) {
     // Scrolls so that "Mở camera" stays reachable above the bottom navigation at large font sizes.
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-        .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = navHeight + 20.dp),
+        .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)) {
         val art: @Composable BoxScope.() -> Unit = {
-            Image(painterResource(R.drawable.timeline_empty_camera), null, Modifier.align(Alignment.Center).size(64.dp))
+            Image(painterResource(R.drawable.timeline_empty_camera), null, Modifier.align(Alignment.Center).size(64.dp),
+                colorFilter = ColorFilter.tint(MoriColorPrimitives.deepWarm))
         }
         MoriCoreGlassPanel(CoreSurface.Selected, backdrop, MoriShapes.radius32, unavailable = { art() },
             Modifier.fillMaxWidth().height(184.dp), content = art)
@@ -303,9 +297,7 @@ private fun EmptyTimeline(backdrop: CoreBackdropHandle, navHeight: Dp, onCamera:
         Text(stringResource(R.string.timeline_empty_body), Modifier.fillMaxWidth(),
             color = MoriColorPrimitives.globalSecondaryText, style = MoriTypography.secondary)
         val cta = stringResource(R.string.timeline_empty_cta)
-        MoriCoreButton(cta, onCamera, backdrop, unavailable = {
-            CoreUnavailableAction(cta, MoriColorPrimitives.warm, onCamera)
-        }, modifier = Modifier.fillMaxWidth())
+        MoriPrimaryAction(cta, onCamera, Modifier.fillMaxWidth(), icon = R.drawable.permission_glyph_camera)
     }
 }
 
