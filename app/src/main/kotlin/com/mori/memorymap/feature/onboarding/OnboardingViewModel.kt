@@ -10,6 +10,8 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+enum class OnboardingStart { Legacy, SplashOnly, NewAccount }
+
 /**
  * Onboarding state holder. Only the stage is saved (process restoration returns to the same page and never replays
  * the splash once it has passed); a pending exit is a one-shot request and is not restored. [progress] (owner
@@ -20,16 +22,18 @@ class OnboardingViewModel(
     private val saved: SavedStateHandle,
     private val progress: OnboardingProgress = NoOnboardingProgress,
     private val sessionActive: () -> Boolean = { false },
+    private val start: OnboardingStart = OnboardingStart.Legacy,
 ) : ViewModel() {
     private var marked = false
-    private val controller = OnboardingController(viewModelScope, OnboardingUiState(stage = restoredStage()),
-        returning = { sessionActive() }) {
+    private val controller = OnboardingController(viewModelScope,
+        OnboardingUiState(stage = restoredStage(), firstAccount = start == OnboardingStart.NewAccount),
+        returning = { start == OnboardingStart.SplashOnly || sessionActive() }) {
         saved[KEY_STAGE] = when (val stage = it.stage) {
             OnboardingStage.Splash -> SPLASH
             OnboardingStage.Film -> FILM
             is OnboardingStage.Page -> stage.index
         }
-        if (it.exit != null && !marked) {
+        if (start == OnboardingStart.Legacy && it.exit != null && !marked) {
             marked = true
             viewModelScope.launch { progress.markSeen() }
         }
@@ -38,36 +42,39 @@ class OnboardingViewModel(
     val state: StateFlow<OnboardingUiState> = controller.state
 
     init {
-        viewModelScope.launch {
+        if (start == OnboardingStart.Legacy) viewModelScope.launch {
             if (!sessionActive() && !progress.hasSeenFilm()) controller.onEvent(OnboardingEvent.ShowFilm)
         }
     }
 
-    fun restart() = controller.restart()
+    fun startNewAccount() = controller.startNewAccount()
 
     fun onSplashShown() = controller.onSplashShown()
 
     fun onEvent(event: OnboardingEvent) {
         val inFilm = state.value.stage == OnboardingStage.Film && state.value.exit == null
         controller.onEvent(event)
-        if (inFilm && (state.value.stage != OnboardingStage.Film || state.value.exit != null)) {
+        if (start == OnboardingStart.Legacy && inFilm && (state.value.stage != OnboardingStage.Film || state.value.exit != null)) {
             viewModelScope.launch { progress.markFilmSeen() }
         }
     }
 
     private fun restoredStage(): OnboardingStage {
-        val index = saved.get<Int>(KEY_STAGE) ?: SPLASH
+        if (start == OnboardingStart.SplashOnly) return OnboardingStage.Splash
+        val fallback = if (start == OnboardingStart.NewAccount) FILM else SPLASH
+        val index = saved.get<Int>(KEY_STAGE) ?: fallback
         return when (index) {
             FILM -> OnboardingStage.Film
             in 0 until OnboardingStage.PAGE_COUNT -> OnboardingStage.Page(index)
-            else -> OnboardingStage.Splash
+            else -> if (start == OnboardingStart.NewAccount) OnboardingStage.Film else OnboardingStage.Splash
         }
     }
 
     companion object {
         /** Factory for the Activity scope with the device's [OnboardingProgress]. */
-        fun factory(progress: OnboardingProgress, sessionActive: () -> Boolean = { false }): ViewModelProvider.Factory =
-            viewModelFactory { initializer { OnboardingViewModel(createSavedStateHandle(), progress, sessionActive) } }
+        fun factory(progress: OnboardingProgress, start: OnboardingStart = OnboardingStart.Legacy,
+            sessionActive: () -> Boolean = { false }): ViewModelProvider.Factory =
+            viewModelFactory { initializer { OnboardingViewModel(createSavedStateHandle(), progress, sessionActive, start) } }
 
         private const val KEY_STAGE = "onboarding.stage"
         private const val SPLASH = -1
