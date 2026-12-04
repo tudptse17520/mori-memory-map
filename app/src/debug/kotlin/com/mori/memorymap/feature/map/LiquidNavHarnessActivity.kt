@@ -55,7 +55,7 @@ class LiquidNavHarnessActivity : ComponentActivity() {
                                 }
                             }
                             Box(Modifier.align(Alignment.BottomCenter)) {
-                                MainBottomNav(selected, backdrop) { tab ->
+                                MainBottomNav(selected) { tab ->
                                     if (tab == MainTab.Capture) cameraActions++ else { current = tab; selected = tab }
                                 }
                             }
