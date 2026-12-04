@@ -156,11 +156,12 @@ private val MinIllustration = 200.dp
  * shared SMART_ANIMATE rule: unchanged layers stay, changed images and texts cross-fade, the progress dot morphs.
  */
 @Composable
-internal fun OnboardingScreen(page: Int, onEvent: (OnboardingEvent) -> Unit, modifier: Modifier = Modifier) {
+internal fun OnboardingScreen(page: Int, onEvent: (OnboardingEvent) -> Unit, modifier: Modifier = Modifier,
+    firstAccount: Boolean = false) {
     val backdrop = rememberCoreBackdrop()
     val statusBars = WindowInsets.statusBars
     val navigationBars = WindowInsets.navigationBars
-    val content = OnboardingPages[page]
+    val content = OnboardingPages[page].let { if (firstAccount) it.copy(secondary = R.string.onboarding_skip) else it }
     MoriEntranceHost {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val viewport = constraints.maxHeight
@@ -188,7 +189,7 @@ internal fun OnboardingScreen(page: Int, onEvent: (OnboardingEvent) -> Unit, mod
             val scale = minOf(width / Illustration.WIDTH, illustration / Illustration.HEIGHT) / density
             val artLeft = (width - Illustration.WIDTH * scale * density) / 2f
             val art = subcompose(Slot.Art) {
-                Box(Modifier.fillMaxSize().coreBackdropSource(backdrop, page).onboardingBackground()) {
+                Box(Modifier.fillMaxSize().coreBackdropSource(backdrop, page).auroraBackground(animate = false)) {
                     Box(Modifier.offset { IntOffset(0, top) }.fillMaxWidth().height(illustration.toDp()).clipToBounds()) {
                         IllustrationArt(page, scale, artLeft)
                     }
