@@ -1,4 +1,8 @@
 <resources>
+    <string name="calendar_all_years">Mọi năm</string>
+    <string name="calendar_browse_months">Tháng có ký ức</string>
+    <string name="calendar_browse_empty">Chưa có tháng nào có ký ức.</string>
+    <string name="timeline_month_year">THÁNG %1$d · %2$d</string>
     <string name="calendar_title">Lịch ký ức</string>
     <string name="calendar_heading">Ngày có ký ức</string>
     <string name="calendar_body">Chọn một ngày để xem lại ảnh và ký ức đã lưu.</string>
