@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="auth_icon_back" type="drawable">@drawable/line_icon_chevron_left</item>
+    <item name="auth_icon_lock" type="drawable">@drawable/line_icon_lock</item>
+    <item name="auth_icon_lock_large" type="drawable">@drawable/line_icon_lock</item>
+    <item name="auth_icon_lock_small" type="drawable">@drawable/line_icon_lock</item>
+    <item name="auth_icon_user" type="drawable">@drawable/line_icon_portrait</item>
+    <item name="detail_icon_back" type="drawable">@drawable/line_icon_chevron_left</item>
+    <item name="detail_icon_more" type="drawable">@drawable/line_icon_more</item>
+    <item name="detail_icon_share" type="drawable">@drawable/line_icon_share</item>
+    <item name="gallery_icon_check" type="drawable">@drawable/line_icon_check</item>
+    <item name="gallery_icon_lock_small" type="drawable">@drawable/line_icon_lock</item>
+    <item name="map_icon_bell" type="drawable">@drawable/line_icon_bell</item>
+    <item name="map_icon_import" type="drawable">@drawable/line_icon_image_plus</item>
+    <item name="map_icon_search" type="drawable">@drawable/line_icon_search</item>
+    <item name="memory_icon_clock" type="drawable">@drawable/line_icon_clock</item>
+    <item name="memory_icon_pin" type="drawable">@drawable/line_icon_map_pin</item>
+    <item name="nav_icon_friends" type="drawable">@drawable/line_icon_users</item>
+    <item name="permission_bell_icon" type="drawable">@drawable/line_icon_bell</item>
+    <item name="permission_image_icon" type="drawable">@drawable/line_icon_image_plus</item>
+    <item name="permission_pin_icon" type="drawable">@drawable/line_icon_map_pin</item>
+    <item name="permissions_icon_camera" type="drawable">@drawable/line_icon_camera</item>
+    <item name="profile_icon_heart" type="drawable">@drawable/line_icon_heart</item>
+    <item name="profile_icon_user" type="drawable">@drawable/line_icon_portrait</item>
+    <item name="reset_check_icon" type="drawable">@drawable/line_icon_check</item>
+    <item name="settings_icon_user" type="drawable">@drawable/line_icon_portrait</item>
+    <item name="timeline_empty_camera" type="drawable">@drawable/line_icon_camera</item>
+</resources>
