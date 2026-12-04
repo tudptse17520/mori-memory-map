@@ -3,12 +3,12 @@
 <resources>
     <string name="audience_close">Bạn thân</string>
     <string name="audience_friends">Bạn bè</string>
-    <string name="audience_private_line">Ghim chỉ hiện trên bản đồ của bạn.</string>
+    <string name="audience_private_line">Chỉ bạn có thể xem ký ức này.</string>
     <string name="audience_close_line">Chọn người trong danh sách bạn thân.</string>
     <string name="audience_friends_line">Chọn người trong danh sách bạn bè.</string>
-    <string name="audience_sheet_title">Ai được thấy ghim này?</string>
+    <string name="audience_sheet_title">Ai có thể xem ký ức này?</string>
     <string name="audience_default_title">Ai có thể xem ký ức mới?</string>
-    <string name="audience_sheet_body">Chọn người được xem ký ức trên bản đồ.</string>
+    <string name="audience_sheet_body">Chọn chế độ riêng tư hoặc một nhóm để chọn từng người xem.</string>
     <string name="audience_change_hint">Đổi người xem</string>
     <plurals name="privacy_live_with">
         <item quantity="other">Đang chia sẻ với %1$d người</item>
@@ -58,18 +58,32 @@
     <string name="settings_storage_reading_short">Đang tính dung lượng…</string>
     <string name="chat_reminder_waiting">Hôm nay bạn đã nhắn rồi. Chuỗi sẽ tiếp tục khi bạn ấy cũng gửi một tin.</string>
     <string name="chat_reminder_reply">Bạn ấy đã nhắn hôm nay. Gửi một tin để giữ chuỗi nhé.</string>
-    <string name="recipient_choose">Chọn người có thể thấy ghim tại nơi chụp.</string>
-    <string name="recipient_edit">Thay đổi những người được xem ghim này.</string>
-    <string name="recipient_revoke">Ghim sẽ chỉ còn trên bản đồ của bạn.</string>
-    <string name="recipient_make_private">Ẩn ghim với bạn bè</string>
+    <string name="recipient_choose">Chạm vào tên của từng người bạn muốn chia sẻ ký ức.</string>
+    <string name="recipient_edit">Chọn những người được xem ký ức này rồi lưu thay đổi.</string>
+    <string name="recipient_revoke">Chỉ bạn có thể xem ký ức sau khi lưu thay đổi.</string>
+    <string name="recipient_make_private">Chuyển về Chỉ mình tôi</string>
     <string name="recipient_pin">Người được chọn sẽ thấy ảnh và vị trí này trên bản đồ.</string>
-    <string name="recipient_no_pin">Ký ức cần có nơi chụp để hiện trên bản đồ.</string>
+    <string name="recipient_no_pin">Người được chọn sẽ thấy ảnh trong Ký ức bạn bè. Vị trí được giữ riêng.</string>
     <string name="recipient_no_close">Bạn chưa có ai trong danh sách bạn thân.</string>
-    <string name="recipient_no_friends">Bạn chưa có bạn bè để gửi ký ức.</string>
-    <string name="map_pin_apply">Lưu trên bản đồ</string>
+    <string name="recipient_no_friends">Bạn cần kết bạn trên Mori để chọn người xem ký ức.</string>
+    <string name="recipient_select_one">Chọn ít nhất một người để tiếp tục.</string>
+    <plurals name="recipient_selected_count">
+        <item quantity="other">Đã chọn %1$d người</item>
+    </plurals>
+    <string name="recipient_show_friends">Xem danh sách Bạn bè</string>
+    <string name="recipient_apply_changes">Lưu thay đổi</string>
+    <string name="recipient_saved_on_device">Ký ức đã được lưu trên máy. Bạn có thể thử cập nhật quyền xem lại.</string>
+    <string name="recipient_return_to_map">Về bản đồ</string>
+    <string name="recipient_cancel">Hủy</string>
+    <string name="recipient_done">Xong</string>
+    <string name="recipient_send">Gửi</string>
+    <plurals name="recipient_send_to">
+        <item quantity="other">Gửi cho %1$d người</item>
+    </plurals>
+    <string name="map_pin_apply">Đăng ký ức</string>
     <string name="map_pin_saving">Đang lưu…</string>
     <string name="map_pin_per_memory">Chọn cho từng ký ức</string>
-    <string name="map_pin_privacy_help">Mở một ký ức và chạm vào quyền xem để chọn người thấy ảnh và nơi chụp trên bản đồ.</string>
+    <string name="map_pin_privacy_help">Mở một ký ức và chạm vào quyền xem để chọn người xem. Bạn có thể bật hiển thị trên bản đồ riêng cho mỗi ký ức.</string>
     <string name="map_pin_me">Tôi</string>
     <string name="map_pin_open">Xem ký ức</string>
     <string name="map_pin_memory">Ký ức trên bản đồ</string>
@@ -77,6 +91,8 @@
     <string name="map_pin_page">%1$d / %2$d</string>
     <string name="map_pin_previous">Trước</string>
     <string name="map_pin_next">Tiếp</string>
+    <string name="map_cluster_browse">Xem danh sách · %1$d/%2$d</string>
+    <string name="map_cluster_latest">Mới nhất</string>
     <string name="map_pin_all">Chọn tất cả</string>
     <string name="map_pin_clear">Bỏ chọn tất cả</string>
 </resources>
