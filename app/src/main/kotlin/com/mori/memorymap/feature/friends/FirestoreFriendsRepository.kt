@@ -27,6 +27,12 @@ import java.util.UUID
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import com.mori.memorymap.feature.map.MEMORY_VIEWS
+import com.mori.memorymap.feature.map.memoryViewDocuments
+import com.google.firebase.firestore.FirebaseFirestoreException
 
 /**
  * [FriendsRepository] on Cloud Firestore (UI16 E2/E3). Reads always from the server. [uid]/[displayName] come from
@@ -40,7 +46,18 @@ class FirestoreFriendsRepository(
     private val clock: () -> Long = System::currentTimeMillis,
     private val firestore: () -> FirebaseFirestore = MoriFirestore::get,
 ) : FriendsRepository {
+    private val people by lazy { android.util.LruCache<Pair<String, String>, FriendProfile>(96) }
     private fun me(): String = uid() ?: throw CloudStoreException(CloudFailure.PermissionDenied)
+
+    override fun cachedProfile(pairId: String): FriendProfile? =
+        uid()?.let { me -> chatPeer(pairId, me)?.let { other -> people.get(me to other) } }
+
+    private fun rememberProfile(viewer: String, other: String, doc: DocumentSnapshot?, fallback: String? = null): FriendProfile {
+        val key = viewer to other
+        val profile = FriendProfile(other, doc?.getString("displayName") ?: fallback, doc?.getBlob("avatar")?.toBytes(),
+            doc?.getTimestamp("avatarAt")?.toDate()?.time ?: 0L, doc?.getBoolean("plusBadge") == true, doc?.getString("birthday"))
+        return people.get(key)?.takeIf { it == profile } ?: profile.also { if (uid() == viewer) people.put(key, it) }
+    }
 
     /** 1–60 characters, as the rules require; an account without a name is shown as "Bạn Mori" (inferred). */
     private fun myName(): String = displayName()?.trim()?.take(60)?.ifEmpty { null } ?: FALLBACK_NAME
@@ -173,50 +190,65 @@ class FirestoreFriendsRepository(
     private suspend fun myFriendships(me: String): List<DocumentSnapshot> =
         firestore().collection("friendships").whereArrayContains("uids", me).get(Source.SERVER).await().documents
 
-    override suspend fun overview(): FriendsResult<FriendsOverview> = result {
+    override suspend fun overview(): FriendsResult<FriendsOverview> = result { coroutineScope {
         val me = me()
         onCloudUse(me)
         val db = firestore()
-        val pairs = myFriendships(me)
+        val pairs = async { myFriendships(me) }
+        val owner = db.collection("users").document(me)
+        val ownBlocks = async { owner.collection("blocks").get(Source.SERVER).await().documents.mapTo(hashSetOf()) { it.id } }
+        val closeFriends = async { owner.collection("closeFriends").get(Source.SERVER).await().documents.mapTo(hashSetOf()) { it.id } }
+        val sentDocs = async { db.collection("shares").whereEqualTo("fromUid", me).get(Source.SERVER).await().documents }
         val names = mutableMapOf<String, String>()
         val friends = mutableListOf<Friend>()
         val blocked = mutableListOf<Friend>()
         val requests = mutableListOf<FriendRequest>()
-        val ownBlocks = db.collection("users").document(me).collection("blocks").get(Source.SERVER).await().documents.map { it.id }.toSet()
-        for (pair in pairs) {
+        val close = closeFriends.await()
+        val blocks = ownBlocks.await()
+        val cards = pairs.await().mapNotNull { pair ->
             val iInvited = pair.getString("inviterUid") == me
-            val other = (pair.get("uids") as? List<*>)?.filterIsInstance<String>()?.firstOrNull { it != me } ?: continue
+            val other = (pair.get("uids") as? List<*>)?.filterIsInstance<String>()?.firstOrNull { it != me } ?: return@mapNotNull null
             val snapshotName = pair.getString(if (iInvited) "inviteeName" else "inviterName").orEmpty()
             if (pair.getString("status") == "accepted") {
-                val access = when {
-                    other in ownBlocks -> ChatAccess.BlockedByMe
-                    remoteBlock(db, me, other) -> ChatAccess.Unavailable
-                    else -> ChatAccess.Open
+                async {
+                    when {
+                        other in blocks -> Friend(pair.id, other, snapshotName, chatAccess = ChatAccess.BlockedByMe)
+                        else -> try {
+                            // A readable profile already proves this pair has no block in either direction.
+                            val doc = db.collection("users").document(other).get(Source.SERVER).await()
+                            val profile = rememberProfile(me, other, doc, snapshotName)
+                            Friend(pair.id, other, profile.name ?: snapshotName, plus = profile.plus, closeFriend = other in close)
+                        } catch (denied: FirebaseFirestoreException) {
+                            if (denied.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw denied
+                            people.remove(me to other)
+                            Friend(pair.id, other, snapshotName, chatAccess = ChatAccess.Unavailable)
+                        }
+                    }
                 }
-                if (access != ChatAccess.Open) {
-                    blocked += Friend(pair.id, other, snapshotName, chatAccess = access)
-                    names[pair.id] = snapshotName
-                    continue
-                }
-                // The friend's current name (and Mori+ badge) when their profile is readable, else the request's name.
-                val profile = try {
-                    db.collection("users").document(other).get(Source.SERVER).await()
-                } catch (_: Exception) {
-                    null
-                }
-                val current = profile?.getString("displayName")
-                names[pair.id] = current ?: snapshotName
-                friends += Friend(pair.id, other, current ?: snapshotName, plus = profile?.getBoolean("plusBadge") == true)
             } else {
                 requests += FriendRequest(pair.id, snapshotName, incoming = iInvited)
+                null
             }
         }
-        val received = friends.flatMap { friend ->
-            db.collection("shares").whereEqualTo("toUid", me).whereEqualTo("pairId", friend.pairId)
-                .get(Source.SERVER).await().documents.mapNotNull { share(it, incoming = true, names) }
+        for (friend in cards.awaitAll()) {
+            names[friend.pairId] = friend.name
+            if (friend.chatAccess == ChatAccess.Open) friends += friend else {
+                people.remove(me to friend.uid)
+                blocked += friend
+            }
         }
-        val sent = db.collection("shares").whereEqualTo("fromUid", me).get(Source.SERVER).await().documents
-            .mapNotNull { share(it, incoming = false, names) }
+        val received = friends.map { friend -> async {
+            try {
+                db.collection("shares").whereEqualTo("toUid", me).whereEqualTo("pairId", friend.pairId)
+                    .get(Source.SERVER).await().documents.mapNotNull { share(it, incoming = true, names) }
+            } catch (denied: FirebaseFirestoreException) {
+                // A block can arrive as the list refreshes. Only this person's shared content is lost.
+                if (denied.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw denied
+                emptyList()
+            }
+        } }.awaitAll().flatten()
+        if (uid() != me) throw CloudStoreException(CloudFailure.PermissionDenied)
+        val sent = sentDocs.await().mapNotNull { share(it, incoming = false, names) }
         val counts = (received + sent).groupingBy { it.pairId }.eachCount()
         FriendsOverview(
             friends = friends.map { it.copy(sharedCount = counts[it.pairId] ?: 0) }.sortedBy { it.name.lowercase() },
@@ -225,14 +257,7 @@ class FirestoreFriendsRepository(
             sent = sent.sortedByDescending { it.capturedAt },
             blockedChats = blocked.sortedBy { it.name.lowercase() },
         )
-    }
-
-    private suspend fun remoteBlock(db: FirebaseFirestore, me: String, other: String): Boolean = try {
-        db.collection("users").document(other).collection("blocks").document(me).get(Source.SERVER).await().exists()
-    } catch (denied: com.google.firebase.firestore.FirebaseFirestoreException) {
-        if (denied.code != com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) throw denied
-        false
-    }
+    } }
 
     override fun chatAccess(pairId: String): Flow<ChatAccess> = callbackFlow {
         val me = uid()
@@ -281,14 +306,20 @@ class FirestoreFriendsRepository(
     }
 
     override fun profiles(uids: Set<String>): Flow<Map<String, FriendProfile>> = callbackFlow {
-        if (uid() == null || uids.isEmpty()) { trySend(emptyMap()); awaitClose { }; return@callbackFlow }
+        val me = uid()
+        if (me == null || uids.isEmpty()) { trySend(emptyMap()); awaitClose { }; return@callbackFlow }
         val now = java.util.concurrent.ConcurrentHashMap<String, FriendProfile>()
+        uids.forEach { other -> people.get(me to other)?.let { now[other] = it } }
+        if (now.isNotEmpty()) trySend(now.toMap())
         val registrations = uids.map { other ->
-            firestore().collection("users").document(other).addSnapshotListener { doc, error ->
-                if (error != null || doc == null) return@addSnapshotListener
-                if (!doc.exists()) now.remove(other) else now[other] = FriendProfile(other, doc.getString("displayName"),
-                    doc.getBlob("avatar")?.toBytes(), doc.getTimestamp("avatarAt")?.toDate()?.time ?: 0L,
-                    doc.getBoolean("plusBadge") == true, doc.getString("birthday"))
+            firestore().collection("users").document(other).addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { doc, error ->
+                if (uid() != me) return@addSnapshotListener
+                if (error?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED || doc?.exists() == false && !doc.metadata.isFromCache) {
+                    now.remove(other)
+                    people.remove(me to other)
+                } else if (doc?.exists() == true && !doc.metadata.isFromCache) {
+                    now[other] = rememberProfile(me, other, doc, people.get(me to other)?.name)
+                }
                 trySend(now.toMap())
             }
         }
@@ -445,6 +476,11 @@ class FirestoreFriendsRepository(
         firestore().batch().apply {
             com.mori.memorymap.feature.map.mapCircles.forEach { delete(album.collection(it).document(memoryId)) }
         }.commit().await()
+        val viewed = firestore().collection(MEMORY_VIEWS).whereEqualTo("ownerUid", me).whereEqualTo("memoryId", memoryId)
+            .memoryViewDocuments()
+        for (chunk in viewed.chunked(400)) {
+            firestore().batch().apply { chunk.forEach { delete(it.reference) } }.commit().await()
+        }
         val found = firestore().collection("shares").whereEqualTo("fromUid", me).whereEqualTo("memoryId", memoryId)
             .get(Source.SERVER).await().documents
         if (found.isNotEmpty()) {
