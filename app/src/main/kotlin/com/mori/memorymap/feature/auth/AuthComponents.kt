@@ -330,7 +330,8 @@ internal fun PrivacyBadge(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically) {
             if (audience == com.mori.memorymap.feature.memory.Audience.Private)
-                Image(painterResource(R.drawable.auth_icon_lock_small), contentDescription = null, Modifier.size(16.dp))
+                Image(painterResource(R.drawable.auth_icon_lock_small), contentDescription = null, Modifier.size(16.dp),
+                    colorFilter = glyphTint(R.drawable.auth_icon_lock_small))
             else Image(painterResource(com.mori.memorymap.feature.memory.audienceIcon(audience)), contentDescription = null,
                 Modifier.size(16.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MoriColorPrimitives.warm))
             androidx.compose.animation.AnimatedContent(audience, label = "audience") { a ->
