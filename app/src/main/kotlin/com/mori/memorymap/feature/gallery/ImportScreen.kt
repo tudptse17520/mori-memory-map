@@ -63,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -114,7 +115,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.mori.memorymap.feature.memory.SavingMemoryScreen
 import com.mori.memorymap.feature.memory.formatCaptureDay
-import com.mori.memorymap.feature.memory.roundedMemoryLocation
+import com.mori.memorymap.feature.memory.placeLabel
 import com.mori.memorymap.feature.onboarding.calmBackground
 import com.mori.memorymap.feature.permission.AndroidPermissionAccess
 import com.mori.memorymap.feature.permission.PermissionGrant
@@ -180,12 +181,12 @@ internal fun ImportScreen(
     }
     val recipientState by recipients.state.collectAsState()
     val suggestion = (state.step as? ImportStep.Suggest) ?: (state.step as? ImportStep.Saving)?.suggest
-    MemoryRecipientSheet(recipients, state.savedMemory, suggestion?.keepLocation == true, onSave = viewModel::create)
+    MemoryRecipientSheet(recipients, state.savedMemory, suggestion?.keepLocation == true, stageOnly = true, onSave = viewModel::create)
     LaunchedEffect(state.savedMemory, recipientState.group) {
         state.savedMemory?.let { if (recipientState.group == null) onSaved() else recipients.saved(it) }
     }
     LaunchedEffect(state.problem, recipientState.waitingForSave) { if (state.problem != null) recipients.saveFailed() }
-    BackHandler(state.step is ImportStep.Suggest) { viewModel.backToGrid() }
+    BackHandler(state.step is ImportStep.Suggest) { recipients.keepPrivate(); viewModel.backToGrid() }
 
     when (val step = state.step) {
         ImportStep.Grid, ImportStep.Reading -> GridScreen(state, viewModel, thumbnail, onLeave,
@@ -335,7 +336,8 @@ private fun PhotoCell(photo: LibraryPhoto, selected: Boolean, thumbnail: (Librar
         if (selected) {
             Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(24.dp)
                 .background(MoriColorPrimitives.warmFill, CircleShape), contentAlignment = Alignment.Center) {
-                Image(painterResource(R.drawable.gallery_icon_check), null, Modifier.size(16.dp))
+                Image(painterResource(R.drawable.gallery_icon_check), null, Modifier.size(16.dp),
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White))
             }
         }
     }
@@ -363,7 +365,7 @@ private fun SuggestionScreen(
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.matchParentSize().coreBackdropOverscan().coreBackdropSource(backdrop, 0).calmBackground())
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            TopNavigation(stringResource(R.string.suggest_nav), viewModel::backToGrid)
+            TopNavigation(stringResource(R.string.suggest_nav)) { recipients.keepPrivate(); viewModel.backToGrid() }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.suggest_title), Modifier.semantics { heading() },
@@ -373,8 +375,9 @@ private fun SuggestionScreen(
                 val s = step.suggestion
                 Text(stringResource(R.string.suggest_counts, pluralStringResource(R.plurals.count_photos, s.photos, s.photos), pluralStringResource(R.plurals.count_spots, s.places, s.places), pluralStringResource(R.plurals.count_days, s.days, s.days)),
                     color = MoriColorPrimitives.globalSecondaryText, style = MoriTypography.secondary)
-                s.location?.let { location ->
-                    Text(if (step.keepLocation) stringResource(R.string.suggest_location, roundedMemoryLocation(location))
+                s.location?.let {
+                    val placeLookup by viewModel.placeLookup.collectAsState()
+                    Text(if (step.keepLocation) stringResource(R.string.suggest_location, placeLabel(placeLookup))
                         else stringResource(R.string.suggest_location_removed),
                         color = MoriColorPrimitives.globalSecondaryText, style = MoriTypography.secondary)
                     MoriGhostButton(stringResource(if (step.keepLocation) R.string.suggest_remove_location
@@ -388,8 +391,11 @@ private fun SuggestionScreen(
                         label = R.string.memory_title_label, capitalization = KeyboardCapitalization.Sentences)
                     MemoryNoteField(viewModel.note)
                 }
+                val draft by recipients.state.collectAsState()
                 val audience = viewModel.state.collectAsState().value.audience
-                PrivacyBadge(backdrop, audience, onChange = { group -> if (group != Audience.Private) recipients.open(group, null) })
+                PrivacyBadge(backdrop, draft.draft?.group ?: audience, onChange = { group ->
+                    if (group == Audience.Private) recipients.keepPrivate() else recipients.open(group, null)
+                })
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (!step.editing) {
                         val edit = stringResource(R.string.suggest_edit)
@@ -403,9 +409,13 @@ private fun SuggestionScreen(
             // Fixed save footer 46:1935.
             Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 20.dp,
                 vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                val create = stringResource(R.string.suggest_create)
-                MoriCoreButton(create, viewModel::create, backdrop, unavailable = {
-                    CoreUnavailableAction(create, MoriColorPrimitives.warm, viewModel::create)
+                val recipientState by recipients.state.collectAsState()
+                val draft = recipientState.draft
+                val create = if (draft == null) stringResource(R.string.suggest_create)
+                    else pluralStringResource(R.plurals.recipient_send_to, draft.viewers.size, draft.viewers.size)
+                val submit = { if (draft == null) viewModel.create() else recipients.sendDraft(step.keepLocation, viewModel::create) }
+                MoriCoreButton(create, submit, backdrop, unavailable = {
+                    CoreUnavailableAction(create, MoriColorPrimitives.warm, submit)
                 }, Modifier.fillMaxWidth())
             }
         }
