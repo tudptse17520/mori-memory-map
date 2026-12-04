@@ -10,7 +10,8 @@ import com.mori.memorymap.R
  * (warm pins, gradients), the light Settings tiles and white camera glyphs keep their own colours.
  */
 private val DarkGlyphs = setOf(
-    R.drawable.auth_icon_back, R.drawable.detail_icon_back, R.drawable.detail_icon_more, R.drawable.detail_icon_share,
+    R.drawable.auth_icon_back, R.drawable.auth_icon_lock, R.drawable.auth_icon_lock_small, R.drawable.auth_icon_user,
+    R.drawable.settings_icon_user, R.drawable.nav_icon_friends, R.drawable.detail_icon_back, R.drawable.detail_icon_more, R.drawable.detail_icon_share,
     R.drawable.map_icon_bell, R.drawable.map_icon_import, R.drawable.map_icon_search, R.drawable.memory_icon_clock,
     R.drawable.memory_icon_pin, R.drawable.profile_icon_heart, R.drawable.profile_icon_user,
     R.drawable.camera_icon_gallery_empty,
