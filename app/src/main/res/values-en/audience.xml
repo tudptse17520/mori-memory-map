@@ -22,8 +22,8 @@
     <string name="privacy_shared_none">No memories shared between you and your friends yet.</string>
     <string name="privacy_shared_from">From %1$s</string>
     <string name="privacy_shared_to">To %1$s</string>
-    <string name="memory_saved_close">Memory saved</string>
-    <string name="memory_saved_friends">Memory saved</string>
+    <string name="memory_saved_close">Shared with the close friends you picked</string>
+    <string name="memory_saved_friends">Shared with the friends you picked</string>
     <string name="streak_recover_day">Restore %2$d/%1$d</string>
     <string name="streak_recovery_count_title">%1$d recoveries</string>
     <string name="streak_recovery_count_body">Each streak milestone earns 1. Earned %1$d, used %2$d.</string>

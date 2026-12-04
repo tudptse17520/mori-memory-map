@@ -4,6 +4,7 @@ import com.mori.memorymap.feature.onboarding.guideAnchor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.togetherWith
 import com.mori.memorymap.designsystem.MoriEntranceHost
 import com.mori.memorymap.designsystem.EntranceStyle
 import com.mori.memorymap.designsystem.moriEntrance
@@ -452,9 +453,9 @@ internal fun MemoryMapScreen(
                 delay(MORI_NOTICE_MILLIS)
                 viewModel.savedFeedbackShown(serial)
             }
-            SavedToast(backdrop, state.savedAudience, Modifier.align(Alignment.BottomCenter)
-                .padding(horizontal = ScreenPadding).reserveBottomNavSpace(SummaryAboveNav + 54.dp))
         }
+        SavedToast(state.savedFeedback != 0, backdrop, state.savedAudience, Modifier.align(Alignment.BottomCenter)
+            .padding(horizontal = ScreenPadding).reserveBottomNavSpace(SummaryAboveNav + 54.dp))
         if (journeySheet && journey != null) com.mori.memorymap.feature.journey.JourneySheet(journey) { journeySheet = false }
     }
     }
@@ -498,25 +499,95 @@ private val MapBackground get() = themed(Color(0xFFFAF8F5), Color(0xFF1A1614)) /
 
 /** Toast 32:650 sits 10 dp above the year summary (Figma y 600–684 over 694). */
 
-/** B.7 Feedback/Toast 32:650: Soft glass, radius 20, padding 16, "Đã lưu ký ức" + "Chỉ mình bạn xem được". */
+/**
+ * B.7 Feedback/Toast 32:650: Soft glass, radius 20, padding 16, "Đã lưu ký ức" and who sees it. Owner 2026-12-05:
+ * the line follows the stored memory (private, close friends, friends), with an icon for that audience, and the
+ * toast arrives as a popup: it rises from below with a soft spring while settling from 92 %, the icon pops in and a
+ * tick lands on it; when the audience changes (a share acknowledged) the line slides over; it leaves by sinking and
+ * fading. Every animation is one-shot and scales with the system animator setting (scale 0 shows the end state).
+ */
 @Composable
-private fun SavedToast(backdrop: CoreBackdropHandle, audience: com.mori.memorymap.feature.memory.Audience, modifier: Modifier) {
-    val content: @Composable BoxScope.() -> Unit = {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.memory_saved_title), color = MoriColorPrimitives.globalText,
-                style = MoriTypography.title)
-            Text(stringResource(when (audience) {
-                com.mori.memorymap.feature.memory.Audience.Private -> R.string.memory_saved_body
-                com.mori.memorymap.feature.memory.Audience.CloseFriends -> R.string.memory_saved_close
-                com.mori.memorymap.feature.memory.Audience.Friends -> R.string.memory_saved_friends
-            }), color = MoriColorPrimitives.globalSecondaryText,
-                style = MoriTypography.secondary)
+private fun SavedToast(
+    visible: Boolean,
+    backdrop: CoreBackdropHandle,
+    audience: com.mori.memorymap.feature.memory.Audience,
+    modifier: Modifier,
+) {
+    androidx.compose.animation.AnimatedVisibility(visible, modifier,
+        enter = androidx.compose.animation.fadeIn(tween(180)) +
+            androidx.compose.animation.slideInVertically(
+                androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 380f)) { it / 2 } +
+            androidx.compose.animation.scaleIn(
+                androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 420f), initialScale = 0.92f,
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)),
+        exit = androidx.compose.animation.fadeOut(tween(180)) +
+            androidx.compose.animation.slideOutVertically(tween(220, easing = androidx.compose.animation.core.FastOutLinearInEasing)) { it / 3 } +
+            androidx.compose.animation.scaleOut(tween(220), targetScale = 0.96f,
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)),
+    ) {
+        val content: @Composable BoxScope.() -> Unit = {
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                SavedToastIcon(audience)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.memory_saved_title), color = MoriColorPrimitives.globalText,
+                        style = MoriTypography.title)
+                    androidx.compose.animation.AnimatedContent(audience, label = "savedAudience",
+                        transitionSpec = {
+                            (androidx.compose.animation.fadeIn(tween(220, delayMillis = 60)) +
+                                androidx.compose.animation.slideInVertically(tween(260, easing = MoriMotion.EmphasizedDecelerate)) { it / 2 })
+                                .togetherWith(androidx.compose.animation.fadeOut(tween(120)) +
+                                    androidx.compose.animation.slideOutVertically(tween(160)) { -it / 2 })
+                        }) { shown ->
+                        Text(stringResource(when (shown) {
+                            com.mori.memorymap.feature.memory.Audience.Private -> R.string.memory_saved_body
+                            com.mori.memorymap.feature.memory.Audience.CloseFriends -> R.string.memory_saved_close
+                            com.mori.memorymap.feature.memory.Audience.Friends -> R.string.memory_saved_friends
+                        }), color = MoriColorPrimitives.globalSecondaryText, style = MoriTypography.secondary)
+                    }
+                }
+            }
+        }
+        MoriCoreGlassPanel(CoreSurface.Soft, backdrop, MoriShapes.radius20, unavailable = { content() },
+            Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            content = content)
+    }
+}
+
+/** The audience icon in a 44 dp disc that pops in, with a small tick that lands on it a beat later. */
+@Composable
+private fun SavedToastIcon(audience: com.mori.memorymap.feature.memory.Audience) {
+    val shared = audience != com.mori.memorymap.feature.memory.Audience.Private
+    val pop = remember { androidx.compose.animation.core.Animatable(0.4f) }
+    val tick = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) {
+        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 420f))
+    }
+    LaunchedEffect(Unit) {
+        delay(200)
+        tick.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f))
+    }
+    val disc by androidx.compose.animation.animateColorAsState(
+        if (shared) MoriColorPrimitives.softWarm else MoriColorPrimitives.globalSecondaryText.copy(alpha = 0.14f),
+        tween(240), label = "savedDisc")
+    val ink by androidx.compose.animation.animateColorAsState(
+        if (shared) MoriColorPrimitives.warm else MoriColorPrimitives.globalText, tween(240), label = "savedInk")
+    Box(Modifier.size(44.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+        .clearAndSetSemantics { }) {
+        Box(Modifier.fillMaxSize().background(disc, CircleShape), contentAlignment = Alignment.Center) {
+            androidx.compose.animation.Crossfade(audience, animationSpec = tween(200), label = "savedIcon") { shown ->
+                Image(painterResource(com.mori.memorymap.feature.memory.audienceIcon(shown)), null, Modifier.size(22.dp),
+                    colorFilter = ColorFilter.tint(ink))
+            }
+        }
+        Box(Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp).size(18.dp)
+            .graphicsLayer { scaleX = tick.value; scaleY = tick.value; alpha = tick.value.coerceIn(0f, 1f) }
+            .background(MoriColorPrimitives.warmFill, CircleShape)
+            .border(2.dp, MoriColorPrimitives.surface, CircleShape), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.line_icon_check), null, Modifier.size(11.dp),
+                colorFilter = ColorFilter.tint(MoriColorPrimitives.white))
         }
     }
-    MoriCoreGlassPanel(CoreSurface.Soft, backdrop, MoriShapes.radius20, unavailable = { content() },
-        modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        content = content)
 }
 
 /** Map header 32:359: Floating glass, radius 24, padding 12, gap 12: avatar 40, title + caption, Action/search. */

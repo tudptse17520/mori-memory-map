@@ -20,8 +20,8 @@
     <string name="privacy_shared_none">Chưa có ký ức nào được chia sẻ.</string>
     <string name="privacy_shared_from">Từ %1$s</string>
     <string name="privacy_shared_to">Gửi %1$s</string>
-    <string name="memory_saved_close">Đã lưu ký ức</string>
-    <string name="memory_saved_friends">Đã lưu ký ức</string>
+    <string name="memory_saved_close">Đã chia sẻ với bạn thân bạn chọn</string>
+    <string name="memory_saved_friends">Đã chia sẻ với bạn bè bạn chọn</string>
     <string name="streak_recover_day">Khôi phục ngày %1$d/%2$d</string>
     <string name="streak_recovery_count_title">%1$d lượt khôi phục</string>
     <string name="streak_recovery_count_body">Mỗi cột mốc cho bạn một lượt khôi phục. Đã nhận %1$d lượt, đã dùng %2$d lượt.</string>
