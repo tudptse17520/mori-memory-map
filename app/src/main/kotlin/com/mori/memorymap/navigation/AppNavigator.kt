@@ -82,7 +82,7 @@ object AppNavigator {
         clearStack: Boolean = false,
         argument: String? = null,
     ): AppNavState {
-        val canSwitchArgument = to in setOf(AppRoute.Chat, AppRoute.MemoryDetail, AppRoute.SharedMemoryView)
+        val canSwitchArgument = to in setOf(AppRoute.Chat, AppRoute.GroupChat, AppRoute.MemoryDetail, AppRoute.SharedMemoryView)
         if (state.top.route != from || (from == to && (!canSwitchArgument || state.top.argument == argument))) return state
         if (!to.implemented) return state.report(to)
         if (to.argument != null && argument.isNullOrEmpty()) return state
@@ -121,6 +121,9 @@ object AppNavigator {
      * and Register / Forgot password are reached from Login. Opening Login never creates or implies a session.
      */
     fun profileEntry(sessionActive: Boolean): AppRoute = if (sessionActive) AppRoute.Profile else AppRoute.Login
+
+    internal fun afterAuthentication(newAccount: Boolean): AppRoute =
+        if (newAccount) AppRoute.NewAccountIntroduction else AppRoute.MemoryMap
 
     fun noticeShown(state: AppNavState, serial: Int): AppNavState =
         if (state.unavailable?.serial == serial) state.copy(unavailable = null) else state
